@@ -24,5 +24,5 @@ tp.A = 0.22; tp.B = 0.18; tp.C = 0.12; tp.xc = 0; tp.yc = 0; tp.zc = tp.zt + tp.
 % superficie qualquer: z = zt + Aw*sin(kx*x)*cos(ky*y) + kxy*x*y
 tp.Aw = 0.012; tp.kx = 2*pi/0.20; tp.ky = 2*pi/0.24; tp.kxy = 0.15;
 % caminho no plano xy (curva em S): x = x0 + Lx*u ; y = Ay*sin(2*pi*(u-0.5))
-tp.x0 = -0.07; tp.Lx = 0.14; tp.Ay = 0.010;
+tp.x0 = -0.10; tp.Lx = 0.20; tp.Ay = 0.025;
 end

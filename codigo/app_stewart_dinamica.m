@@ -220,19 +220,30 @@ end
         cla(ax3, 'reset'); hold(ax3, 'on');
         S = tr.superficie;
         [xs, ys] = meshgrid(linspace(S.lim(1), S.lim(2), 40), linspace(S.lim(3), S.lim(4), 40));
-        surf(ax3, xs, ys, S.f(xs, ys), 'FaceAlpha', 0.35, 'EdgeColor', 'none', 'FaceColor', [0.6 0.8 0.6]);
-        plot3(ax3, tr.P_tcp(1,:), tr.P_tcp(2,:), tr.P_tcp(3,:), 'k--', 'LineWidth', 1.5);
+        surf(ax3, xs, ys, S.f(xs, ys), 'FaceAlpha', 0.30, 'EdgeColor', 'none', 'FaceColor', [0.6 0.8 0.6]);
         N = numel(res.t); Pt = zeros(3, N);
         for k = 1:N, Pt(:,k) = res.X(1:3,k) + bl_rotacao(res.X(4:6,k))*par.e; end
-        rastro = plot3(ax3, nan, nan, nan, 'r-', 'LineWidth', 2);
+        % pose inicial "fantasma" (contorno do disco) para comparar com a atual
+        ang = linspace(0, 2*pi, 61); R0 = bl_rotacao(res.X(4:6,1));
+        c0 = res.X(1:3,1) + R0*[1.15*par.rp*cos(ang); 1.15*par.rp*sin(ang); zeros(size(ang))];
+        hIni = plot3(ax3, c0(1,:), c0(2,:), c0(3,:), ':', 'Color', [.4 .4 .4], 'LineWidth', 1.5);
+        hDes = plot3(ax3, tr.P_tcp(1,:), tr.P_tcp(2,:), tr.P_tcp(3,:) + 0.002, 'k--', 'LineWidth', 2.5);
+        rastro = plot3(ax3, nan, nan, nan, 'r-', 'LineWidth', 3);
         hd = stewart_desenhar(ax3, res.X(:,1), par);
-        passo = max(1, round(N/200));
-        status('Animacao: tracejado = trajetoria desejada, vermelho = caminho da ferramenta.');
-        for k = [1:passo:N, N]
+        ponta = plot3(ax3, Pt(1,1), Pt(2,1), Pt(3,1), 'o', 'MarkerSize', 9, ...
+            'MarkerFaceColor', [1 .2 .2], 'MarkerEdgeColor', 'k');
+        legend(ax3, [hDes rastro ponta hIni], {'trajetoria desejada', 'caminho real da ferramenta', ...
+            'ferramenta (TCP)', 'disco na pose inicial'}, 'Location', 'northeastoutside');
+        status('Animacao em tempo real: tracejado = desejado, vermelho = caminho da ferramenta.');
+        t0 = tic; k = 1;
+        while k < N
             if parar || ~isvalid(ax3), break; end
+            k = find(res.t >= res.t(1) + toc(t0), 1);           % quadro do tempo atual
+            if isempty(k), k = N; end
             stewart_desenhar(ax3, res.X(:,k), par, hd);
             set(rastro, 'XData', Pt(1,1:k), 'YData', Pt(2,1:k), 'ZData', Pt(3,1:k));
-            title(ax3, sprintf('%s   t = %.2f s', S.nome, res.t(k)));
+            set(ponta, 'XData', Pt(1,k), 'YData', Pt(2,k), 'ZData', Pt(3,k));
+            title(ax3, sprintf('%s   t = %.2f s   (\\psi = %.0f graus)', S.nome, res.t(k), rad2deg(res.X(6,k))));
             drawnow;
         end
     end

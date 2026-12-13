@@ -182,7 +182,7 @@ obtido na simulação foi de 0,248 s.
 
 * As superfícies estão acima do disco (`z = f(x,y)`): **plano inclinado** de 12°, **elipsoide** (calota
   inferior, com a = 0,22, b = 0,18 e c = 0,12 m) e **superfície qualquer** (ondulada).
-* Caminho no plano `xy` em forma de S, com 14 cm de extensão.
+* Caminho no plano `xy` em forma de S: 20 cm em x e ±2,5 cm em y (`x = x0 + Lx·u`, `y = Ay·sin(2π(u − ½))`), percorrido em 4 s. A ferramenta acompanha a tangente do caminho, então o disco também gira em torno de z (ψ entre −38° e +38°).
 * **Referencial da ferramenta** (v2 p. 3), formado por 3 vetores ortogonais:
   `z_f = n = (−f_x, −f_y, 1)/‖·‖` (normal), `x_f = t` (tangente à trajetória, projetada no plano
   normal a `n`) e `y_f = z_f × x_f` (produto vetorial). Assim `R = [x_f  y_f  z_f]` e a ferramenta
