@@ -89,6 +89,26 @@ liga(mdl, 'Separa q/2', 'Erro/2');
 scope(mdl, 'Erro das pernas', 1, [400 y2+60 440 y2+90]);
 liga(mdl, 'Erro/1', 'Erro das pernas/1');
 
+% Velocidade e aceleracao das pernas: desejado (cin. inversa) x obtido (integradores)
+vai(mdl, 'dLref',  [280 y0+180 330 y0+200], 'Cinematica Inversa/2');
+vai(mdl, 'ddLref', [280 y0+210 330 y0+230], 'Cinematica Inversa/3');
+vel = {'dq', 'dLref', 'Velocidade pernas (ref x obtido)', 140;
+       'ddq', 'ddLref', 'Aceleracao pernas (ref x obtido)', 250};
+for k = 1:2
+    yy = y2 + vel{k,4};
+    dmx = ['Separa ' vel{k,1}];
+    add_block('simulink/Signal Routing/Demux', [mdl '/' dmx], 'Outputs', '[6 6]', ...
+        'Position', [140 yy 145 yy+60]);
+    vem(mdl, vel{k,1}, [vel{k,1} '_sv'], [60 yy+20 100 yy+40], [dmx '/1']);
+    add_block('simulink/Sinks/Terminator', [mdl '/Term ' vel{k,1}], 'ShowName', 'off', ...
+        'Position', [190 yy-5 205 yy+10]);
+    liga(mdl, [dmx '/1'], ['Term ' vel{k,1} '/1']);
+    vem(mdl, vel{k,2}, [vel{k,2} '_sv'], [240 yy+5 280 yy+25], '');
+    scope(mdl, vel{k,3}, 2, [340 yy 380 yy+60]);
+    liga(mdl, [vel{k,2} '_sv/1'], [vel{k,3} '/1']);
+    liga(mdl, [dmx '/2'], [vel{k,3} '/2']);
+end
+
 % Cinematica direta: pernas medidas (L) -> pose do disco (Newton-Raphson)
 bloco_fcn(mdl, 'Cinematica Direta', [500 y2+130 630 y2+190], cod.cinematica_direta);
 liga(mdl, 'Separa q/2', 'Cinematica Direta/1');

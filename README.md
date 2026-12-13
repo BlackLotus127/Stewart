@@ -62,7 +62,7 @@ O código dos blocos fica em `codigo/blocos/`: `bloco_*.m` são os blocos e `bl_
 `stewart_codigo_blocos.m` monta o texto de cada bloco, e `criar_modelo_simulink_stewart.m` coloca esse
 texto no modelo.
 
-O modelo tem scopes para pernas (referência × obtido), erro, forças (controlador × calculada), pose
+O modelo tem scopes para pernas, velocidade e aceleração das pernas (referência × obtido), erro, forças (controlador × calculada), pose
 (referência × cinemática direta), λ e Φ. Os sinais também são
 gravados no workspace (`sl_q`, `sl_F`, `sl_termos`, …).
 

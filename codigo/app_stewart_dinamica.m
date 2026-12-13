@@ -24,7 +24,8 @@ par = parametros_stewart();
 res = []; tr = []; parar = false; ocupado = false;
 superficies  = {'plano', 'elipsoide', 'livre'};
 rot_superf   = {'Plano inclinado (12 graus)', 'Elipsoide', 'Superficie qualquer'};
-scopes = {'Pernas L (ref x obtido)', 'Erro das pernas', 'Pose (ref x cin. direta)', ...
+scopes = {'Pernas L (ref x obtido)', 'Velocidade pernas (ref x obtido)', 'Aceleracao pernas (ref x obtido)', ...
+          'Erro das pernas', 'Pose (ref x cin. direta)', ...
           'Forcas (controlador x calculada)', 'Lambda', 'Registro e Analise/Phi (deve ficar ~0)'};
 
 % ------------------- janela ajustada a resolucao -------------------
