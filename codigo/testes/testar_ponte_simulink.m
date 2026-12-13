@@ -14,9 +14,11 @@ nf = 0;
 pasta = tempname; mkdir(pasta);
 c = stewart_codigo_blocos();
 nomes = fieldnames(c);
+c = rmfield(c, 'animacao');   % so desenho (extrinsic de proposito), fora das contas
+nomes = fieldnames(c);
 for k = 1:numel(nomes)
     txt = c.(nomes{k});
-    assert(isempty(strfind(txt, 'extrinsic')), 'bloco ainda chama codigo externo');
+    assert(isempty(strfind(txt, 'extrinsic')), 'bloco de conta chama codigo externo');
     nome_fun = regexp(txt, 'function\s+[^=]*=\s*(\w+)', 'tokens', 'once');
     fid = fopen(fullfile(pasta, [nome_fun{1} '.m']), 'w'); fprintf(fid, '%s', txt); fclose(fid);
 end

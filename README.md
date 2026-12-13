@@ -19,8 +19,8 @@ Abre uma interface (ajustada à resolução da tela) com tudo por botões, na or
 | a | **Desenho da plataforma** | desenho simples (base, disco, cilindro + haste) |
 | b | **Espaço de trabalho** | workspace calculado antes da trajetória, com a trajetória por cima |
 | c | **Abrir o modelo no Simulink** | cria/atualiza e abre `stewart_EL.slx` |
-| d | **SIMULAR** | roda o Simulink, preenche as abas de gráficos e inicia a animação |
-| e | **Animação 3D** / **PARAR** | repete a animação na aba "Plataforma 3D" |
+| d | **SIMULAR** | roda o Simulink; o bloco **Animacao 3D** do modelo move a plataforma em tempo real e as abas de gráficos são preenchidas |
+| e | **Ver o movimento de novo** | roda o Simulink outra vez para rever a animação |
 | f | **Gráficos do relatório** | janela completa com cada perna separada |
 | g | **Abrir scope** / **Abrir todos os scopes** | scopes do próprio Simulink |
 | | **Rodar testes** / **Ajuda** | verificações numéricas / roteiro do que falar em cada passo |
@@ -70,6 +70,11 @@ linha de baixo:  L medido → Cinemática Direta (Newton-Raphson) → pose      
 
 Assim as **quatro** contas pedidas ficam em blocos do Simulink: cinemática inversa, cinemática direta,
 dinâmica direta e dinâmica inversa.
+
+O **movimento também é mostrado pelo Simulink**: o bloco **Animacao 3D** recebe o `q` que sai dos integradores
+e, durante a simulação, abre a janela "Animacao 3D (Simulink)" e move a plataforma em tempo real. Esse bloco só
+desenha (`stewart_animacao_sl.m`) e não participa de nenhuma conta. Basta apertar **Run** no Simulink. O app
+é só um painel de atalhos.
 
 **Todas as contas ficam dentro do Simulink.** Cada bloco MATLAB Function contém o código completo das
 suas equações: o bloco principal e as funções auxiliares, copiadas como funções locais. Os blocos não
@@ -127,6 +132,7 @@ da pasta principal só preparam os dados, montam o modelo e desenham.
 | `bloco_controlador.m` | torque calculado no espaço das pernas |
 | `bloco_dinamica_EL.m` | dinâmica direta: `[M Jφᵀ; Jφ 0][q̈; λ] = b` |
 | `bloco_dinamica_inversa.m` → `bl_dinamica_inversa.m` | `F` e `λ` na trajetória desejada, separados por termo |
+| `bloco_animacao.m` | bloco Animacao 3D (só desenho, chama `stewart_animacao_sl`) |
 | `bloco_termos.m`, `bloco_restricoes.m` | termos inercial/centrífugo/Coriolis/atrito/gravitacional e `Φ` |
 | `bl_rotacao.m`, `bl_restricoes.m`, `bl_modelo.m` | `R`, `E`, `E_b`; **6 restrições** `Φ_i`, `Jφ`, `J̇φq̇`; `M`, `H1`, `H2`, `D`, `G` |
 
@@ -143,6 +149,7 @@ da pasta principal só preparam os dados, montam o modelo e desenham.
 | `criar_modelo_simulink_stewart.m` / `stewart_codigo_blocos.m` | gera `stewart_EL.slx` / monta o texto de cada bloco |
 | `stewart_ler_simulink.m` | lê os sinais gravados pelo Simulink |
 | `stewart_tela.m` | lê a resolução do monitor (usado pelo app e pelas janelas de gráficos) |
+| `stewart_animacao_sl.m` | desenho chamado pelo bloco Animacao 3D do Simulink, a cada passo |
 | `stewart_desenhar.m` / `stewart_figura.m` / `stewart_graficos.m` | desenho (também usado na animação), janelas e figuras do relatório |
 
 A dedução completa, pronta para o relatório, está em [`docs/deducao_stewart.md`](docs/deducao_stewart.md).

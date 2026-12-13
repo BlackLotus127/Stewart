@@ -1,4 +1,4 @@
-function mdl = criar_modelo_simulink_stewart(pasta)
+function mdl = criar_modelo_simulink_stewart(pasta, versao)
 % CRIAR_MODELO_SIMULINK_STEWART  Monta (por codigo) o modelo stewart_EL.slx
 % com a cadeia do v2 e o diagrama do quadro do professor:
 %
@@ -23,6 +23,7 @@ function mdl = criar_modelo_simulink_stewart(pasta)
 % (o app_stewart_dinamica prepara tudo e chama este gerador so quando
 % o .slx nao existe ou pelo botao "Recriar modelo").
 if nargin < 1, pasta = fileparts(mfilename('fullpath')); end
+if nargin < 2, versao = ''; end
 mdl = 'stewart_EL';
 if bdIsLoaded(mdl), close_system(mdl, 0); end
 arq = fullfile(pasta, [mdl '.slx']);
@@ -165,16 +166,25 @@ for k = 1:numel(vars)
     grava(reg, vars{k}, [620 40+60*(k-1) 700 60+60*(k-1)], [entradas{k} '/1']);
 end
 
+%% ===================== ANIMACAO 3D (durante a simulacao) =====================
+add_block('simulink/Sources/Clock', [mdl '/Tempo anim'], 'Position', [1130 y2+335 1160 y2+365]);
+vem(mdl, 'q', 'q_anim', [1120 y2+290 1160 y2+310], '');
+bloco_fcn(mdl, 'Animacao 3D', [1220 y2+280 1360 y2+370], cod.animacao);
+liga(mdl, 'Tempo anim/1', 'Animacao 3D/1');
+liga(mdl, 'q_anim/1', 'Animacao 3D/2');
+
 %% Nota explicativa
 try
     nota = Simulink.Annotation([mdl '/nota'], sprintf([ ...
         'Plataforma de Stewart 6-UPS - Euler-Lagrange com multiplicadores de Lagrange\n' ...
         'q = [x y z phi theta psi L1..L6] (12) ; 6 restricoes Phi_i = 1/2(s_i''s_i - L_i^2) = 0  ->  6 GDL\n' ...
         'Planejamento -> Cinematica Inversa -> Controlador -> Dinamica -> Integradores (q_dd -> q_d -> q)\n' ...
-        'Linha de baixo: Cinematica Direta (L -> pose) e Dinamica Inversa na trajetoria desejada (forca calculada)']));
+        'Linha de baixo: Cinematica Direta (L -> pose) e Dinamica Inversa na trajetoria desejada (forca calculada)\n' ...
+        'Animacao 3D: abre uma janela e move a plataforma em tempo real durante a simulacao']));
     nota.Position = [40 20 900 80];
 catch
 end
+set_param(mdl, 'Description', versao);
 save_system(mdl, arq);
 fprintf('Modelo criado: %s\n', arq);
 end

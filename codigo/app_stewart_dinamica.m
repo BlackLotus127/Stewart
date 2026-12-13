@@ -24,7 +24,7 @@ end
 
 % ----------------------------- estado -----------------------------
 par = parametros_stewart();
-res = []; tr = []; parar = false; ocupado = false;
+res = []; tr = []; ocupado = false;
 superficies  = {'plano', 'elipsoide', 'livre'};
 rot_superf   = {'Plano inclinado (12 graus)', 'Elipsoide', 'Superficie qualquer'};
 scopes = {'Pernas L (ref x obtido)', 'Velocidade pernas (ref x obtido)', 'Aceleracao pernas (ref x obtido)', ...
@@ -89,10 +89,7 @@ bWs  = botao(g3, 2, [1 2], 'b) Espaco de trabalho (antes da trajetoria)', @espac
 bSl  = botao(g3, 3, [1 2], 'c) Abrir o modelo no Simulink', @abrirSimulink, []);
 bSim = botao(g3, 4, [1 2], 'd) SIMULAR', @simular, [.08 .42 .72]);
 bSim.FontWeight = 'bold';
-bAn  = botao(g3, 5, 1, 'e) Animacao 3D', @animar, []);
-bPa  = uibutton(g3, 'Text', 'PARAR', 'BackgroundColor', [.52 .16 .16], 'FontColor', [1 1 1], ...
-    'ButtonPushedFcn', @(~,~) pararAnimacao());   % fora do 'ocupado': funciona durante a animacao
-bPa.Layout.Row = 5; bPa.Layout.Column = 2;
+bAn  = botao(g3, 5, [1 2], 'e) Ver o movimento de novo (roda o Simulink)', @animar, []);
 bGr  = botao(g3, 6, [1 2], 'f) Graficos do relatorio (janela completa)', @graficosRelatorio, []);
 ddScope = uidropdown(g3, 'Items', scopes, 'Value', scopes{1});
 ddScope.Layout.Row = 7; ddScope.Layout.Column = [1 2];
@@ -196,7 +193,7 @@ end
     function simular(~, ~)
         atualizarPar();
         modo = 'Simulink'; if ~cbSim.Value, modo = 'sem Simulink'; end
-        status(sprintf('Simulando "%s" (%s)... aguarde.', ddSup.Value, modo));
+        status(sprintf('Simulando "%s" (%s)... a plataforma se move na janela "Animacao 3D (Simulink)".', ddSup.Value, modo));
         [res, tr] = stewart_executar(ddSup.Value, par, cbSim.Value);
         p = par; p.traj = tr.par_traj;
         assignin('base', 'res', res); assignin('base', 'tr', tr); assignin('base', 'par', p);
@@ -211,46 +208,34 @@ end
         end
         status(txt);
         status('Variaveis res, tr e par foram para o Workspace do MATLAB.');
-        animar();
-    end
-
-    function animar(~, ~)
-        if isempty(res), status('Clique em SIMULAR antes da animacao.'); return; end
-        parar = false; mostrarAba(tab3);
-        cla(ax3, 'reset'); hold(ax3, 'on');
-        S = tr.superficie;
-        [xs, ys] = meshgrid(linspace(S.lim(1), S.lim(2), 40), linspace(S.lim(3), S.lim(4), 40));
-        surf(ax3, xs, ys, S.f(xs, ys), 'FaceAlpha', 0.30, 'EdgeColor', 'none', 'FaceColor', [0.6 0.8 0.6]);
-        N = numel(res.t); Pt = zeros(3, N);
-        for k = 1:N, Pt(:,k) = res.X(1:3,k) + bl_rotacao(res.X(4:6,k))*par.e; end
-        % pose inicial "fantasma" (contorno do disco) para comparar com a atual
-        ang = linspace(0, 2*pi, 61); R0 = bl_rotacao(res.X(4:6,1));
-        c0 = res.X(1:3,1) + R0*[1.15*par.rp*cos(ang); 1.15*par.rp*sin(ang); zeros(size(ang))];
-        hIni = plot3(ax3, c0(1,:), c0(2,:), c0(3,:), ':', 'Color', [.4 .4 .4], 'LineWidth', 1.5);
-        hDes = plot3(ax3, tr.P_tcp(1,:), tr.P_tcp(2,:), tr.P_tcp(3,:) + 0.002, 'k--', 'LineWidth', 2.5);
-        rastro = plot3(ax3, nan, nan, nan, 'r-', 'LineWidth', 3);
-        hd = stewart_desenhar(ax3, res.X(:,1), par);
-        ponta = plot3(ax3, Pt(1,1), Pt(2,1), Pt(3,1), 'o', 'MarkerSize', 9, ...
-            'MarkerFaceColor', [1 .2 .2], 'MarkerEdgeColor', 'k');
-        legend(ax3, [hDes rastro ponta hIni], {'trajetoria desejada', 'caminho real da ferramenta', ...
-            'ferramenta (TCP)', 'disco na pose inicial'}, 'Location', 'northeastoutside');
-        status('Animacao em tempo real: tracejado = desejado, vermelho = caminho da ferramenta.');
-        t0 = tic; k = 1;
-        while k < N
-            if parar || ~isvalid(ax3), break; end
-            k = find(res.t >= res.t(1) + toc(t0), 1);           % quadro do tempo atual
-            if isempty(k), k = N; end
-            stewart_desenhar(ax3, res.X(:,k), par, hd);
-            set(rastro, 'XData', Pt(1,1:k), 'YData', Pt(2,1:k), 'ZData', Pt(3,1:k));
-            set(ponta, 'XData', Pt(1,k), 'YData', Pt(2,k), 'ZData', Pt(3,k));
-            title(ax3, sprintf('%s   t = %.2f s   (\\psi = %.0f graus)', S.nome, res.t(k), rad2deg(res.X(6,k))));
-            drawnow;
+        if ~cbSim.Value
+            animacaoSemSimulink();      % sem Simulink: mesmo desenho, a partir de res
         end
     end
 
-    function pararAnimacao()
-        parar = true;
-        status('Animacao parada.');
+    function animar(~, ~)
+        % o movimento e desenhado PELO SIMULINK (bloco "Animacao 3D" do modelo)
+        if ~cbSim.Value
+            if isempty(res), status('Clique em SIMULAR primeiro.'); return; end
+            animacaoSemSimulink(); return;
+        end
+        p = par; p.traj = stewart_param_trajetoria(ddSup.Value, par);
+        X0 = bloco_planejamento(0, p) + [0;0;-0.004;0;0;0];
+        assignin('base', 'par', p);
+        assignin('base', 'q0', [X0; bl_ci(X0, zeros(6,1), zeros(6,1), p)]);
+        assignin('base', 'qd0', zeros(12,1));
+        stewart_preparar_modelo(false);
+        status('Rodando o Simulink: a janela "Animacao 3D (Simulink)" mostra o movimento.');
+        sim('stewart_EL', 'StopTime', num2str(p.traj.Ttotal));
+    end
+
+    function animacaoSemSimulink()
+        % so quando nao ha Simulink: a mesma funcao de desenho do bloco,
+        % alimentada pelos resultados (res) das mesmas funcoes dos blocos
+        p = par; p.traj = tr.par_traj;
+        for k = 1:numel(res.t)
+            stewart_animacao_sl(res.t(k), res.q(:,k), p);
+        end
     end
 
     function irAjuda(~, ~)
@@ -439,7 +424,8 @@ c = {
 '   Ganhos automaticos: wn tal que o 2a ordem assente em ts (criterio 2% ou 5%),'
 '   Kp = wn^2, Kd = 2 zeta wn.'
 ''
-'e) Animacao: tracejado = desejado; vermelho = caminho real da ferramenta;'
+'e) Animacao: feita PELO SIMULINK (bloco "Animacao 3D"), em tempo real durante a simulacao.'
+'   Tracejado = desejado; vermelho = caminho real da ferramenta;'
 '   referencial da ferramenta: vermelho = tangente, azul = normal, verde = normal x tangente.'
 ''
 'f) Graficos: desejado x obtido (posicao, velocidade, aceleracao), erro,'

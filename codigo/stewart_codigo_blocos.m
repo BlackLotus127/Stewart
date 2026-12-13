@@ -9,7 +9,7 @@ function c = stewart_codigo_blocos()
 % O gerador do modelo e os testes usam exatamente este texto.
 pasta = fullfile(fileparts(mfilename('fullpath')), 'blocos');
 nomes = {'planejamento', 'cinematica_inversa', 'controlador', 'dinamica_EL', ...
-         'cinematica_direta', 'dinamica_inversa', 'termos', 'restricoes'};
+         'cinematica_direta', 'dinamica_inversa', 'termos', 'restricoes', 'animacao'};
 for k = 1:numel(nomes)
     c.(nomes{k}) = montar(pasta, ['bloco_' nomes{k}]);
 end
