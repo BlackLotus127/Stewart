@@ -192,9 +192,19 @@ obtido na simulação foi de 0,248 s.
 
 ## 11. Espaço de trabalho (`stewart_workspace.m`)
 
-O espaço de trabalho é calculado **antes** de definir a trajetória (v2). Para uma orientação fixa,
-um ponto do TCP é alcançável se `L_min ≤ L_i ≤ L_max` em todas as pernas e `cond(J) < 200`. O
-resultado é desenhado com fronteira (`boundary`) e legenda, e a trajetória é sobreposta.
+O espaço de trabalho é calculado **antes** de definir a trajetória (v2), para uma orientação fixa do disco.
+Numa grade 3D de 41 × 41 × 41 posições do TCP calcula-se a **margem de curso**
+
+`m = min_i min(L_i − L_min, L_max − L_i)`.
+
+`m > 0` significa que todas as pernas estão dentro do curso, e `m = 0` que alguma chegou ao fim de curso.
+Pontos perto de singularidade (`cond(J) > 200`) recebem `m < 0`.
+
+* A **fronteira** é a isosuperfície `m = 0`. Como `m` é uma função contínua, a borda sai lisa e fechada.
+* Um **corte** na altura da trajetória mostra, em cores, quantos milímetros faltam para o fim de curso. A
+  barra de cores é a legenda das margens.
+* A trajetória é sobreposta. O título mostra o volume (≈ 0,18 m³) e a menor margem de curso ao longo da
+  trajetória (≈ 123 mm, no elipsoide).
 
 ## 12. Verificações numéricas (`codigo/testes/testar_stewart.m`)
 
