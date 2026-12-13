@@ -1,13 +1,25 @@
-function stewart_preparar_modelo()
-% STEWART_PREPARAR_MODELO  Garante que stewart_EL.slx existe, esta
-% atualizado com o codigo de blocos/ e esta carregado.
+function msg = stewart_preparar_modelo(recriar)
+% STEWART_PREPARAR_MODELO  Carrega o modelo stewart_EL.slx.
+%   stewart_preparar_modelo()      -> usa o .slx que ja existe na pasta
+%                                     (so cria se ele ainda nao existir)
+%   stewart_preparar_modelo(true)  -> recria o .slx a partir do codigo de blocos/
+% O .slx pronto e o arquivo oficial do modelo: depois de conferido, ele
+% nao e mais gerado de novo (a nao ser pelo botao "Recriar modelo").
+if nargin < 1, recriar = false; end
 pasta = fileparts(mfilename('fullpath'));
-info_slx = dir(fullfile(pasta, 'stewart_EL.slx'));
-info_ger = [dir(fullfile(pasta, 'criar_modelo_simulink_stewart.m')); dir(fullfile(pasta, 'stewart_codigo_blocos.m')); ...
-            dir(fullfile(pasta, 'blocos', '*.m'))];
-if isempty(info_slx) || any([info_ger.datenum] > info_slx.datenum)
+arq = fullfile(pasta, 'stewart_EL.slx');
+msg = '';
+if recriar || ~exist(arq, 'file')
     if bdIsLoaded('stewart_EL'), close_system('stewart_EL', 0); end
     criar_modelo_simulink_stewart(pasta);
+    msg = 'Modelo stewart_EL.slx criado a partir do codigo de blocos/.';
+else
+    info_slx = dir(arq);
+    info_blk = dir(fullfile(pasta, 'blocos', '*.m'));
+    if any([info_blk.datenum] > info_slx.datenum + 1/24)
+        msg = ['Aviso: ha arquivos em blocos/ mais novos que stewart_EL.slx. ' ...
+               'Se voce mudou as contas, use "Recriar modelo".'];
+    end
 end
-if ~bdIsLoaded('stewart_EL'), load_system(fullfile(pasta, 'stewart_EL.slx')); end
+if ~bdIsLoaded('stewart_EL'), load_system(arq); end
 end

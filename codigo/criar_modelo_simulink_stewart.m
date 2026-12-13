@@ -20,7 +20,8 @@ function mdl = criar_modelo_simulink_stewart(pasta)
 %   par      - struct de parametros CONSTANTES (geometria, massas, ganhos,
 %              superficie), lida como "Parameter" pelos blocos
 %   q0, qd0  - condicoes iniciais dos integradores
-% (o script rodar_stewart cria tudo).
+% (o app_stewart_dinamica prepara tudo e chama este gerador so quando
+% o .slx nao existe ou pelo botao "Recriar modelo").
 if nargin < 1, pasta = fileparts(mfilename('fullpath')); end
 mdl = 'stewart_EL';
 if bdIsLoaded(mdl), close_system(mdl, 0); end

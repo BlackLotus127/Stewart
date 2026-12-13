@@ -29,8 +29,16 @@ As abas à direita mostram: plataforma 3D, espaço de trabalho, pernas, velocida
 forças (controlador × calculada), termos da dinâmica, λ e Φ. Depois de simular, `res`, `tr` e `par` ficam
 no Workspace do MATLAB.
 
-Sem interface, o roteiro antigo continua funcionando: `rodar_stewart`. Nele você escolhe no topo do script
-a superfície (`'plano'`, `'elipsoide'`, `'livre'` ou `'todas'`), o tempo de assentamento e o critério.
+### O arquivo do Simulink (`stewart_EL.slx`)
+
+* Se `codigo/stewart_EL.slx` **existe**, o app só **abre** esse arquivo (botão c) e simula com ele. Ele não é
+  gerado de novo.
+* Se ele **não existe**, o app o cria uma vez, a partir do código de `blocos/`.
+* O botão **Recriar modelo Simulink a partir do código** monta o modelo de novo. Ele pede confirmação
+  porque apaga mudanças feitas à mão no `.slx`.
+
+Depois de conferir que o modelo roda bem no seu MATLAB, envie o `stewart_EL.slx` para o repositório
+(pasta `codigo/`). A partir daí ele é o arquivo oficial e é sempre aberto como está.
 
 ### Modelo Simulink (diagrama do quadro, aula de 11/11)
 
@@ -66,8 +74,7 @@ O modelo tem scopes para pernas, velocidade e aceleração das pernas (referênc
 (referência × cinemática direta), λ e Φ. Os sinais também são
 gravados no workspace (`sl_q`, `sl_F`, `sl_termos`, …).
 
-O `rodar_stewart` recria o modelo sozinho quando o gerador ou algum arquivo de `blocos/` é mais novo que o
-`.slx`. Para forçar, rode `criar_modelo_simulink_stewart`.
+Para montar o modelo de novo a partir do código, use o botão **Recriar modelo** do app.
 
 Organização do diagrama: a cadeia principal fica numa linha só. A realimentação de `q` e `q̇` usa blocos
 Goto/From (`[q]`, `[dq]`), os scopes ficam na linha de baixo, e os termos da dinâmica, as restrições Φ e a
@@ -78,7 +85,7 @@ cada superfície ficam em **uma janela com abas**.
 
 ### Sem Simulink
 
-Coloque `usar_simulink = false` em `rodar_stewart.m`. As **mesmas funções dos blocos** (`blocos/`) passam a
+Se o MATLAB não tiver Simulink, o app desmarca **Usar Simulink** sozinho. As **mesmas funções dos blocos** (`blocos/`) passam a
 ser chamadas por `testes/simular_sem_simulink.m` (RK4 de passo fixo, equivalente ao solver `ode4`), sem
 nenhuma conta duplicada. Também roda no GNU Octave.
 
@@ -112,14 +119,13 @@ da pasta principal só preparam os dados, montam o modelo e desenham.
 | arquivo | conteúdo |
 |---|---|
 | `app_stewart_dinamica.m` | **interface com botões** (comece por aqui) |
-| `rodar_stewart.m` | roteiro completo sem interface |
-| `stewart_executar.m` / `stewart_preparar_modelo.m` | trajetória + simulação de uma superfície / cria ou atualiza o `.slx` |
+| `stewart_executar.m` / `stewart_preparar_modelo.m` | trajetória + simulação de uma superfície / abre o `.slx` existente (ou cria, se não houver) |
 | `parametros_stewart.m` | geometria (ancoragens), massas, cursos, Baumgarte e ganhos automáticos (2 % / 5 %) |
 | `stewart_param_trajetoria.m` | parâmetros constantes da superfície e da trajetória |
 | `stewart_trajetoria.m` | amostra a trajetória do bloco de planejamento (workspace, cursos e gráficos) |
 | `stewart_workspace.m` | espaço de trabalho com fronteira e legenda |
 | `criar_modelo_simulink_stewart.m` / `stewart_codigo_blocos.m` | gera `stewart_EL.slx` / monta o texto de cada bloco |
 | `stewart_ler_simulink.m` | lê os sinais gravados pelo Simulink |
-| `stewart_desenhar.m` / `stewart_animar.m` / `stewart_figura.m` / `stewart_graficos.m` | desenho, animação, janelas e figuras do relatório |
+| `stewart_desenhar.m` / `stewart_figura.m` / `stewart_graficos.m` | desenho (também usado na animação), janelas e figuras do relatório |
 
 A dedução completa, pronta para o relatório, está em [`docs/deducao_stewart.md`](docs/deducao_stewart.md).

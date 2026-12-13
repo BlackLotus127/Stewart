@@ -42,7 +42,7 @@ root.ColumnWidth = {340, '1x'}; root.Padding = [6 6 6 6]; root.BackgroundColor =
 
 % =========================== LADO ESQUERDO ===========================
 esq = uigridlayout(root, [5 1]);
-esq.RowHeight = {28, 92, 150, 350, '1x'}; esq.Padding = [0 0 0 0]; esq.RowSpacing = 6;
+esq.RowHeight = {28, 92, 150, 382, '1x'}; esq.Padding = [0 0 0 0]; esq.RowSpacing = 6;
 esq.BackgroundColor = escuro;
 try, esq.Scrollable = 'on'; catch, end
 
@@ -72,7 +72,7 @@ lbGanhos.Layout.Row = 4; lbGanhos.Layout.Column = [1 2];
 
 % ---- 3. passo a passo
 p3 = uipanel(esq, 'Title', '3. Passo a passo', 'ForegroundColor', texto, 'BackgroundColor', painel);
-g3 = uigridlayout(p3, [10 2]); g3.RowHeight = repmat({27}, 1, 10); g3.ColumnWidth = {'1x', '1x'};
+g3 = uigridlayout(p3, [11 2]); g3.RowHeight = repmat({27}, 1, 11); g3.ColumnWidth = {'1x', '1x'};
 g3.BackgroundColor = painel; g3.Padding = [6 4 6 4]; g3.RowSpacing = 4;
 bDes = botao(g3, 1, [1 2], 'a) Desenho da plataforma', @desenhar, []);
 bWs  = botao(g3, 2, [1 2], 'b) Espaco de trabalho (antes da trajetoria)', @espacoTrabalho, [.08 .38 .43]);
@@ -91,8 +91,9 @@ bTodos = botao(g3, 8, 2, 'Abrir todos os scopes', @abrirTodosScopes, []);
 cbSim = uicheckbox(g3, 'Text', 'Usar Simulink', 'Value', tem_simulink, 'FontColor', texto, 'Enable', onoff(tem_simulink));
 cbSim.Layout.Row = 9; cbSim.Layout.Column = 1;
 bTeste = botao(g3, 9, 2, 'Rodar testes', @rodarTestes, []);
-bAj  = botao(g3, 10, [1 2], 'Ajuda: o que falar em cada passo', @irAjuda, []);
-botoes = [bDes bWs bSl bSim bAn bGr bSc bTodos bTeste];
+bRec = botao(g3, 10, [1 2], 'Recriar modelo Simulink a partir do codigo', @recriarModelo, [.45 .35 .10]);
+bAj  = botao(g3, 11, [1 2], 'Ajuda: o que falar em cada passo', @irAjuda, []);
+botoes = [bDes bWs bSl bSim bAn bGr bSc bTodos bTeste bRec];
 
 % ---- status
 txtStatus = uitextarea(esq, 'Editable', 'off', 'FontSize', 11, 'Value', {''}, ...
@@ -164,9 +165,20 @@ end
         assignin('base', 'par', p);
         assignin('base', 'q0', [X0; bl_ci(X0, zeros(6,1), zeros(6,1), p)]);
         assignin('base', 'qd0', zeros(12,1));
-        stewart_preparar_modelo();
+        aviso = stewart_preparar_modelo(false);
         open_system('stewart_EL');
-        status('Modelo aberto: Planejamento -> Cin. Inversa -> Controlador -> Dinamica EL -> Integradores.');
+        if ~isempty(aviso), status(aviso); end
+        status('Modelo stewart_EL.slx aberto: Planejamento -> Cin. Inversa -> Controlador -> Dinamica EL -> Integradores.');
+    end
+
+    function recriarModelo(~, ~)
+        if ~cbSim.Value, status('Precisa do Simulink para recriar o modelo.'); return; end
+        sel = uiconfirm(fig, ['Isto apaga stewart_EL.slx e monta o modelo de novo a partir do codigo de blocos/. ' ...
+            'Mudancas feitas a mao no .slx serao perdidas. Continuar?'], 'Recriar modelo', ...
+            'Options', {'Recriar', 'Cancelar'}, 'DefaultOption', 2, 'CancelOption', 2);
+        if ~strcmp(sel, 'Recriar'), return; end
+        status(stewart_preparar_modelo(true));
+        open_system('stewart_EL');
     end
 
     function simular(~, ~)

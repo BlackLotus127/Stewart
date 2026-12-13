@@ -1,7 +1,7 @@
 function [res, tr] = stewart_executar(superficie, par, usar_simulink)
 % STEWART_EXECUTAR  Uma simulacao completa para uma superficie:
 %   trajetoria -> (re)cria o modelo se preciso -> sim('stewart_EL') -> le os sinais
-% Usado pelo app (app_stewart_dinamica) e pelo roteiro rodar_stewart.
+% Usado pelo app (app_stewart_dinamica).
 %   superficie : 'plano' | 'elipsoide' | 'livre'
 %   usar_simulink = false -> mesmas funcoes dos blocos sem Simulink (testes/)
 if nargin < 3, usar_simulink = true; end
@@ -21,7 +21,7 @@ if usar_simulink
     assignin('base', 'par', par);
     assignin('base', 'q0', q0);
     assignin('base', 'qd0', qd0);
-    stewart_preparar_modelo();
+    stewart_preparar_modelo(false);      % usa o .slx existente
     out = sim('stewart_EL', 'StopTime', num2str(tr.T));
     res = stewart_ler_simulink(out);
 else
