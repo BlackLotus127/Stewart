@@ -12,6 +12,9 @@ function fig = app_stewart_dinamica()
 
 pasta = fileparts(mfilename('fullpath'));
 addpath(pasta); addpath(fullfile(pasta, 'blocos'));
+if verLessThan('matlab', '9.5')
+    error('Este app precisa do MATLAB R2018b ou mais novo (uifigure/uigridlayout).');
+end
 
 tem_simulink = false;
 try
@@ -28,17 +31,23 @@ scopes = {'Pernas L (ref x obtido)', 'Velocidade pernas (ref x obtido)', 'Aceler
           'Erro das pernas', 'Pose (ref x cin. direta)', ...
           'Forcas (controlador x calculada)', 'Lambda', 'Registro e Analise/Phi (deve ficar ~0)'};
 
-% ------------------- janela ajustada a resolucao -------------------
-unid = get(groot, 'Units'); set(groot, 'Units', 'pixels');
-tela = get(groot, 'ScreenSize'); set(groot, 'Units', unid);
-w = min(1250, 0.92*tela(3)); h = min(780, 0.85*tela(4));
+% ------------- janela ajustada a tela de QUALQUER computador -------------
+% Le a resolucao do monitor principal (Windows, Mac, Linux, MATLAB Online,
+% notebook, monitor grande, escala de DPI) e:
+%  - abre a janela com no maximo 94% x 88% da tela, centralizada;
+%  - recalcula alturas das linhas e fontes sempre que a janela muda de
+%    tamanho (ajustarLayout), para nada ficar cortado em telas pequenas;
+%  - liga a barra de rolagem da coluna de botoes quando mesmo assim nao couber.
+T = stewart_tela(); tela = T.pos;
+w = min(1300, 0.94*tela(3)); h = min(820, 0.88*tela(4));
 fig = uifigure('Name', 'Plataforma de Stewart 6-UPS - Dinamica e Controle (Simulink)', ...
     'Position', [tela(1) + (tela(3) - w)/2, tela(2) + (tela(4) - h)/2, w, h], ...
     'Color', [.12 .12 .12]);
+try, fig.AutoResizeChildren = 'off'; catch, end
 escuro = [.12 .12 .12]; painel = [.16 .17 .20]; texto = [.92 .92 .92];
 
 root = uigridlayout(fig, [1 2]);
-root.ColumnWidth = {340, '1x'}; root.Padding = [6 6 6 6]; root.BackgroundColor = escuro;
+root.ColumnWidth = {300, '1x'}; root.Padding = [6 6 6 6]; root.BackgroundColor = escuro;
 
 % =========================== LADO ESQUERDO ===========================
 esq = uigridlayout(root, [5 1]);
@@ -46,7 +55,7 @@ esq.RowHeight = {28, 92, 150, 382, '1x'}; esq.Padding = [0 0 0 0]; esq.RowSpacin
 esq.BackgroundColor = escuro;
 try, esq.Scrollable = 'on'; catch, end
 
-uilabel(esq, 'Text', 'PLATAFORMA DE STEWART 6-UPS', 'FontWeight', 'bold', ...
+lbTitulo = uilabel(esq, 'Text', 'PLATAFORMA DE STEWART 6-UPS', 'FontWeight', 'bold', ...
     'FontSize', 15, 'FontColor', texto, 'HorizontalAlignment', 'center');
 
 % ---- 1. movimentacao
@@ -54,7 +63,8 @@ p1 = uipanel(esq, 'Title', '1. Movimentacao do manipulador', 'ForegroundColor', 
 g1 = uigridlayout(p1, [2 1]); g1.RowHeight = {26, '1x'}; g1.BackgroundColor = painel; g1.Padding = [6 4 6 4];
 ddSup = uidropdown(g1, 'Items', rot_superf, 'ItemsData', superficies, 'Value', 'plano', ...
     'ValueChangedFcn', @(~,~) trocouSuperficie());
-lbSup = uilabel(g1, 'Text', '', 'FontColor', texto, 'WordWrap', 'on', 'FontSize', 11);
+lbSup = uilabel(g1, 'Text', '', 'FontColor', texto, 'FontSize', 11);
+try, lbSup.WordWrap = 'on'; catch, end
 
 % ---- 2. controlador
 p2 = uipanel(esq, 'Title', '2. Controlador (ganhos automaticos)', 'ForegroundColor', texto, 'BackgroundColor', painel);
@@ -115,8 +125,10 @@ tabR  = uitab(tg, 'Title', 'Lambda e Phi');
 gR = uigridlayout(tabR, [2 1]); axLam = uiaxes(gR); axPhi = uiaxes(gR);
 tabAj = uitab(tg, 'Title', 'Ajuda');
 gA = uigridlayout(tabAj, [1 1]);
-uitextarea(gA, 'Editable', 'off', 'FontSize', 13, 'Value', textoAjuda());
+txtAjuda = uitextarea(gA, 'Editable', 'off', 'FontSize', 13, 'Value', textoAjuda());
 
+ajustarLayout();
+try, fig.SizeChangedFcn = @(~,~) ajustarLayout(); catch, end
 atualizarPar(); trocouSuperficie(); desenhar();
 status('Pronto. Siga os botoes a) -> g) na ordem.');
 if ~tem_simulink
@@ -309,6 +321,33 @@ end
     end
 
 % =========================== AUXILIARES ===========================
+    function ajustarLayout()
+        % alturas e fontes proporcionais ao tamanho ATUAL da janela
+        if ~isvalid(fig), return; end
+        pf = fig.Position; W = pf(3); H = pf(4);
+        u = floor((H - 230)/19);                % 19 "linhas" na coluna da esquerda
+        u = min(28, max(19, u));
+        fs = 10 + (u >= 23) + (u >= 27);        % 10, 11 ou 12 pt
+        root.ColumnWidth = {round(min(360, max(250, 0.27*W))), '1x'};
+        esq.RowHeight = {u+2, 3*u+30, 4*u+40, 11*u+60, '1x'};
+        g1.RowHeight = {u, '1x'};
+        g2.RowHeight = {u, u, u, '1x'}; g2.RowSpacing = 3;
+        g2.ColumnWidth = {round(0.5*root.ColumnWidth{1}), '1x'};
+        g3.RowHeight = repmat({u}, 1, 11); g3.RowSpacing = 3;
+        tipos = {'uibutton', 'uilabel', 'uidropdown', 'uicheckbox', 'uinumericeditfield'};
+        for it = 1:numel(tipos)
+            try
+                cs = findall(fig, 'Type', tipos{it});
+                for ic = 1:numel(cs), cs(ic).FontSize = fs; end
+            catch
+            end
+        end
+        lbTitulo.FontSize = fs + 3;
+        txtStatus.FontSize = fs;
+        txtAjuda.FontSize = fs + 1;
+    end
+
+
     function b = botao(g, lin, col, txt, fn, cor)
         b = uibutton(g, 'Text', txt, 'ButtonPushedFcn', @(s,e) executar(fn, s, e));
         b.Layout.Row = lin; b.Layout.Column = col;

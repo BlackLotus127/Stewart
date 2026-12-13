@@ -21,5 +21,15 @@ else
                'Se voce mudou as contas, use "Recriar modelo".'];
     end
 end
-if ~bdIsLoaded('stewart_EL'), load_system(arq); end
+if ~bdIsLoaded('stewart_EL')
+    try
+        load_system(arq);
+    catch ME
+        % ex.: .slx salvo numa versao MAIS NOVA do MATLAB que a deste PC
+        warning('stewart:slx', 'Nao foi possivel abrir stewart_EL.slx (%s). Recriando a partir do codigo.', ME.message);
+        criar_modelo_simulink_stewart(pasta);
+        msg = 'stewart_EL.slx nao abria nesta versao do MATLAB: recriado a partir do codigo de blocos/.';
+        load_system(arq);
+    end
+end
 end

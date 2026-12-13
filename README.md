@@ -29,6 +29,22 @@ As abas à direita mostram: plataforma 3D, espaço de trabalho, pernas, velocida
 forças (controlador × calculada), termos da dinâmica, λ e Φ. Depois de simular, `res`, `tr` e `par` ficam
 no Workspace do MATLAB.
 
+### Em qualquer computador
+
+* **Sistema:** Windows, macOS, Linux e MATLAB Online. Os caminhos usam `fullfile`, os nomes de arquivo não
+  têm acento nem espaço, e cada chamada usa exatamente o mesmo nome do arquivo (Linux e Mac diferenciam
+  maiúsculas de minúsculas).
+* **Tela:** `stewart_tela.m` lê o monitor principal (com vários monitores, usa o principal). A janela do app
+  ocupa no máximo 94 % × 88 % da tela, centralizada. Alturas de botões e fontes são recalculadas sempre que
+  a janela muda de tamanho, e a coluna de botões ganha barra de rolagem se mesmo assim não couber. As
+  janelas de gráficos ficam em no máximo 70 % × 75 % da tela, com fonte proporcional.
+* **Escala de exibição** (125 %, 150 %, Retina): o MATLAB informa pixels lógicos, então tudo fica
+  proporcional.
+* **Versão do MATLAB:** R2018b ou mais nova (a barra de rolagem aparece a partir da R2020b). Se o
+  `stewart_EL.slx` tiver sido salvo numa versão mais nova que a do PC e não abrir, o app o recria
+  sozinho a partir do código.
+* **Sem Simulink:** o app desmarca "Usar Simulink" e roda as mesmas funções dos blocos fora dele.
+
 ### O arquivo do Simulink (`stewart_EL.slx`)
 
 * Se `codigo/stewart_EL.slx` **existe**, o app só **abre** esse arquivo (botão c) e simula com ele. Ele não é
@@ -126,6 +142,7 @@ da pasta principal só preparam os dados, montam o modelo e desenham.
 | `stewart_workspace.m` | espaço de trabalho com fronteira e legenda |
 | `criar_modelo_simulink_stewart.m` / `stewart_codigo_blocos.m` | gera `stewart_EL.slx` / monta o texto de cada bloco |
 | `stewart_ler_simulink.m` | lê os sinais gravados pelo Simulink |
+| `stewart_tela.m` | lê a resolução do monitor (usado pelo app e pelas janelas de gráficos) |
 | `stewart_desenhar.m` / `stewart_figura.m` / `stewart_graficos.m` | desenho (também usado na animação), janelas e figuras do relatório |
 
 A dedução completa, pronta para o relatório, está em [`docs/deducao_stewart.md`](docs/deducao_stewart.md).
