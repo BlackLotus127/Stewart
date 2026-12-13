@@ -223,16 +223,29 @@ Pontos perto de singularidade (`cond(J) > 200`) recebem `m < 0`.
 A cadeia é a mesma do Simulink, com RK4 de passo 2 ms. A plataforma parte 4 mm abaixo do início da
 trajetória, para mostrar o assentamento do controlador.
 
-| superfície | erro máx. das pernas (t > 1 s) | assentamento 2 % | máx. ‖Φ‖ |
-|---|---|---|---|
-| plano inclinado | 1,8e−7 m | 0,248 s (pedido 0,25 s) | 1,1e−11 |
-| elipsoide | 1,7e−7 m | 0,248 s | 1,1e−11 |
-| superfície qualquer | 2,2e−7 m | 0,248 s | 1,4e−11 |
+| superfície | erro máx. das pernas (t > 1 s) | assentamento 2 % | máx. ‖Φ‖ | máx. \|F − F_calc\| (t > 1 s) |
+|---|---|---|---|---|
+| plano inclinado | 3,6e−9 m | 0,250 s (pedido 0,25 s) | 6,6e−11 | 1,5e−6 N |
+| elipsoide | 3,5e−9 m | 0,250 s | 6,8e−11 | 1,3e−6 N |
+| superfície qualquer | 5,0e−9 m | 0,250 s | 6,8e−11 | 1,7e−6 N |
 
-**Análise dos termos.** Nesta trajetória lenta (14 cm em 4 s), o termo **gravitacional domina**
-(até ≈ 16 N por perna). O **inercial** e o de **atrito** ficam abaixo de 2 N. O **centrífugo** (≈ 3e−2 N)
-e o de **Coriolis** (≈ 2e−3 N) são desprezíveis, como esperado em baixas velocidades, porque crescem
-com q̇². As figuras estão em `docs/figuras_octave/`.
+**Análise dos termos** (pico sobre as 6 pernas e o tempo):
+
+| termo | plano | elipsoide | superfície qualquer |
+|---|---|---|---|
+| gravitacional | 23,6 N | 25,8 N | 23,8 N |
+| inercial | 5,6 N | 6,0 N | 5,9 N |
+| atrito viscoso | 2,8 N | 2,7 N | 2,5 N |
+| centrífugo | 0,10 N | 0,07 N | 0,08 N |
+| Coriolis | 0,01 N | 0,02 N | 0,07 N |
+
+Na trajetória (20 cm em 4 s, velocidade máxima do disco ≈ 0,12–0,16 m/s, giro de ±38° em ψ), o termo
+**gravitacional domina**. O **inercial** vem em seguida, porque o disco acelera e gira. O **atrito** fica
+abaixo de 3 N. O **centrífugo** e o de **Coriolis** ficam abaixo de 0,1 N: são desprezíveis, como esperado
+em baixas velocidades, porque crescem com o produto das velocidades (q̇²). A força do controlador coincide com a força calculada
+pela dinâmica inversa assim que o erro inicial de 4 mm é corrigido. As figuras de `docs/figuras_octave/` são
+da trajetória anterior (menor) e servem só de referência visual; os gráficos do relatório devem sair do
+MATLAB (botão "Gráficos do relatório" do app e scopes).
 
 ## 14. Implementação no Simulink
 
