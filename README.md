@@ -4,20 +4,33 @@ Este repositório é a parte da **plataforma de Stewart** do projeto de robótic
 
 ## Como rodar (MATLAB + Simulink)
 
-Na pasta `codigo`:
+Na pasta `codigo`, rode **um comando só**:
 
 ```matlab
-rodar_stewart
+app_stewart_dinamica
 ```
 
-No topo do script você escolhe a superfície (`'plano'`, `'elipsoide'`, `'livre'` ou `'todas'`), o tempo
-de assentamento e o critério (2 % ou 5 %). O script executa, nesta ordem:
+Abre uma interface (ajustada à resolução da tela) com tudo por botões, na ordem da apresentação:
 
-1. o **desenho simples** da plataforma (base, disco, cilindro e haste de cada perna);
-2. o **espaço de trabalho**, antes da trajetória;
-3. a **trajetória** sobre a superfície, com o referencial da ferramenta (tangente, normal e produto vetorial);
-4. o modelo Simulink **`stewart_EL.slx`**, criado automaticamente por `criar_modelo_simulink_stewart.m`;
-5. os gráficos do relatório e a animação.
+| passo | botão | o que faz |
+|---|---|---|
+| 1 | lista **Movimentação** | escolhe plano inclinado, elipsoide ou superfície qualquer |
+| 2 | **Controlador** | tempo de assentamento, critério 2 % / 5 % e ζ → ganhos automáticos |
+| a | **Desenho da plataforma** | desenho simples (base, disco, cilindro + haste) |
+| b | **Espaço de trabalho** | workspace calculado antes da trajetória, com a trajetória por cima |
+| c | **Abrir o modelo no Simulink** | cria/atualiza e abre `stewart_EL.slx` |
+| d | **SIMULAR** | roda o Simulink, preenche as abas de gráficos e inicia a animação |
+| e | **Animação 3D** / **PARAR** | repete a animação na aba "Plataforma 3D" |
+| f | **Gráficos do relatório** | janela completa com cada perna separada |
+| g | **Abrir scope** / **Abrir todos os scopes** | scopes do próprio Simulink |
+| | **Rodar testes** / **Ajuda** | verificações numéricas / roteiro do que falar em cada passo |
+
+As abas à direita mostram: plataforma 3D, espaço de trabalho, pernas, velocidade e aceleração, erro, pose,
+forças (controlador × calculada), termos da dinâmica, λ e Φ. Depois de simular, `res`, `tr` e `par` ficam
+no Workspace do MATLAB.
+
+Sem interface, o roteiro antigo continua funcionando: `rodar_stewart`. Nele você escolhe no topo do script
+a superfície (`'plano'`, `'elipsoide'`, `'livre'` ou `'todas'`), o tempo de assentamento e o critério.
 
 ### Modelo Simulink (diagrama do quadro, aula de 11/11)
 
@@ -98,7 +111,9 @@ da pasta principal só preparam os dados, montam o modelo e desenham.
 
 | arquivo | conteúdo |
 |---|---|
-| `rodar_stewart.m` | roteiro completo |
+| `app_stewart_dinamica.m` | **interface com botões** (comece por aqui) |
+| `rodar_stewart.m` | roteiro completo sem interface |
+| `stewart_executar.m` / `stewart_preparar_modelo.m` | trajetória + simulação de uma superfície / cria ou atualiza o `.slx` |
 | `parametros_stewart.m` | geometria (ancoragens), massas, cursos, Baumgarte e ganhos automáticos (2 % / 5 %) |
 | `stewart_param_trajetoria.m` | parâmetros constantes da superfície e da trajetória |
 | `stewart_trajetoria.m` | amostra a trajetória do bloco de planejamento (workspace, cursos e gráficos) |

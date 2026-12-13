@@ -1,5 +1,6 @@
-%% RODAR_STEWART  Roteiro completo da plataforma de Stewart (v2).
+%% RODAR_STEWART  Roteiro completo da plataforma de Stewart (v2), sem interface.
 % Rode na pasta "codigo":   >> rodar_stewart
+% (Para a interface com botoes, rode:  >> app_stewart_dinamica)
 %
 % 1) desenho simples da plataforma
 % 2) espaco de trabalho ANTES da trajetoria
@@ -37,34 +38,10 @@ fprintf('Workspace (orientacao fixa): %d pontos, volume %.4f m^3\n', size(ws.pon
 if strcmpi(superficie, 'todas'), lista = {'plano','elipsoide','livre'}; else, lista = {superficie}; end
 resultados = struct();
 for s = 1:numel(lista)
-    %% 3) Trajetoria
-    tr = stewart_trajetoria(lista{s}, par);
-    if ~tr.dentro_dos_cursos
-        error('A trajetoria em "%s" sai dos cursos das pernas. Ajuste a superficie.', lista{s});
-    end
+    %% 3) e 4) Trajetoria + simulacao (Simulink)
+    [res, tr] = stewart_executar(lista{s}, par, usar_simulink);
     stewart_workspace(par, [0;0;0], axes('Parent', abaPlat(['Workspace + ' lista{s}])), tr);
-
-    %% 4) Simulacao
-    X0 = tr.X(:,1) + [0;0;-0.004;0;0;0];        % pequeno erro inicial (4 mm em z)
-    q0 = [X0; bl_ci(X0, zeros(6,1), zeros(6,1), par)];
-    qd0 = zeros(12,1);
-    if usar_simulink
-        % do MATLAB vao so parametros constantes (par) e condicoes iniciais (q0, qd0)
-        par.traj = tr.par_traj;
-        % recria o modelo se nao existe ou se o gerador/codigo dos blocos mudou
-        info_slx = dir(fullfile(pasta, 'stewart_EL.slx'));
-        info_ger = [dir(fullfile(pasta, 'criar_modelo_simulink_stewart.m')); dir(fullfile(pasta, 'stewart_codigo_blocos.m')); ...
-                    dir(fullfile(pasta, 'blocos', '*.m'))];
-        if isempty(info_slx) || any([info_ger.datenum] > info_slx.datenum)
-            criar_modelo_simulink_stewart(pasta);
-        end
-        open_system('stewart_EL');
-        out = sim('stewart_EL', 'StopTime', num2str(tr.T));
-        res = stewart_ler_simulink(out);
-    else
-        addpath(fullfile(pasta, 'testes'));
-        res = simular_sem_simulink(tr, par);
-    end
+    if usar_simulink, open_system('stewart_EL'); end
 
     %% 5) Graficos e animacao
     stewart_graficos(res, tr, par, tr.superficie.nome);
