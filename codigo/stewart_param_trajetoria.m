@@ -1,0 +1,28 @@
+function tp = stewart_param_trajetoria(tipo, par, opc)
+% STEWART_PARAM_TRAJETORIA  Parametros CONSTANTES do planejamento, usados
+% pelo bloco "Planejamento de Trajetoria" dentro do Simulink.
+%   tipo: 'plano' | 'elipsoide' | 'livre'
+%   opc.T (duracao do movimento, s), opc.espera (parado antes/depois, s)
+% Todos os campos existem para os tres tipos (exigencia do Simulink:
+% a struct de parametros tem formato fixo).
+if nargin < 3, opc = struct(); end
+tp.T = 4.0; tp.espera = 0.5;
+if isfield(opc, 'T'), tp.T = opc.T; end
+if isfield(opc, 'espera'), tp.espera = opc.espera; end
+switch lower(tipo)
+    case 'plano',     tp.tipo = 1;
+    case 'elipsoide', tp.tipo = 2;
+    case 'livre',     tp.tipo = 3;
+    otherwise, error('Superficie invalida: use plano, elipsoide ou livre.');
+end
+tp.Ttotal = tp.T + 2*tp.espera;
+tp.zt = par.z_home + par.e(3);          % altura do TCP na pose de referencia
+% plano inclinado
+tp.a_plano = 12*pi/180;
+% elipsoide (calota inferior, acima do disco)
+tp.A = 0.22; tp.B = 0.18; tp.C = 0.12; tp.xc = 0; tp.yc = 0; tp.zc = tp.zt + tp.C;
+% superficie qualquer: z = zt + Aw*sin(kx*x)*cos(ky*y) + kxy*x*y
+tp.Aw = 0.012; tp.kx = 2*pi/0.20; tp.ky = 2*pi/0.24; tp.kxy = 0.15;
+% caminho no plano xy (curva em S): x = x0 + Lx*u ; y = Ay*sin(2*pi*(u-0.5))
+tp.x0 = -0.07; tp.Lx = 0.14; tp.Ay = 0.010;
+end

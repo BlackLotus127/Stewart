@@ -15,6 +15,8 @@ function par = parametros_stewart(varargin)
 % RESTRICOES: 6 equacoes de fechamento (uma por perna) -> 12-6 = 6 GDL.
 
 o = struct('ts',0.25,'criterio',0.02,'zeta',1.0);
+% funcoes usadas dentro dos blocos do Simulink (planejamento etc.)
+addpath(fullfile(fileparts(mfilename('fullpath')), 'blocos'));
 for k = 1:2:numel(varargin), o.(varargin{k}) = varargin{k+1}; end
 
 %% Geometria (Cap. 2)
@@ -59,4 +61,7 @@ par.Fmax = 400;                  % saturacao de forca do atuador [N]
 
 %% Pose de referencia (home)
 par.X_home = [0;0;par.z_home;0;0;0];
+
+%% Trajetoria (parametros constantes do bloco de planejamento)
+par.traj = stewart_param_trajetoria('plano', par);
 end

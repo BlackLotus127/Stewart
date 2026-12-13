@@ -6,6 +6,7 @@
 % 3) trajetoria sobre a superficie (plano / elipsoide / livre) com o
 %    referencial da ferramenta (tangente, normal, produto vetorial)
 % 4) Simulink: Planejamento -> CI -> Controlador -> Dinamica EL -> Integradores
+%    (todas as contas dentro dos blocos; do MATLAB vao so parametros constantes)
 % 5) graficos do relatorio + animacao
 clear; close all; clc;
 pasta = fileparts(mfilename('fullpath'));
@@ -46,16 +47,17 @@ for s = 1:numel(lista)
     q0 = stewart_estado_completo(tr.X(:,1) + [0;0;-0.004;0;0;0], zeros(6,1), zeros(6,1), par);
     qd0 = zeros(12,1);
     if usar_simulink
-        sl_X = [tr.t tr.X.']; sl_Xd = [tr.t tr.Xd.']; sl_Xdd = [tr.t tr.Xdd.']; sl_T = tr.T;
+        % do MATLAB vao so parametros constantes (par) e condicoes iniciais (q0, qd0)
+        par.traj = tr.par_traj;
         % recria o modelo se nao existe ou se o gerador/codigo dos blocos mudou
         info_slx = dir(fullfile(pasta, 'stewart_EL.slx'));
-        info_ger = [dir(fullfile(pasta, 'criar_modelo_simulink_stewart.m')); dir(fullfile(pasta, 'stewart_codigo_blocos.m'))];
+        info_ger = [dir(fullfile(pasta, 'criar_modelo_simulink_stewart.m')); dir(fullfile(pasta, 'stewart_codigo_blocos.m')); ...
+                    dir(fullfile(pasta, 'blocos', '*.m'))];
         if isempty(info_slx) || any([info_ger.datenum] > info_slx.datenum)
             criar_modelo_simulink_stewart(pasta);
         end
         open_system('stewart_EL');
-        stewart_sl('init', par);
-        out = sim('stewart_EL');
+        out = sim('stewart_EL', 'StopTime', num2str(tr.T));
         res = stewart_ler_simulink(out);
     else
         res = stewart_simular(tr, par);

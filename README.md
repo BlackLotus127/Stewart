@@ -22,17 +22,32 @@ de assentamento e o critério (2 % ou 5 %). O script executa, nesta ordem:
 ### Modelo Simulink (diagrama do quadro, aula de 11/11)
 
 ```
-Trajetória (X, Ẋ, Ẍ) → Cinemática Inversa → Controlador (torque calculado)
+Clock → Planejamento de Trajetória → Cinemática Inversa → Controlador (torque calculado)
    → Dinâmica Euler-Lagrange [M Jφᵀ; Jφ 0][q̈; λ] = [τ−H1−H2−D−G; −J̇φq̇]
    → ∫ (q̈ → q̇, CI q̇₀) → ∫ (q̇ → q, CI q₀) ─┐
         ↑______________ realimentação q, q̇ ┘
 ```
 
-O modelo tem scopes para pernas (referência × obtido), erro, forças, pose, λ e Φ. Os sinais também
-são gravados no workspace (`sl_q`, `sl_F`, `sl_termos`, …).
+**Todas as contas ficam dentro do Simulink.** Cada bloco MATLAB Function contém o código completo das
+suas equações: o bloco principal e as funções auxiliares, copiadas como funções locais. Os blocos não
+chamam arquivos externos. Do MATLAB vêm apenas:
 
-O `rodar_stewart` recria o modelo sozinho quando o gerador (`criar_modelo_simulink_stewart.m`) ou o código
-dos blocos (`stewart_codigo_blocos.m`) é mais novo que o `.slx`. Para forçar, rode `criar_modelo_simulink_stewart`.
+* `par`: parâmetros **constantes** (geometria, massas, ganhos já calculados e parâmetros da superfície),
+  lidos pelos blocos como *Parameter*;
+* `q0` e `qd0`: condições iniciais dos integradores.
+
+A trajetória não é mais lida de uma tabela. O bloco **Planejamento de Trajetória** recebe o tempo do
+`Clock` e calcula `X`, `Ẋ` e `Ẍ` a cada passo.
+
+O código dos blocos fica em `codigo/blocos/`: `bloco_*.m` são os blocos e `bl_*.m` as funções auxiliares.
+`stewart_codigo_blocos.m` monta o texto de cada bloco, e `criar_modelo_simulink_stewart.m` coloca esse
+texto no modelo.
+
+O modelo tem scopes para pernas (referência × obtido), erro, forças, pose, λ e Φ. Os sinais também são
+gravados no workspace (`sl_q`, `sl_F`, `sl_termos`, …).
+
+O `rodar_stewart` recria o modelo sozinho quando o gerador ou algum arquivo de `blocos/` é mais novo que o
+`.slx`. Para forçar, rode `criar_modelo_simulink_stewart`.
 
 Organização do diagrama: a cadeia principal fica numa linha só. A realimentação de `q` e `q̇` usa blocos
 Goto/From (`[q]`, `[dq]`), os scopes ficam na linha de baixo, e os termos da dinâmica, as restrições Φ e a
@@ -50,7 +65,7 @@ Coloque `usar_simulink = false` em `rodar_stewart.m`. A mesma cadeia passa a rod
 
 ```matlab
 addpath('testes'); testar_stewart          % cinemática, restrições, dinâmica, energia, ganhos
-addpath('testes'); testar_ponte_simulink   % executa o código exato dos blocos do Simulink fora dele
+addpath('testes'); testar_ponte_simulink   % roda o texto exato dos blocos e compara com a biblioteca independente
 ```
 
 ## Arquivos (`codigo/`)
@@ -67,11 +82,13 @@ addpath('testes'); testar_ponte_simulink   % executa o código exato dos blocos 
 | `stewart_dinamica_direta.m` | sistema aumentado `[M Jφᵀ; Jφ 0]` → `q̈`, `λ` |
 | `stewart_dinamica_inversa.m` | `F` e `λ`, com a força separada por termo |
 | `stewart_controlador.m` / `stewart_ganhos.m` | torque calculado e ganhos automáticos (2 % / 5 %) |
-| `stewart_trajetoria.m` | plano, elipsoide e superfície livre + referencial da ferramenta |
+| `stewart_trajetoria.m` | amostra no MATLAB a mesma trajetória do bloco de planejamento (workspace, cursos e gráficos) |
 | `stewart_workspace.m` | espaço de trabalho com fronteira e legenda |
 | `stewart_desenhar.m` / `stewart_animar.m` | desenho simples e animação |
+| `blocos/bloco_*.m`, `blocos/bl_*.m` | código que roda **dentro** dos blocos do Simulink |
+| `stewart_codigo_blocos.m` | monta o texto autocontido de cada bloco |
+| `stewart_param_trajetoria.m` / `stewart_superficie.m` | parâmetros constantes da trajetória / superfície para desenho |
 | `criar_modelo_simulink_stewart.m` | gera `stewart_EL.slx` |
-| `stewart_sl.m` | ponte entre os blocos MATLAB Function e o modelo |
 | `stewart_graficos.m` | figuras do relatório |
 
 A dedução completa, pronta para o relatório, está em [`docs/deducao_stewart.md`](docs/deducao_stewart.md).

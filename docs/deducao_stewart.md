@@ -223,3 +223,20 @@ trajetória, para mostrar o assentamento do controlador.
 (até ≈ 16 N por perna). O **inercial** e o de **atrito** ficam abaixo de 2 N. O **centrífugo** (≈ 3e−2 N)
 e o de **Coriolis** (≈ 2e−3 N) são desprezíveis, como esperado em baixas velocidades, porque crescem
 com q̇². As figuras estão em `docs/figuras_octave/`.
+
+## 14. Implementação no Simulink
+
+Todas as equações acima rodam **dentro** dos blocos MATLAB Function do modelo `stewart_EL.slx`:
+
+| bloco | equações (seções) |
+|---|---|
+| Planejamento de Trajetória (entrada: Clock) | §10: superfície, referencial da ferramenta e polinômio de 5ª ordem |
+| Cinemática Inversa | §2 |
+| Controlador | §9, que usa §4, §5 e §8 |
+| Dinâmica Euler-Lagrange | §7: sistema `[M Jφᵀ; Jφ 0]` |
+| Integrador q̇ / Integrador q | `q̈ → q̇ → q` (diagrama do quadro) |
+| Registro e Análise | §8 (decomposição dos termos) e Φ |
+
+Do MATLAB vão apenas parâmetros constantes (`par`) e condições iniciais (`q0`, `qd0`). O teste
+`testes/testar_ponte_simulink.m` executa o texto de cada bloco e compara com a implementação
+independente (`stewart_*.m`). A diferença fica abaixo de 1e−12 m nas pernas, nas três superfícies.

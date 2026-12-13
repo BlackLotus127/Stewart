@@ -1,0 +1,21 @@
+function [L, Ld, Ldd] = bl_ci(X, Xd, Xdd, par)
+% Cinematica inversa (Cap. 2/3): s_i = p + R*P_i - B_i ; L_i = ||s_i||
+%   L_i_d  = u_i'*(p_d + omega x r_i)
+%   L_i_dd = (s_i_d'*s_i_d + s_i'*s_i_dd - L_i_d^2)/L_i
+%   s_i_dd = p_dd + omega_d x r_i + omega x (omega x r_i),  omega_d = E*eta_dd + E_d*eta_d
+p = X(1:3);
+[R, E, ~, dE_dth, dE_dpsi] = bl_rotacao(X(4:6));
+w  = E*Xd(4:6);
+Ed = dE_dth*Xd(5) + dE_dpsi*Xd(6);
+wd = E*Xdd(4:6) + Ed*Xd(4:6);
+L = zeros(6,1); Ld = zeros(6,1); Ldd = zeros(6,1);
+for i = 1:6
+    r  = R*par.P(:,i);
+    s  = p + r - par.B(:,i);
+    L(i) = sqrt(s.'*s);
+    sd  = Xd(1:3) + cross(w, r);
+    sdd = Xdd(1:3) + cross(wd, r) + cross(w, cross(w, r));
+    Ld(i)  = (s.'*sd)/L(i);
+    Ldd(i) = (sd.'*sd + s.'*sdd - Ld(i)^2)/L(i);
+end
+end

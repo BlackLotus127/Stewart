@@ -2,7 +2,7 @@ function mdl = criar_modelo_simulink_stewart(pasta)
 % CRIAR_MODELO_SIMULINK_STEWART  Monta (por codigo) o modelo stewart_EL.slx
 % com a cadeia do v2 e o diagrama do quadro do professor:
 %
-%  [Trajetoria] -> [Cinematica Inversa] -> [Controlador] ->
+%  [Clock] -> [Planejamento de Trajetoria] -> [Cinematica Inversa] -> [Controlador] ->
 %  [Dinamica Euler-Lagrange: (M Jphi'; Jphi 0)(q_dd; lambda) = b] ->
 %  [Integrador q_dd -> q_d (CI qd0)] -> [Integrador q_d -> q (CI q0)]
 %
@@ -12,7 +12,12 @@ function mdl = criar_modelo_simulink_stewart(pasta)
 %    linhas cruzando o diagrama;
 %  - linha de baixo: scopes (pernas, erro, pose, forcas, lambda);
 %  - subsistema "Registro e Analise": termos da dinamica, Phi e gravacao.
-% Variaveis no workspace base: par, sl_X, sl_Xd, sl_Xdd, sl_T, q0, qd0
+%
+% TODAS as contas ficam dentro dos blocos MATLAB Function (codigo completo
+% em cada bloco, montado por stewart_codigo_blocos). Do MATLAB vem apenas:
+%   par      - struct de parametros CONSTANTES (geometria, massas, ganhos,
+%              superficie), lida como "Parameter" pelos blocos
+%   q0, qd0  - condicoes iniciais dos integradores
 % (o script rodar_stewart cria tudo).
 if nargin < 1, pasta = fileparts(mfilename('fullpath')); end
 mdl = 'stewart_EL';
@@ -21,23 +26,16 @@ arq = fullfile(pasta, [mdl '.slx']);
 if exist(arq, 'file'), delete(arq); end
 new_system(mdl);
 load_system(mdl);
-set_param(mdl, 'Solver', 'ode4', 'FixedStep', '1e-3', 'StopTime', 'sl_T', ...
-    'InitFcn', 'stewart_sl(''init'',par);', 'ReturnWorkspaceOutputs', 'on');
+set_param(mdl, 'Solver', 'ode4', 'FixedStep', '1e-3', 'StopTime', 'par.traj.Ttotal', ...
+    'ReturnWorkspaceOutputs', 'on');
 cod = stewart_codigo_blocos();
 
 %% ===================== CADEIA PRINCIPAL =====================
 y0 = 120;   % portas alinhadas em y0+20, y0+60, y0+100
-traj = [mdl '/Trajetoria'];
-add_block('built-in/Subsystem', traj, 'Position', [40 y0 150 y0+120]);
-nomes = {'sl_X', 'sl_Xd', 'sl_Xdd'}; saidas = {'X', 'dX', 'ddX'};
-for k = 1:3
-    add_block('simulink/Sources/From Workspace', [traj '/' nomes{k}], 'VariableName', nomes{k}, ...
-        'Position', [60 40+70*(k-1) 180 70+70*(k-1)]);
-    try, set_param([traj '/' nomes{k}], 'OutputAfterFinalValue', 'Holding final value'); catch, end
-    add_block('simulink/Sinks/Out1', [traj '/' saidas{k}], 'Position', [260 47+70*(k-1) 290 63+70*(k-1)]);
-    add_line(traj, [nomes{k} '/1'], [saidas{k} '/1']);
-end
-bloco_fcn(mdl, 'Cinematica Inversa', [230 y0 380 y0+120], cod.cinematica_inversa);
+add_block('simulink/Sources/Clock', [mdl '/Tempo'], 'Position', [30 y0+45 60 y0+75]);
+bloco_fcn(mdl, 'Planejamento de Trajetoria', [100 y0 210 y0+120], cod.planejamento);
+liga(mdl, 'Tempo/1', 'Planejamento de Trajetoria/1');
+bloco_fcn(mdl, 'Cinematica Inversa', [250 y0 380 y0+120], cod.cinematica_inversa);
 bloco_fcn(mdl, 'Controlador', [470 y0 620 y0+200], cod.controlador);          % entradas em +20..+180
 bloco_fcn(mdl, 'Dinamica Euler-Lagrange', [720 y0+80 880 y0+200], cod.dinamica_EL); % entradas +100,+140,+180
 add_block('simulink/Continuous/Integrator', [mdl '/Integrador dq'], ...
@@ -45,14 +43,14 @@ add_block('simulink/Continuous/Integrator', [mdl '/Integrador dq'], ...
 add_block('simulink/Continuous/Integrator', [mdl '/Integrador q'], ...
     'InitialCondition', 'q0', 'Position', [1080 y0+90 1120 y0+130]);
 
-for k = 1:3, liga(mdl, ['Trajetoria/' num2str(k)], ['Cinematica Inversa/' num2str(k)]); end
+for k = 1:3, liga(mdl, ['Planejamento de Trajetoria/' num2str(k)], ['Cinematica Inversa/' num2str(k)]); end
 for k = 1:3, liga(mdl, ['Cinematica Inversa/' num2str(k)], ['Controlador/' num2str(k)]); end
 liga(mdl, 'Controlador/1', 'Dinamica Euler-Lagrange/1');
 liga(mdl, 'Dinamica Euler-Lagrange/1', 'Integrador dq/1');
 liga(mdl, 'Integrador dq/1', 'Integrador q/1');
 
 % Goto: sinais usados em outros pontos do diagrama
-vai(mdl, 'Xref',   [70 y0+150 120 y0+170],    'Trajetoria/1');
+vai(mdl, 'Xref',   [130 y0+150 180 y0+170],   'Planejamento de Trajetoria/1');
 vai(mdl, 'Lref',   [280 y0+150 330 y0+170],   'Cinematica Inversa/1');
 vai(mdl, 'F',      [650 y0+225 700 y0+245],   'Controlador/1');
 vai(mdl, 'ddq',    [920 y0+40 970 y0+60],     'Dinamica Euler-Lagrange/1');
@@ -142,6 +140,12 @@ add_block('simulink/User-Defined Functions/MATLAB Function', blk, 'Position', po
 rt = sfroot;
 ch = rt.find('-isa', 'Stateflow.EMChart', 'Path', blk);
 ch.Script = codigo;
+% "par" nao e porta de entrada: e parametro constante lido do workspace
+d = ch.find('-isa', 'Stateflow.Data', 'Name', 'par');
+if ~isempty(d)
+    d.Scope = 'Parameter';
+    try, d.Tunable = false; catch, end
+end
 end
 
 function liga(sis, a, b)
