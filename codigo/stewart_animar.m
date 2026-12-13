@@ -2,10 +2,8 @@ function stewart_animar(res, tr, par, passo)
 % STEWART_ANIMAR  Animacao do desenho simples com a superficie, o caminho
 % do TCP e o referencial da ferramenta (tangente, y, normal).
 if nargin < 4, passo = 40; end
-tela = get(0, 'ScreenSize');
-figure('Name', ['Animacao - ' tr.superficie.nome], 'NumberTitle', 'off', ...
-    'Position', [0.1*tela(3) 0.08*tela(4) 0.7*tela(3) 0.8*tela(4)]);
-ax = axes; hold(ax, 'on');
+fig = stewart_figura(['Animacao - ' tr.superficie.nome], 800, 650);
+ax = axes('Parent', fig); hold(ax, 'on');
 S = tr.superficie;
 [xs, ys] = meshgrid(linspace(S.lim(1), S.lim(2), 40), linspace(S.lim(3), S.lim(4), 40));
 surf(ax, xs, ys, S.f(xs, ys), 'FaceAlpha', 0.35, 'EdgeColor', 'none', 'FaceColor', [0.6 0.8 0.6]);

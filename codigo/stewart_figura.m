@@ -1,0 +1,38 @@
+function [fig, nova_aba] = stewart_figura(nome, larg, alt)
+% STEWART_FIGURA  Janela com tamanho ajustado a resolucao do monitor
+% (v2 p.3: ler a resolucao e caber em telas menores, ex. notebook/Mac).
+%   [fig, nova_aba] = stewart_figura(nome, larg, alt)
+%   larg, alt : tamanho desejado em pixels (padrao 960 x 640). A janela
+%               nunca passa de 70% da largura e 75% da altura da tela e
+%               fica centralizada no monitor principal.
+%   nova_aba(titulo) devolve um container (aba) para os eixos. Sem
+%   suporte a abas (ex. Octave antigo), devolve uma nova janela.
+if nargin < 2 || isempty(larg), larg = 960; end
+if nargin < 3 || isempty(alt),  alt  = 640; end
+unid = get(0, 'Units'); set(0, 'Units', 'pixels');
+tela = get(0, 'ScreenSize'); set(0, 'Units', unid);
+if numel(tela) < 4 || tela(3) < 200, tela = [1 1 1280 800]; end
+w = min(larg, 0.70*tela(3));
+h = min(alt,  0.75*tela(4));
+pos = [tela(1) + (tela(3) - w)/2, tela(2) + (tela(4) - h)/2, w, h];
+fig = figure('Name', nome, 'NumberTitle', 'off', 'Units', 'pixels', 'Position', pos);
+
+tg = [];
+try
+    tg = uitabgroup(fig, 'Units', 'normalized', 'Position', [0 0 1 1]);
+catch
+end
+nova_aba = @(titulo) criar_aba(tg, fig, titulo, nome, w, h);
+end
+
+function c = criar_aba(tg, fig, titulo, nome, w, h)
+if ~isempty(tg) && ishandle(tg)
+    c = uitab(tg, 'Title', titulo);
+    if ishandle(fig), figure(fig); end
+elseif ishandle(fig) && ~isappdata(fig, 'aba_usada')
+    setappdata(fig, 'aba_usada', true);       % sem abas: 1a "aba" = a propria janela
+    set(fig, 'Name', [nome ' - ' titulo]); c = fig;
+else
+    c = stewart_figura([nome ' - ' titulo], w, h);
+end
+end

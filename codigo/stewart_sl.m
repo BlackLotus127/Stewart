@@ -14,7 +14,9 @@ switch acao
         varargout{1} = stewart_controlador(varargin{1}, varargin{2}, varargin{3}, ...
             varargin{4}, varargin{5}, par);
     case 'din'         % Dinamica direta EL com multiplicadores
-        [varargout{1}, varargout{2}] = stewart_dinamica_direta(varargin{1}, varargin{2}, varargin{3}, par);
+        % bloco envia (F, q, dq); a funcao espera (q, qd, F)
+        F = varargin{1}; q = varargin{2}; dq = varargin{3};
+        [varargout{1}, varargout{2}] = stewart_dinamica_direta(q(:), dq(:), F(:), par);
     case 'termos'      % Decomposicao da forca em inercial/centrifugo/...
         [~, ~, tm] = stewart_dinamica_inversa(varargin{1}, varargin{2}, varargin{3}, par);
         varargout{1} = [tm.inercial, tm.centrifugo, tm.coriolis, tm.atrito, tm.gravitacional];

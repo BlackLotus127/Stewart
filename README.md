@@ -31,7 +31,15 @@ Trajetória (X, Ẋ, Ẍ) → Cinemática Inversa → Controlador (torque calcul
 O modelo tem scopes para pernas (referência × obtido), erro, forças, pose, λ e Φ. Os sinais também
 são gravados no workspace (`sl_q`, `sl_F`, `sl_termos`, …).
 
-Para recriar o modelo depois de editar o gerador, rode `criar_modelo_simulink_stewart`.
+O `rodar_stewart` recria o modelo sozinho quando o gerador (`criar_modelo_simulink_stewart.m`) ou o código
+dos blocos (`stewart_codigo_blocos.m`) é mais novo que o `.slx`. Para forçar, rode `criar_modelo_simulink_stewart`.
+
+Organização do diagrama: a cadeia principal fica numa linha só. A realimentação de `q` e `q̇` usa blocos
+Goto/From (`[q]`, `[dq]`), os scopes ficam na linha de baixo, e os termos da dinâmica, as restrições Φ e a
+gravação no workspace ficam no subsistema **Registro e Análise**.
+
+As janelas são dimensionadas pela resolução do monitor (no máximo 70 % × 75 % da tela). Os gráficos de
+cada superfície ficam em **uma janela com abas**.
 
 ### Sem Simulink
 
@@ -41,7 +49,8 @@ Coloque `usar_simulink = false` em `rodar_stewart.m`. A mesma cadeia passa a rod
 ### Testes numéricos
 
 ```matlab
-addpath('testes'); testar_stewart
+addpath('testes'); testar_stewart          % cinemática, restrições, dinâmica, energia, ganhos
+addpath('testes'); testar_ponte_simulink   % executa o código exato dos blocos do Simulink fora dele
 ```
 
 ## Arquivos (`codigo/`)

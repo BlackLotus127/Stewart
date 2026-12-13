@@ -1,15 +1,19 @@
 function mdl = criar_modelo_simulink_stewart(pasta)
 % CRIAR_MODELO_SIMULINK_STEWART  Monta (por codigo) o modelo stewart_EL.slx
-% com a cadeia pedida no v2 e o diagrama do quadro do professor:
+% com a cadeia do v2 e o diagrama do quadro do professor:
 %
-%  [Trajetoria X,Xd,Xdd] -> [Cinematica Inversa] -> [Controlador] ->
-%  [Dinamica Euler-Lagrange: (M Jphi'; Jphi 0)(q_dd;lambda) = b] ->
-%  [Integrador: q_dd -> q_d (CI q_d0)] -> [Integrador: q_d -> q (CI q0)]
-%   ^ q e q_d realimentam o Controlador e a Dinamica.
+%  [Trajetoria] -> [Cinematica Inversa] -> [Controlador] ->
+%  [Dinamica Euler-Lagrange: (M Jphi'; Jphi 0)(q_dd; lambda) = b] ->
+%  [Integrador q_dd -> q_d (CI qd0)] -> [Integrador q_d -> q (CI q0)]
 %
-% Scopes: pernas (referencia x obtida), erro, forcas, pose, lambda e Phi.
-% Variaveis esperadas no workspace base: par, sl_X, sl_Xd, sl_Xdd, sl_T,
-% q0, qd0 (o script rodar_stewart cria tudo).
+% Organizacao do diagrama:
+%  - linha de cima: a cadeia principal, da esquerda para a direita;
+%  - realimentacao de q e q_d por blocos Goto/From ([q], [dq]), sem
+%    linhas cruzando o diagrama;
+%  - linha de baixo: scopes (pernas, erro, pose, forcas, lambda);
+%  - subsistema "Registro e Analise": termos da dinamica, Phi e gravacao.
+% Variaveis no workspace base: par, sl_X, sl_Xd, sl_Xdd, sl_T, q0, qd0
+% (o script rodar_stewart cria tudo).
 if nargin < 1, pasta = fileparts(mfilename('fullpath')); end
 mdl = 'stewart_EL';
 if bdIsLoaded(mdl), close_system(mdl, 0); end
@@ -17,152 +21,154 @@ arq = fullfile(pasta, [mdl '.slx']);
 if exist(arq, 'file'), delete(arq); end
 new_system(mdl);
 load_system(mdl);
-
 set_param(mdl, 'Solver', 'ode4', 'FixedStep', '1e-3', 'StopTime', 'sl_T', ...
     'InitFcn', 'stewart_sl(''init'',par);', 'ReturnWorkspaceOutputs', 'on');
+cod = stewart_codigo_blocos();
 
-%% Fontes: planejamento de trajetoria (Cap. 5)
-fw = 'simulink/Sources/From Workspace';
-add_block(fw, [mdl '/Trajetoria X'],   'VariableName', 'sl_X',   'Position', [30 40 140 70]);
-add_block(fw, [mdl '/Trajetoria Xd'],  'VariableName', 'sl_Xd',  'Position', [30 110 140 140]);
-add_block(fw, [mdl '/Trajetoria Xdd'], 'VariableName', 'sl_Xdd', 'Position', [30 180 140 210]);
-for nome = {'Trajetoria X', 'Trajetoria Xd', 'Trajetoria Xdd'}
-    try, set_param([mdl '/' nome{1}], 'OutputAfterFinalValue', 'Holding final value'); catch, end
+%% ===================== CADEIA PRINCIPAL =====================
+y0 = 120;   % portas alinhadas em y0+20, y0+60, y0+100
+traj = [mdl '/Trajetoria'];
+add_block('built-in/Subsystem', traj, 'Position', [40 y0 150 y0+120]);
+nomes = {'sl_X', 'sl_Xd', 'sl_Xdd'}; saidas = {'X', 'dX', 'ddX'};
+for k = 1:3
+    add_block('simulink/Sources/From Workspace', [traj '/' nomes{k}], 'VariableName', nomes{k}, ...
+        'Position', [60 40+70*(k-1) 180 70+70*(k-1)]);
+    try, set_param([traj '/' nomes{k}], 'OutputAfterFinalValue', 'Holding final value'); catch, end
+    add_block('simulink/Sinks/Out1', [traj '/' saidas{k}], 'Position', [260 47+70*(k-1) 290 63+70*(k-1)]);
+    add_line(traj, [nomes{k} '/1'], [saidas{k} '/1']);
+end
+bloco_fcn(mdl, 'Cinematica Inversa', [230 y0 380 y0+120], cod.cinematica_inversa);
+bloco_fcn(mdl, 'Controlador', [470 y0 620 y0+200], cod.controlador);          % entradas em +20..+180
+bloco_fcn(mdl, 'Dinamica Euler-Lagrange', [720 y0+80 880 y0+200], cod.dinamica_EL); % entradas +100,+140,+180
+add_block('simulink/Continuous/Integrator', [mdl '/Integrador dq'], ...
+    'InitialCondition', 'qd0', 'Position', [960 y0+90 1000 y0+130]);
+add_block('simulink/Continuous/Integrator', [mdl '/Integrador q'], ...
+    'InitialCondition', 'q0', 'Position', [1080 y0+90 1120 y0+130]);
+
+for k = 1:3, liga(mdl, ['Trajetoria/' num2str(k)], ['Cinematica Inversa/' num2str(k)]); end
+for k = 1:3, liga(mdl, ['Cinematica Inversa/' num2str(k)], ['Controlador/' num2str(k)]); end
+liga(mdl, 'Controlador/1', 'Dinamica Euler-Lagrange/1');
+liga(mdl, 'Dinamica Euler-Lagrange/1', 'Integrador dq/1');
+liga(mdl, 'Integrador dq/1', 'Integrador q/1');
+
+% Goto: sinais usados em outros pontos do diagrama
+vai(mdl, 'Xref',   [70 y0+150 120 y0+170],    'Trajetoria/1');
+vai(mdl, 'Lref',   [280 y0+150 330 y0+170],   'Cinematica Inversa/1');
+vai(mdl, 'F',      [650 y0+225 700 y0+245],   'Controlador/1');
+vai(mdl, 'ddq',    [920 y0+40 970 y0+60],     'Dinamica Euler-Lagrange/1');
+vai(mdl, 'lambda', [920 y0+160 970 y0+180],   'Dinamica Euler-Lagrange/2');
+vai(mdl, 'dq',     [1040 y0+160 1090 y0+180], 'Integrador dq/1');
+vai(mdl, 'q',      [1170 y0+100 1220 y0+120], 'Integrador q/1');
+
+% From: realimentacao de q e q_d junto das entradas que precisam
+vem(mdl, 'q',  'q_ctrl',  [400 y0+130 440 y0+150], 'Controlador/4');
+vem(mdl, 'dq', 'dq_ctrl', [400 y0+170 440 y0+190], 'Controlador/5');
+vem(mdl, 'q',  'q_din',   [650 y0+130 690 y0+150], 'Dinamica Euler-Lagrange/2');
+vem(mdl, 'dq', 'dq_din',  [650 y0+170 690 y0+190], 'Dinamica Euler-Lagrange/3');
+
+%% ===================== SCOPES =====================
+y2 = 470;
+add_block('simulink/Signal Routing/Demux', [mdl '/Separa q'], 'Outputs', '[6 6]', ...
+    'Position', [140 y2 145 y2+60]);
+vem(mdl, 'q', 'q_scope', [60 y2+20 100 y2+40], 'Separa q/1');
+
+vem(mdl, 'Lref', 'Lref_s1', [220 y2-50 260 y2-30], '');
+scope(mdl, 'Pernas L (ref x obtido)', 2, [320 y2-50 360 y2+10]);
+liga(mdl, 'Lref_s1/1', 'Pernas L (ref x obtido)/1');
+liga(mdl, 'Separa q/2', 'Pernas L (ref x obtido)/2');
+
+vem(mdl, 'Lref', 'Lref_s2', [220 y2+60 260 y2+80], '');
+add_block('simulink/Math Operations/Sum', [mdl '/Erro'], 'Inputs', '+-', ...
+    'Position', [320 y2+65 340 y2+85]);
+liga(mdl, 'Lref_s2/1', 'Erro/1');
+liga(mdl, 'Separa q/2', 'Erro/2');
+scope(mdl, 'Erro das pernas', 1, [400 y2+60 440 y2+90]);
+liga(mdl, 'Erro/1', 'Erro das pernas/1');
+
+vem(mdl, 'Xref', 'Xref_s', [500 y2-50 540 y2-30], '');
+scope(mdl, 'Pose (ref x obtida)', 2, [600 y2-50 640 y2+10]);
+liga(mdl, 'Xref_s/1', 'Pose (ref x obtida)/1');
+liga(mdl, 'Separa q/1', 'Pose (ref x obtida)/2');
+
+vem(mdl, 'F', 'F_s', [720 y2-40 760 y2-20], '');
+scope(mdl, 'Forcas F', 1, [820 y2-45 860 y2-15]);
+liga(mdl, 'F_s/1', 'Forcas F/1');
+
+vem(mdl, 'lambda', 'lambda_s', [720 y2+60 760 y2+80], '');
+scope(mdl, 'Lambda', 1, [820 y2+55 860 y2+85]);
+liga(mdl, 'lambda_s/1', 'Lambda/1');
+
+%% ===================== REGISTRO E ANALISE =====================
+reg = [mdl '/Registro e Analise'];
+add_block('built-in/Subsystem', reg, 'Position', [1060 y2-40 1200 y2+140]);
+entradas = {'q', 'dq', 'ddq', 'F', 'Lref', 'lambda'};
+for k = 1:numel(entradas)
+    add_block('simulink/Sources/In1', [reg '/' entradas{k}], 'Position', [40 40+60*(k-1) 70 54+60*(k-1)]);
+end
+for k = 1:numel(entradas)
+    vem(mdl, entradas{k}, [entradas{k} '_reg'], [960 y2-35+30*(k-1) 1000 y2-15+30*(k-1)], ...
+        ['Registro e Analise/' num2str(k)]);
+end
+bloco_fcn(reg, 'Termos Dinamicos', [220 60 360 160], cod.termos);
+bloco_fcn(reg, 'Restricoes Phi', [220 230 360 300], cod.restricoes);
+liga(reg, 'q/1', 'Termos Dinamicos/1'); liga(reg, 'dq/1', 'Termos Dinamicos/2'); liga(reg, 'ddq/1', 'Termos Dinamicos/3');
+liga(reg, 'q/1', 'Restricoes Phi/1');   liga(reg, 'dq/1', 'Restricoes Phi/2');
+grava(reg, 'sl_termos', [460 100 540 120], 'Termos Dinamicos/1');
+grava(reg, 'sl_Phi',    [460 250 540 270], 'Restricoes Phi/1');
+scope(reg, 'Phi (deve ficar ~0)', 1, [460 300 500 330]);
+liga(reg, 'Restricoes Phi/1', 'Phi (deve ficar ~0)/1');
+vars = {'sl_q', 'sl_dq', 'sl_ddq', 'sl_F', 'sl_Lref', 'sl_lambda'};
+for k = 1:numel(vars)
+    grava(reg, vars{k}, [620 40+60*(k-1) 700 60+60*(k-1)], [entradas{k} '/1']);
 end
 
-%% Blocos MATLAB Function
-bloco_fcn(mdl, 'Cinematica Inversa', [220 60 360 200], sprintf([ ...
-    'function [Lref, dLref, ddLref] = cinematica_inversa(X, dX, ddX)\n' ...
-    '%% Cap. 2/3: s_i = p + R*P_i - B_i ; L_i = ||s_i|| ; derivadas analiticas\n' ...
-    'coder.extrinsic(''stewart_sl'');\n' ...
-    'Lref = zeros(6,1); dLref = zeros(6,1); ddLref = zeros(6,1);\n' ...
-    '[Lref, dLref, ddLref] = stewart_sl(''ci'', X, dX, ddX);\n']));
-
-bloco_fcn(mdl, 'Controlador', [440 60 590 250], sprintf([ ...
-    'function F = controlador(Lref, dLref, ddLref, q, dq)\n' ...
-    '%% Torque calculado: a = Lref_dd + Kd*e_d + Kp*e ; F = dinamica inversa EL\n' ...
-    'coder.extrinsic(''stewart_sl'');\n' ...
-    'F = zeros(6,1);\n' ...
-    'F = stewart_sl(''ctrl'', Lref, dLref, ddLref, q, dq);\n']));
-
-bloco_fcn(mdl, 'Dinamica Euler-Lagrange', [670 80 830 200], sprintf([ ...
-    'function [ddq, lambda] = dinamica_EL(F, q, dq)\n' ...
-    '%% [M Jphi''; Jphi 0]*[ddq; lambda] = [tau-H1-H2-D-G ; -Jphi_d*dq]  (quadro)\n' ...
-    'coder.extrinsic(''stewart_sl'');\n' ...
-    'ddq = zeros(12,1); lambda = zeros(6,1);\n' ...
-    '[ddq, lambda] = stewart_sl(''din'', F, q, dq);\n']));
-
-bloco_fcn(mdl, 'Termos Dinamicos', [900 300 1040 380], sprintf([ ...
-    'function T = termos(q, dq, ddq)\n' ...
-    '%% colunas: inercial, centrifugo, Coriolis, atrito, gravitacional [N]\n' ...
-    'coder.extrinsic(''stewart_sl'');\n' ...
-    'T = zeros(6,5);\n' ...
-    'T = stewart_sl(''termos'', q, dq, ddq);\n']));
-
-bloco_fcn(mdl, 'Restricoes Phi', [1100 420 1220 480], sprintf([ ...
-    'function Phi = restricoes(q, dq)\n' ...
-    '%% Phi_i = 1/2(s_i''*s_i - L_i^2), i = 1..6 (deve ficar ~0)\n' ...
-    'coder.extrinsic(''stewart_sl'');\n' ...
-    'Phi = zeros(6,1);\n' ...
-    'Phi = stewart_sl(''phi'', q, dq);\n']));
-
-%% Integradores (diagrama do quadro)
-add_block('simulink/Continuous/Integrator', [mdl '/Integrador dq'], ...
-    'InitialCondition', 'qd0', 'Position', [900 95 940 135]);
-add_block('simulink/Continuous/Integrator', [mdl '/Integrador q'], ...
-    'InitialCondition', 'q0', 'Position', [1000 95 1040 135]);
-add_block('simulink/Signal Routing/Demux', [mdl '/Separa q'], ...
-    'Outputs', '[6 6]', 'Position', [1110 85 1115 145]);
-add_block('simulink/Math Operations/Sum', [mdl '/Erro'], ...
-    'Inputs', '+-', 'Position', [1260 180 1280 200]);
-
-%% Scopes e gravacao
-scope(mdl, 'Scope Pernas (ref x obtido)', 2, [1340 60 1380 110]);
-scope(mdl, 'Scope Erro das pernas',       1, [1340 170 1380 210]);
-scope(mdl, 'Scope Forcas F',              1, [700 280 740 320]);
-scope(mdl, 'Scope Pose (ref x obtida)',   2, [1340 250 1380 300]);
-scope(mdl, 'Scope Lambda',                1, [900 210 940 250]);
-scope(mdl, 'Scope Phi',                   1, [1300 430 1340 470]);
-grava(mdl, 'sl_q',      [1100 20 1160 40]);
-grava(mdl, 'sl_dq',     [1000 20 1060 40]);
-grava(mdl, 'sl_F',      [700 350 760 370]);
-grava(mdl, 'sl_Lref',   [440 290 500 310]);
-grava(mdl, 'sl_lambda', [1000 210 1060 230]);
-grava(mdl, 'sl_termos', [1100 330 1160 350]);
-grava(mdl, 'sl_Phi',    [1300 490 1360 510]);
-grava(mdl, 'sl_ddq',    [900 160 960 180]);
-
-%% Ligacoes
-L = @(a, b) add_line(mdl, a, b, 'autorouting', 'on');
-L('Trajetoria X/1',   'Cinematica Inversa/1');
-L('Trajetoria Xd/1',  'Cinematica Inversa/2');
-L('Trajetoria Xdd/1', 'Cinematica Inversa/3');
-L('Cinematica Inversa/1', 'Controlador/1');
-L('Cinematica Inversa/2', 'Controlador/2');
-L('Cinematica Inversa/3', 'Controlador/3');
-L('Controlador/1', 'Dinamica Euler-Lagrange/1');
-L('Dinamica Euler-Lagrange/1', 'Integrador dq/1');
-L('Integrador dq/1', 'Integrador q/1');
-% realimentacao de q e q_d
-L('Integrador q/1',  'Controlador/4');
-L('Integrador dq/1', 'Controlador/5');
-L('Integrador q/1',  'Dinamica Euler-Lagrange/2');
-L('Integrador dq/1', 'Dinamica Euler-Lagrange/3');
-L('Integrador q/1',  'Separa q/1');
-% termos dinamicos e restricoes
-L('Integrador q/1',  'Termos Dinamicos/1');
-L('Integrador dq/1', 'Termos Dinamicos/2');
-L('Dinamica Euler-Lagrange/1', 'Termos Dinamicos/3');
-L('Integrador q/1',  'Restricoes Phi/1');
-L('Integrador dq/1', 'Restricoes Phi/2');
-% scopes
-L('Cinematica Inversa/1', 'Scope Pernas (ref x obtido)/1');
-L('Separa q/2',           'Scope Pernas (ref x obtido)/2');
-L('Cinematica Inversa/1', 'Erro/1');
-L('Separa q/2',           'Erro/2');
-L('Erro/1',               'Scope Erro das pernas/1');
-L('Controlador/1',        'Scope Forcas F/1');
-L('Trajetoria X/1',       'Scope Pose (ref x obtida)/1');
-L('Separa q/1',           'Scope Pose (ref x obtida)/2');
-L('Dinamica Euler-Lagrange/2', 'Scope Lambda/1');
-L('Restricoes Phi/1',     'Scope Phi/1');
-% gravacao
-L('Integrador q/1',  'sl_q/1');
-L('Integrador dq/1', 'sl_dq/1');
-L('Controlador/1',   'sl_F/1');
-L('Cinematica Inversa/1', 'sl_Lref/1');
-L('Dinamica Euler-Lagrange/2', 'sl_lambda/1');
-L('Termos Dinamicos/1', 'sl_termos/1');
-L('Restricoes Phi/1', 'sl_Phi/1');
-L('Dinamica Euler-Lagrange/1', 'sl_ddq/1');
-
+%% Nota explicativa
 try
-    nota = Simulink.Annotation([mdl '/nota'], ...
-        ['Plataforma de Stewart 6-UPS - Euler-Lagrange com multiplicadores de Lagrange. ' ...
-         'q = [x y z phi theta psi L1..L6] (12), 6 restricoes Phi_i = 1/2(s_i''s_i - L_i^2) = 0 -> 6 GDL. ' ...
-         'Planejamento -> Cinematica Inversa -> Controlador -> Dinamica -> Integradores.']);
-    nota.Position = [30 520 900 560];
+    nota = Simulink.Annotation([mdl '/nota'], sprintf([ ...
+        'Plataforma de Stewart 6-UPS - Euler-Lagrange com multiplicadores de Lagrange\n' ...
+        'q = [x y z phi theta psi L1..L6] (12) ; 6 restricoes Phi_i = 1/2(s_i''s_i - L_i^2) = 0  ->  6 GDL\n' ...
+        'Planejamento -> Cinematica Inversa -> Controlador -> Dinamica -> Integradores (q_dd -> q_d -> q)']));
+    nota.Position = [40 20 900 80];
 catch
 end
 save_system(mdl, arq);
 fprintf('Modelo criado: %s\n', arq);
 end
 
-function bloco_fcn(mdl, nome, pos, codigo)
-blk = [mdl '/' nome];
+%% ---------------- funcoes auxiliares ----------------
+function bloco_fcn(sis, nome, pos, codigo)
+blk = [sis '/' nome];
 add_block('simulink/User-Defined Functions/MATLAB Function', blk, 'Position', pos);
 rt = sfroot;
 ch = rt.find('-isa', 'Stateflow.EMChart', 'Path', blk);
 ch.Script = codigo;
 end
 
-function scope(mdl, nome, n, pos)
-blk = [mdl '/' nome];
+function liga(sis, a, b)
+add_line(sis, a, b, 'autorouting', 'on');
+end
+
+function vai(mdl, tag, pos, origem)
+nome = ['Goto ' tag];
+add_block('simulink/Signal Routing/Goto', [mdl '/' nome], 'GotoTag', tag, ...
+    'ShowName', 'off', 'Position', pos);
+liga(mdl, origem, [nome '/1']);
+end
+
+function vem(sis, tag, nome, pos, destino)
+add_block('simulink/Signal Routing/From', [sis '/' nome], 'GotoTag', tag, ...
+    'ShowName', 'off', 'Position', pos);
+if ~isempty(destino), liga(sis, [nome '/1'], destino); end
+end
+
+function scope(sis, nome, n, pos)
+blk = [sis '/' nome];
 add_block('simulink/Sinks/Scope', blk, 'Position', pos);
 try, set_param(blk, 'NumInputPorts', num2str(n)); catch, end
 end
 
-function grava(mdl, var, pos)
-add_block('simulink/Sinks/To Workspace', [mdl '/' var], 'VariableName', var, ...
+function grava(sis, var, pos, origem)
+add_block('simulink/Sinks/To Workspace', [sis '/' var], 'VariableName', var, ...
     'SaveFormat', 'Structure With Time', 'Position', pos);
+liga(sis, origem, [var '/1']);
 end

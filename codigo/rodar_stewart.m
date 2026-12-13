@@ -25,17 +25,11 @@ par = parametros_stewart('ts', ts_desejado, 'criterio', criterio, 'zeta', zeta);
 fprintf('Ganhos automaticos: wn = %.2f rad/s, Kp = %.1f, Kd = %.2f (ts = %.2f s, %g%%)\n', ...
     par.ctrl.wn, par.ctrl.Kp, par.ctrl.Kd, par.ctrl.ts, 100*par.ctrl.criterio);
 
-%% 1) Desenho simples
-tela = get(0, 'ScreenSize');
-figure('Name', 'Plataforma de Stewart - desenho', 'NumberTitle', 'off', ...
-    'Position', [0.1*tela(3) 0.1*tela(4) 0.55*tela(3) 0.75*tela(4)]);
-stewart_desenhar(gca, par.X_home, par);
+%% 1) Desenho simples  e  2) workspace ANTES da trajetoria (abas da mesma janela)
+[figPlat, abaPlat] = stewart_figura('Plataforma de Stewart', 900, 650);
+stewart_desenhar(axes('Parent', abaPlat('Desenho')), par.X_home, par);
 title('Stewart 6-UPS: base (cinza), disco (azul), cilindro + haste em cada perna');
-
-%% 2) Espaco de trabalho antes da trajetoria
-figure('Name', 'Workspace', 'NumberTitle', 'off', ...
-    'Position', [0.15*tela(3) 0.1*tela(4) 0.65*tela(3) 0.75*tela(4)]);
-ws = stewart_workspace(par, [0;0;0], gca);
+ws = stewart_workspace(par, [0;0;0], axes('Parent', abaPlat('Workspace')));
 fprintf('Workspace (orientacao fixa): %d pontos, volume %.4f m^3\n', size(ws.pontos,2), ws.volume);
 
 if strcmpi(superficie, 'todas'), lista = {'plano','elipsoide','livre'}; else, lista = {superficie}; end
@@ -46,16 +40,17 @@ for s = 1:numel(lista)
     if ~tr.dentro_dos_cursos
         error('A trajetoria em "%s" sai dos cursos das pernas. Ajuste a superficie.', lista{s});
     end
-    figure('Name', ['Workspace + trajetoria: ' lista{s}], 'NumberTitle', 'off', ...
-        'Position', [0.15*tela(3) 0.1*tela(4) 0.65*tela(3) 0.75*tela(4)]);
-    stewart_workspace(par, [0;0;0], gca, tr);
+    stewart_workspace(par, [0;0;0], axes('Parent', abaPlat(['Workspace + ' lista{s}])), tr);
 
     %% 4) Simulacao
     q0 = stewart_estado_completo(tr.X(:,1) + [0;0;-0.004;0;0;0], zeros(6,1), zeros(6,1), par);
     qd0 = zeros(12,1);
     if usar_simulink
         sl_X = [tr.t tr.X.']; sl_Xd = [tr.t tr.Xd.']; sl_Xdd = [tr.t tr.Xdd.']; sl_T = tr.T;
-        if ~exist(fullfile(pasta, 'stewart_EL.slx'), 'file')
+        % recria o modelo se nao existe ou se o gerador/codigo dos blocos mudou
+        info_slx = dir(fullfile(pasta, 'stewart_EL.slx'));
+        info_ger = [dir(fullfile(pasta, 'criar_modelo_simulink_stewart.m')); dir(fullfile(pasta, 'stewart_codigo_blocos.m'))];
+        if isempty(info_slx) || any([info_ger.datenum] > info_slx.datenum)
             criar_modelo_simulink_stewart(pasta);
         end
         open_system('stewart_EL');
