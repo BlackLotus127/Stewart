@@ -5,8 +5,10 @@ function fig = app_stewart_dinamica()
 % Tudo por botoes, na ordem da apresentacao:
 %   1) escolher a movimentacao (plano inclinado, elipsoide, superficie qualquer)
 %   2) ajustar o controlador (ts, criterio 2%/5%, zeta) -> ganhos automaticos
-%   3) Desenho -> Espaco de trabalho -> Abrir Simulink -> SIMULAR -> Animacao
-%      -> Graficos do relatorio / Scopes do Simulink
+%   3) Espaco de trabalho -> Abrir Simulink -> SIMULAR (a plataforma se move
+%      no Mechanics Explorer, DENTRO do Simulink) -> Graficos / Scopes
+% A plataforma 3D so existe no modelo Simulink (Simscape Multibody); o app
+% nao desenha a plataforma.
 % As contas rodam dentro dos blocos do Simulink (pasta blocos/); o app so
 % prepara os parametros, chama o modelo stewart_EL e mostra os resultados.
 
@@ -51,7 +53,7 @@ root.ColumnWidth = {300, '1x'}; root.Padding = [6 6 6 6]; root.BackgroundColor =
 
 % =========================== LADO ESQUERDO ===========================
 esq = uigridlayout(root, [5 1]);
-esq.RowHeight = {28, 92, 150, 382, '1x'}; esq.Padding = [0 0 0 0]; esq.RowSpacing = 6;
+esq.RowHeight = {28, 92, 150, 350, '1x'}; esq.Padding = [0 0 0 0]; esq.RowSpacing = 6;
 esq.BackgroundColor = escuro;
 try, esq.Scrollable = 'on'; catch, end
 
@@ -82,25 +84,24 @@ lbGanhos.Layout.Row = 4; lbGanhos.Layout.Column = [1 2];
 
 % ---- 3. passo a passo
 p3 = uipanel(esq, 'Title', '3. Passo a passo', 'ForegroundColor', texto, 'BackgroundColor', painel);
-g3 = uigridlayout(p3, [11 2]); g3.RowHeight = repmat({27}, 1, 11); g3.ColumnWidth = {'1x', '1x'};
+g3 = uigridlayout(p3, [10 2]); g3.RowHeight = repmat({27}, 1, 10); g3.ColumnWidth = {'1x', '1x'};
 g3.BackgroundColor = painel; g3.Padding = [6 4 6 4]; g3.RowSpacing = 4;
-bDes = botao(g3, 1, [1 2], 'a) Desenho da plataforma', @desenhar, []);
-bWs  = botao(g3, 2, [1 2], 'b) Espaco de trabalho (antes da trajetoria)', @espacoTrabalho, [.08 .38 .43]);
-bSl  = botao(g3, 3, [1 2], 'c) Abrir o modelo no Simulink', @abrirSimulink, []);
-bSim = botao(g3, 4, [1 2], 'd) SIMULAR', @simular, [.08 .42 .72]);
+bWs  = botao(g3, 1, [1 2], 'a) Espaco de trabalho (antes da trajetoria)', @espacoTrabalho, [.08 .38 .43]);
+bSl  = botao(g3, 2, [1 2], 'b) Abrir o modelo no Simulink', @abrirSimulink, []);
+bSim = botao(g3, 3, [1 2], 'c) SIMULAR (plataforma se move no Simulink)', @simular, [.08 .42 .72]);
 bSim.FontWeight = 'bold';
-bAn  = botao(g3, 5, [1 2], 'e) Ver o movimento de novo (roda o Simulink)', @animar, []);
-bGr  = botao(g3, 6, [1 2], 'f) Graficos do relatorio (janela completa)', @graficosRelatorio, []);
+bAn  = botao(g3, 4, [1 2], 'd) Ver o movimento de novo (roda o Simulink)', @animar, []);
+bGr  = botao(g3, 5, [1 2], 'e) Graficos do relatorio (janela completa)', @graficosRelatorio, []);
 ddScope = uidropdown(g3, 'Items', scopes, 'Value', scopes{1});
-ddScope.Layout.Row = 7; ddScope.Layout.Column = [1 2];
-bSc  = botao(g3, 8, 1, 'g) Abrir scope', @abrirScope, []);
-bTodos = botao(g3, 8, 2, 'Abrir todos os scopes', @abrirTodosScopes, []);
+ddScope.Layout.Row = 6; ddScope.Layout.Column = [1 2];
+bSc  = botao(g3, 7, 1, 'f) Abrir scope', @abrirScope, []);
+bTodos = botao(g3, 7, 2, 'Abrir todos os scopes', @abrirTodosScopes, []);
 cbSim = uicheckbox(g3, 'Text', 'Usar Simulink', 'Value', tem_simulink, 'FontColor', texto, 'Enable', onoff(tem_simulink));
-cbSim.Layout.Row = 9; cbSim.Layout.Column = 1;
-bTeste = botao(g3, 9, 2, 'Rodar testes', @rodarTestes, []);
-bRec = botao(g3, 10, [1 2], 'Recriar modelo Simulink a partir do codigo', @recriarModelo, [.45 .35 .10]);
-bAj  = botao(g3, 11, [1 2], 'Ajuda: o que falar em cada passo', @irAjuda, []);
-botoes = [bDes bWs bSl bSim bAn bGr bSc bTodos bTeste bRec];
+cbSim.Layout.Row = 8; cbSim.Layout.Column = 1;
+bTeste = botao(g3, 8, 2, 'Rodar testes', @rodarTestes, []);
+bRec = botao(g3, 9, [1 2], 'Recriar modelo Simulink a partir do codigo', @recriarModelo, [.45 .35 .10]);
+bAj  = botao(g3, 10, [1 2], 'Ajuda: o que falar em cada passo', @irAjuda, []);
+botoes = [bWs bSl bSim bAn bGr bSc bTodos bTeste bRec];
 
 % ---- status
 txtStatus = uitextarea(esq, 'Editable', 'off', 'FontSize', 11, 'Value', {''}, ...
@@ -108,7 +109,6 @@ txtStatus = uitextarea(esq, 'Editable', 'off', 'FontSize', 11, 'Value', {''}, ..
 
 % =========================== LADO DIREITO ===========================
 tg = uitabgroup(root);
-tab3  = uitab(tg, 'Title', 'Plataforma 3D');   ax3 = eixo(tab3);
 tabW  = uitab(tg, 'Title', 'Espaco de trabalho'); axW = eixo(tabW);
 tabL  = uitab(tg, 'Title', 'Pernas L');          axL = eixo(tabL);
 tabV  = uitab(tg, 'Title', 'Velocidade e aceleracao');
@@ -126,8 +126,8 @@ txtAjuda = uitextarea(gA, 'Editable', 'off', 'FontSize', 13, 'Value', textoAjuda
 
 ajustarLayout();
 try, fig.SizeChangedFcn = @(~,~) ajustarLayout(); catch, end
-atualizarPar(); trocouSuperficie(); desenhar();
-status('Pronto. Siga os botoes a) -> g) na ordem.');
+atualizarPar(); trocouSuperficie();
+status('Pronto. Siga os botoes a) -> f) na ordem. A plataforma 3D aparece no Simulink (Mechanics Explorer).');
 if ~tem_simulink
     status('Simulink nao encontrado: a simulacao usa as mesmas funcoes dos blocos fora do Simulink.');
 end
@@ -146,14 +146,6 @@ end
         lbSup.Text = sprintf('%s Duracao %.1f s.', desc{tp.tipo}, tp.Ttotal);
         try, lbSup.Tooltip = sprintf('%s Duracao %.1f s (polinomio de 5a ordem).', desc{tp.tipo}, tp.Ttotal); catch, end
         res = []; tr = [];
-    end
-
-    function desenhar(~, ~)
-        cla(ax3, 'reset');
-        stewart_desenhar(ax3, par.X_home, par);
-        title(ax3, 'Stewart 6-UPS: base (cinza), disco (azul), cilindro + haste em cada perna');
-        mostrarAba(tab3);
-        status('Desenho simples: base fixa, disco movel, 6 pernas prismaticas (juntas U na base, S no disco).');
     end
 
     function espacoTrabalho(~, ~)
@@ -209,16 +201,12 @@ end
         end
         status(txt);
         status('Variaveis res, tr e par foram para o Workspace do MATLAB.');
-        if ~cbSim.Value
-            animacaoSemSimulink();      % sem Simulink: mesmo desenho, a partir de res
-        end
     end
 
     function animar(~, ~)
         % o movimento e mostrado PELO SIMULINK (plataforma 3D em Simscape Multibody no modelo)
         if ~cbSim.Value
-            if isempty(res), status('Clique em SIMULAR primeiro.'); return; end
-            animacaoSemSimulink(); return;
+            status('O movimento da plataforma so e mostrado no Simulink (Simscape). Marque "Usar Simulink".'); return;
         end
         p = par; p.traj = stewart_param_trajetoria(ddSup.Value, par);
         X0 = bloco_planejamento(0, p) + [0;0;-0.004;0;0;0];
@@ -228,15 +216,6 @@ end
         stewart_preparar_modelo(false);
         status('Rodando o Simulink: o Mechanics Explorer mostra a plataforma 3D se movendo (use o botao de replay dele para rever).');
         sim('stewart_EL', 'StopTime', num2str(p.traj.Ttotal));
-    end
-
-    function animacaoSemSimulink()
-        % so quando nao ha Simulink: a mesma funcao de desenho do bloco,
-        % alimentada pelos resultados (res) das mesmas funcoes dos blocos
-        p = par; p.traj = tr.par_traj;
-        for k = 1:numel(res.t)
-            stewart_animacao_sl(res.t(k), res.q(:,k), p);
-        end
     end
 
     function irAjuda(~, ~)
@@ -251,14 +230,14 @@ end
 
     function abrirScope(~, ~)
         if ~cbSim.Value || ~bdIsLoaded('stewart_EL')
-            status('Abra o modelo (botao c) e simule (botao d) antes de abrir os scopes.'); return;
+            status('Abra o modelo (botao b) e simule (botao c) antes de abrir os scopes.'); return;
         end
         open_system(['stewart_EL/' ddScope.Value]);
     end
 
     function abrirTodosScopes(~, ~)
         if ~cbSim.Value || ~bdIsLoaded('stewart_EL')
-            status('Abra o modelo (botao c) e simule (botao d) antes de abrir os scopes.'); return;
+            status('Abra o modelo (botao b) e simule (botao c) antes de abrir os scopes.'); return;
         end
         for k = 1:numel(scopes), open_system(['stewart_EL/' scopes{k}]); end
     end
@@ -326,11 +305,11 @@ end
         u = min(28, max(19, u));
         fs = 10 + (u >= 23) + (u >= 27);        % 10, 11 ou 12 pt
         root.ColumnWidth = {round(min(360, max(250, 0.27*W))), '1x'};
-        esq.RowHeight = {u+2, 4*u+30, 4*u+40, 11*u+60, '1x'};   % 1 linha de lista + 3 de texto
+        esq.RowHeight = {u+2, 4*u+30, 4*u+40, 10*u+56, '1x'};   % 1 linha de lista + 3 de texto
         g1.RowHeight = {u, '1x'};
         g2.RowHeight = {u, u, u, '1x'}; g2.RowSpacing = 3;
         g2.ColumnWidth = {round(0.5*root.ColumnWidth{1}), '1x'};
-        g3.RowHeight = repmat({u}, 1, 11); g3.RowSpacing = 3;
+        g3.RowHeight = repmat({u}, 1, 10); g3.RowSpacing = 3;
         tipos = {'uibutton', 'uilabel', 'uidropdown', 'uicheckbox', 'uinumericeditfield'};
         for it = 1:numel(tipos)
             try
@@ -404,13 +383,13 @@ function c = textoAjuda()
 c = {
 'ROTEIRO DA APRESENTACAO (um botao por passo)'
 ''
-'a) Desenho: Stewart 6-UPS. Base fixa, disco movel, 6 pernas prismaticas.'
-'   Junta universal na base, esferica no disco. Ancoragens em pares (pernas alinhadas).'
+'Stewart 6-UPS: base fixa, disco movel, 6 pernas prismaticas.'
+'Junta universal na base, esferica no disco. Ancoragens em pares (pernas alinhadas).'
 ''
-'b) Espaco de trabalho: calculado ANTES da trajetoria. Um ponto vale se todas as pernas'
+'a) Espaco de trabalho: calculado ANTES da trajetoria. Um ponto vale se todas as pernas'
 '   ficam dentro do curso [0.28, 0.72] m e o Jacobiano nao e singular (cond(J) < 200).'
 ''
-'c) Simulink (diagrama do quadro): Clock -> Planejamento -> Cinematica Inversa ->'
+'b) Simulink (diagrama do quadro): Clock -> Planejamento -> Cinematica Inversa ->'
 '   Controlador -> Dinamica Euler-Lagrange -> Integrador (q_dd -> q_d) -> Integrador (q_d -> q).'
 '   Linha de baixo: Cinematica Direta (L -> pose) e Dinamica Inversa (forca calculada).'
 '   TODAS as contas estao dentro dos blocos MATLAB Function; do MATLAB vem so "par", q0 e qd0.'
@@ -421,20 +400,20 @@ c = {
 '   Dinamica: [M Jphi''; Jphi 0][q_dd; lambda] = [tau - H1 - H2 - D - G; -Jphi_d q_d]'
 '   H1 = centrifugo, H2 = Coriolis, D = atrito viscoso, G = gravidade, tau = [0; F].'
 ''
-'d) SIMULAR: roda o modelo; o controlador (torque calculado) segue a trajetoria.'
+'c) SIMULAR: roda o modelo; o controlador (torque calculado) segue a trajetoria.'
 '   Ganhos automaticos: wn tal que o 2a ordem assente em ts (criterio 2% ou 5%),'
 '   Kp = wn^2, Kd = 2 zeta wn.'
 ''
-'e) Animacao: feita PELO SIMULINK. A plataforma e montada em Simscape Multibody dentro do modelo'
+'d) Movimento: feito SO PELO SIMULINK. A plataforma e montada em Simscape Multibody dentro do modelo'
 '   (subsistema "Plataforma 3D (Simscape)") e o Mechanics Explorer mostra ela se movendo,'
 '   com as juntas movidas pelo q que sai dos integradores (so visual; a dinamica e a de Euler-Lagrange).'
-'   Tracejado = desejado; vermelho = caminho real da ferramenta;'
-'   referencial da ferramenta: vermelho = tangente, azul = normal, verde = normal x tangente.'
+'   No Mechanics Explorer aparecem tambem a superficie escolhida (plano / elipsoide / qualquer)'
+'   e a trajetoria desejada (fita escura); a ponta vermelha da ferramenta percorre a fita.'
 ''
-'f) Graficos: desejado x obtido (posicao, velocidade, aceleracao), erro,'
+'e) Graficos: desejado x obtido (posicao, velocidade, aceleracao), erro,'
 '   forca do controlador x forca calculada, termos (inercial, centrifugo, Coriolis,'
 '   atrito, gravitacional), lambda e Phi.'
 ''
-'g) Scopes do Simulink: os mesmos sinais vistos dentro do proprio modelo.'
+'f) Scopes do Simulink: os mesmos sinais vistos dentro do proprio modelo.'
 };
 end

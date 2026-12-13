@@ -102,6 +102,18 @@ fprintf('   zeta=1, ts=0.25 s, 2%%: wn=%.3f rad/s  Kp=%.1f  Kd=%.2f\n', c.wn, c.
 p5 = parametros_stewart('criterio', 0.05);
 fprintf('   zeta=1, ts=0.25 s, 5%%: wn=%.3f rad/s\n', p5.ctrl.wn);
 
+% 10) Arquivos 3D do Simscape: superficie e trajetoria sao malhas fechadas
+%     e a fita da trajetoria passa pelo TCP desejado (na superficie)
+for tipo = {'plano', 'elipsoide', 'livre'}
+    p3 = par; p3.traj = stewart_param_trajetoria(tipo{1}, par);
+    [aS, aT] = stewart_vis_stl(p3);
+    [VS, FS] = ler_stl(aS); [VT, FT] = ler_stl(aT);
+    [~, Pm] = bl_pose_superficie(0.5, p3);
+    dist = min(sqrt(sum((VT - Pm.').^2, 2)));
+    nf = verifica(sprintf('10 STL %-9s fechado, fita no TCP', tipo{1}), ...
+        abertas(FS) + abertas(FT) + (dist > 0.005), 0, nf);
+end
+
 if nf == 0, fprintf('\nTODOS OS TESTES PASSARAM.\n'); else, fprintf('\n%d TESTE(S) FALHARAM.\n', nf); end
 end
 
@@ -109,6 +121,20 @@ function nf = verifica(nome, erro, tol, nf)
 ok = erro <= tol;
 if ok, tag = ' OK '; else, tag = 'FALHA'; nf = nf + 1; end
 fprintf('[%s] %-45s erro = %.2e\n', tag, nome, erro);
+end
+function n = abertas(F)
+% arestas que nao sao compartilhadas por exatamente 2 triangulos
+E = sort([F(:,[1 2]); F(:,[2 3]); F(:,[3 1])], 2);
+[~, ~, j] = unique(E, 'rows');
+n = sum(accumarray(j, 1) ~= 2);
+end
+function [V, F] = ler_stl(arq)
+fid = fopen(arq, 'r'); fread(fid, 80, 'char'); nt = fread(fid, 1, 'uint32');
+d = fread(fid, [12 nt], '12*float32=>double', 2);   % 12 floats + 2 bytes por triangulo
+fclose(fid);
+X = reshape(d(4:12, :), 3, []).';
+[V, ~, j] = unique(round(X*1e6)/1e6, 'rows');
+F = reshape(j, 3, []).';
 end
 function v = randn_fixo(n, semente)
 % pseudo-aleatorio deterministico (igual no MATLAB e no Octave)

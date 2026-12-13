@@ -16,16 +16,16 @@ Abre uma interface (ajustada à resolução da tela) com tudo por botões, na or
 |---|---|---|
 | 1 | lista **Movimentação** | escolhe plano inclinado, elipsoide ou superfície qualquer |
 | 2 | **Controlador** | tempo de assentamento, critério 2 % / 5 % e ζ → ganhos automáticos |
-| a | **Desenho da plataforma** | desenho simples (base, disco, cilindro + haste) |
-| b | **Espaço de trabalho** | workspace calculado antes da trajetória, com a trajetória por cima |
-| c | **Abrir o modelo no Simulink** | cria/atualiza e abre `stewart_EL.slx` |
-| d | **SIMULAR** | roda o Simulink; o Mechanics Explorer mostra a plataforma 3D se movendo e as abas de gráficos são preenchidas |
-| e | **Ver o movimento de novo** | roda o Simulink outra vez para rever a animação |
-| f | **Gráficos do relatório** | janela completa com cada perna separada |
-| g | **Abrir scope** / **Abrir todos os scopes** | scopes do próprio Simulink |
+| a | **Espaço de trabalho** | workspace calculado antes da trajetória, com a trajetória por cima |
+| b | **Abrir o modelo no Simulink** | cria/atualiza e abre `stewart_EL.slx` |
+| c | **SIMULAR** | roda o Simulink; o Mechanics Explorer mostra a plataforma 3D percorrendo a trajetória na superfície e as abas de gráficos são preenchidas |
+| d | **Ver o movimento de novo** | roda o Simulink outra vez para rever o movimento |
+| e | **Gráficos do relatório** | janela completa com cada perna separada |
+| f | **Abrir scope** / **Abrir todos os scopes** | scopes do próprio Simulink |
 | | **Rodar testes** / **Ajuda** | verificações numéricas / roteiro do que falar em cada passo |
 
-As abas à direita mostram: plataforma 3D, espaço de trabalho, pernas, velocidade e aceleração, erro, pose,
+A plataforma **só aparece dentro do Simulink** (Mechanics Explorer); o app não desenha a plataforma.
+As abas à direita mostram: espaço de trabalho, pernas, velocidade e aceleração, erro, pose,
 forças (controlador × calculada), termos da dinâmica, λ e Φ. Depois de simular, `res`, `tr` e `par` ficam
 no Workspace do MATLAB.
 
@@ -71,12 +71,21 @@ linha de baixo:  L medido → Cinemática Direta (Newton-Raphson) → pose      
 Assim as **quatro** contas pedidas ficam em blocos do Simulink: cinemática inversa, cinemática direta,
 dinâmica direta e dinâmica inversa.
 
-O **movimento também é mostrado pelo Simulink**: o subsistema **Plataforma 3D (Simscape)** monta a
-plataforma em **Simscape Multibody** (base, disco, ferramenta, cilindro, haste e juntas de cada perna). As
-juntas são movidas pelo `q` que sai dos integradores. Ao apertar **Run**, o **Mechanics Explorer** abre e
-mostra a plataforma se movendo; o botão de replay dele repete o movimento. É só visual: a dinâmica continua
-sendo a de Euler-Lagrange. Sem licença do Simscape Multibody, o modelo usa no lugar uma janela de figura
-(bloco Animacao 3D). O app é só um painel de atalhos.
+O **movimento é mostrado só pelo Simulink**: o subsistema **Plataforma 3D (Simscape)** monta a
+plataforma em **Simscape Multibody** (base, disco, ferramenta, cilindro, haste e juntas de cada perna) e,
+junto dela, a **superfície da tarefa** (plano inclinado, elipsoide ou superfície qualquer, verde
+translúcida) e a **trajetória desejada** (fita escura colada na superfície). As juntas são movidas pelo `q`
+que sai dos integradores; ao apertar **Run**, o **Mechanics Explorer** abre e mostra a ponta vermelha da
+ferramenta percorrendo a fita, com o disco inclinando para seguir a normal. O botão de replay dele repete o
+movimento. É só visual: a dinâmica continua sendo a de Euler-Lagrange. O app é só um painel de atalhos.
+
+O modelo também roda **sozinho**, direto no Simulink: o `InitFcn` (`stewart_init_modelo.m`) coloca `par`,
+`q0` e `qd0` no Workspace se faltarem e gera os arquivos 3D da superfície escolhida em `par.traj`. Para
+trocar a superfície sem o app:
+
+```matlab
+par = parametros_stewart(); par.traj = stewart_param_trajetoria('elipsoide', par);   % depois: Run
+```
 
 **Todas as contas ficam dentro do Simulink.** Cada bloco MATLAB Function contém o código completo das
 suas equações: o bloco principal e as funções auxiliares, copiadas como funções locais. Os blocos não
@@ -135,7 +144,6 @@ da pasta principal só preparam os dados, montam o modelo e desenham.
 | `bloco_dinamica_EL.m` | dinâmica direta: `[M Jφᵀ; Jφ 0][q̈; λ] = b` |
 | `bloco_dinamica_inversa.m` → `bl_dinamica_inversa.m` | `F` e `λ` na trajetória desejada, separados por termo |
 | `bloco_pernas_3d.m` | ângulos de cada perna para o desenho 3D no Simscape |
-| `bloco_animacao.m` | bloco Animacao 3D em figura (reserva, sem Simscape) |
 | `bloco_termos.m`, `bloco_restricoes.m` | termos inercial/centrífugo/Coriolis/atrito/gravitacional e `Φ` |
 | `bl_rotacao.m`, `bl_restricoes.m`, `bl_modelo.m` | `R`, `E`, `E_b`; **6 restrições** `Φ_i`, `Jφ`, `J̇φq̇`; `M`, `H1`, `H2`, `D`, `G` |
 
@@ -152,8 +160,8 @@ da pasta principal só preparam os dados, montam o modelo e desenham.
 | `criar_modelo_simulink_stewart.m` / `stewart_codigo_blocos.m` | gera `stewart_EL.slx` / monta o texto de cada bloco |
 | `stewart_ler_simulink.m` | lê os sinais gravados pelo Simulink |
 | `stewart_tela.m` | lê a resolução do monitor (usado pelo app e pelas janelas de gráficos) |
-| `criar_visual_simscape.m` | monta a plataforma 3D em Simscape Multibody dentro do modelo |
-| `stewart_animacao_sl.m` | desenho em figura (reserva, quando não há Simscape Multibody) |
-| `stewart_desenhar.m` / `stewart_figura.m` / `stewart_graficos.m` | desenho (também usado na animação), janelas e figuras do relatório |
+| `criar_visual_simscape.m` | monta a plataforma 3D, a superfície e a trajetória em Simscape Multibody dentro do modelo |
+| `stewart_vis_stl.m` / `stewart_init_modelo.m` | arquivos 3D (STL) da superfície e da trajetória / `InitFcn` do modelo (Run direto no Simulink) |
+| `stewart_figura.m` / `stewart_graficos.m` | janelas e figuras do relatório |
 
 A dedução completa, pronta para o relatório, está em [`docs/deducao_stewart.md`](docs/deducao_stewart.md).

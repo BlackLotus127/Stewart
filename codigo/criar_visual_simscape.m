@@ -11,6 +11,8 @@ function ok = criar_visual_simscape(mdl, par, pos, codigo_pernas)
 %           (R = Rz*Ry*Rx, igual a bl_rotacao)
 %   perna i: World -> B_i (giro fixo alfa0_i) -> Rev z (a_i) -> Rev y (b_i)
 %           -> cilindro;  -> Prism z (L_i) -> haste + junta esferica
+%   tarefa:  World -> superficie (STL, translucida) e trajetoria desejada
+%           (STL, fita escura): a ponta vermelha da ferramenta percorre a fita
 %
 % Devolve ok = false (e apaga o subsistema) se algo falhar, por exemplo
 % sem licenca do Simscape Multibody ou numa versao muito antiga.
@@ -110,6 +112,19 @@ try
         lp(sis, saida(fh), solido(sis, sprintf('Haste%d', i), 'cil', [0.012 par.vis.r], laranja, [x+80 y+70]));
         lp(sis, Fp, solido(sis, sprintf('Junta S%d', i), 'esf', 0.016, amarelo, [x y]));
     end
+
+    % --- tarefa: superficie (translucida) e trajetoria desejada (fita escura) ---
+    % arquivos STL gerados para par.traj; o InitFcn do modelo
+    % (stewart_init_modelo) gera de novo para a superficie escolhida.
+    try
+        [arqS, arqT] = stewart_vis_stl(par);
+        lp(sis, W, solido_arquivo(sis, 'Superficie (tarefa)', arqS, [0.30 0.80 0.45], 0.45, [220 220]));
+        lp(sis, W, solido_arquivo(sis, 'Trajetoria desejada', arqT, [0.10 0.10 0.12], 1.0, [220 300]));
+    catch ME
+        fprintf(2, 'Superficie/trajetoria nao adicionadas ao 3D (%s). A plataforma continua.\n', ME.message);
+        try, delete_block([sis '/Superficie (tarefa)']); catch, end
+        try, delete_block([sis '/Trajetoria desejada']); catch, end
+    end
     try, set_param(mdl, 'SimMechanicsOpenEditorOnUpdate', 'on'); catch, end
     ok = true;
     fprintf('Plataforma 3D em Simscape Multibody criada (Mechanics Explorer abre ao simular).\n');
@@ -188,6 +203,25 @@ end
 setp(blk, 'GraphicType', 'FromGeometry', true);
 setp(blk, 'VisualPropertiesType', 'Simple', true);
 setp(blk, 'Color', mat2str(cor), true);
+p = porta1(blk);
+end
+
+function p = solido_arquivo(sis, nome, arq, cor, opac, xy)
+% solido lido de arquivo STL (File Solid, R2019b+; antes: Solid "From File")
+blk = [sis '/' nome];
+try
+    add_block('sm_lib/Body Elements/File Solid', blk, 'Position', [xy xy+40]);
+catch
+    add_block('sm_lib/Body Elements/Solid', blk, 'Position', [xy xy+40]);
+    setp(blk, 'GeometryShape', 'FromFile');
+end
+setp(blk, 'ExtGeomFileName', arq);
+setp(blk, 'ExtGeomFileUnits', 'm', true);
+setp(blk, 'InertiaType', 'PointMass', true);     % so visual: preso ao mundo
+setp(blk, 'GraphicType', 'FromGeometry', true);
+setp(blk, 'VisualPropertiesType', 'Simple', true);
+setp(blk, 'Color', mat2str(cor), true);
+setp(blk, 'Opacity', num2str(opac), true);
 p = porta1(blk);
 end
 

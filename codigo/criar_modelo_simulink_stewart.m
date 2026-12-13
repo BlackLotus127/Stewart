@@ -166,19 +166,25 @@ for k = 1:numel(vars)
     grava(reg, vars{k}, [620 40+60*(k-1) 700 60+60*(k-1)], [entradas{k} '/1']);
 end
 
-%% ===================== PLATAFORMA 3D (durante a simulacao) =====================
-% Com Simscape Multibody: subsistema com a plataforma 3D (Mechanics
-% Explorer), movida pelo q dos integradores. Sem ele: janela de figura.
+%% ===================== PLATAFORMA 3D (dentro do Simulink) =====================
+% Subsistema Simscape Multibody: base, disco, 6 pernas, a SUPERFICIE da
+% tarefa e a TRAJETORIA desejada. As juntas sao movidas pelo q que sai dos
+% integradores; o Mechanics Explorer mostra o movimento ao simular.
 vem(mdl, 'q', 'q_anim', [1120 y2+290 1160 y2+310], '');
 tem3d = criar_visual_simscape(mdl, parametros_stewart(), [1220 y2+280 1360 y2+370], cod.pernas_3d);
 if tem3d
     liga(mdl, 'q_anim/1', 'Plataforma 3D (Simscape)/1');
 else
-    add_block('simulink/Sources/Clock', [mdl '/Tempo anim'], 'Position', [1130 y2+335 1160 y2+365]);
-    bloco_fcn(mdl, 'Animacao 3D', [1220 y2+280 1360 y2+370], cod.animacao);
-    liga(mdl, 'Tempo anim/1', 'Animacao 3D/1');
-    liga(mdl, 'q_anim/1', 'Animacao 3D/2');
+    add_block('simulink/Sinks/Terminator', [mdl '/Sem Simscape'], 'Position', [1220 y2+290 1240 y2+310]);
+    liga(mdl, 'q_anim/1', 'Sem Simscape/1');
+    fprintf(2, ['Plataforma 3D NAO montada (precisa do Simscape Multibody). ' ...
+        'O resto do modelo (dinamica, controle, scopes) funciona normalmente.\n']);
 end
+
+% InitFcn: ao apertar Run direto no Simulink, garante par/q0/qd0 no
+% Workspace e gera os arquivos 3D da superficie e da trajetoria escolhidas.
+set_param(mdl, 'InitFcn', ['addpath(fileparts(get_param(bdroot, ''FileName''))); ' ...
+    'stewart_init_modelo(bdroot);']);
 
 %% Nota explicativa
 try
@@ -187,7 +193,7 @@ try
         'q = [x y z phi theta psi L1..L6] (12) ; 6 restricoes Phi_i = 1/2(s_i''s_i - L_i^2) = 0  ->  6 GDL\n' ...
         'Planejamento -> Cinematica Inversa -> Controlador -> Dinamica -> Integradores (q_dd -> q_d -> q)\n' ...
         'Linha de baixo: Cinematica Direta (L -> pose) e Dinamica Inversa na trajetoria desejada (forca calculada)\n' ...
-        'Plataforma 3D (Simscape): o Mechanics Explorer abre ao simular e mostra a plataforma se movendo']));
+        'Plataforma 3D (Simscape): o Mechanics Explorer abre ao simular e mostra a plataforma percorrendo a trajetoria (fita escura) na superficie']));
     nota.Position = [40 20 900 80];
 catch
 end

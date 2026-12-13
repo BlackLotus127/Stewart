@@ -1,0 +1,47 @@
+function stewart_init_modelo(mdl)
+% STEWART_INIT_MODELO  InitFcn do stewart_EL: roda sozinho ao apertar Run
+% no Simulink (com ou sem o app).
+%  - garante par, q0 e qd0 no Workspace (se faltarem, usa os padroes:
+%    parametros_stewart, superficie de par.traj, 4 mm de erro inicial em z);
+%  - gera os arquivos 3D da superficie e da trajetoria de par.traj e aponta
+%    os blocos do Mechanics Explorer para eles.
+% Para trocar a superficie sem o app:
+%   par = parametros_stewart(); par.traj = stewart_param_trajetoria('elipsoide', par);
+%   e depois Run (q0 e refeito sozinho para o inicio da nova trajetoria).
+if nargin < 1, mdl = bdroot; end
+pasta = fileparts(mfilename('fullpath'));
+addpath(pasta); addpath(fullfile(pasta, 'blocos'));
+
+if evalin('base', 'exist(''par'', ''var'')')
+    par = evalin('base', 'par');
+else
+    par = parametros_stewart();
+    assignin('base', 'par', par);
+end
+X0 = bloco_planejamento(0, par) + [0;0;-0.004;0;0;0];
+refazer = true;
+if evalin('base', 'exist(''q0'', ''var'')')
+    q0 = evalin('base', 'q0');
+    refazer = numel(q0) ~= 12 || norm(q0(1:3) - X0(1:3)) > 0.02;   % q0 de outra trajetoria
+end
+if refazer
+    assignin('base', 'q0', [X0; bl_ci(X0, zeros(6,1), zeros(6,1), par)]);
+end
+if ~evalin('base', 'exist(''qd0'', ''var'')')
+    assignin('base', 'qd0', zeros(12,1));
+end
+
+% superficie e trajetoria da tarefa no 3D
+sis = [mdl '/Plataforma 3D (Simscape)'];
+try
+    if getSimulinkBlockHandle(sis) > 0
+        [arqS, arqT] = stewart_vis_stl(par);
+        b = [sis '/Superficie (tarefa)'];
+        if getSimulinkBlockHandle(b) > 0, set_param(b, 'ExtGeomFileName', arqS); end
+        b = [sis '/Trajetoria desejada'];
+        if getSimulinkBlockHandle(b) > 0, set_param(b, 'ExtGeomFileName', arqT); end
+    end
+catch ME
+    warning('stewart:vis', 'Superficie/trajetoria do 3D nao atualizadas: %s', ME.message);
+end
+end
