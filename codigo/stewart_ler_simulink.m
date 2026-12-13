@@ -1,6 +1,6 @@
 function res = stewart_ler_simulink(out)
 % STEWART_LER_SIMULINK  Converte a saida do sim('stewart_EL') para o mesmo
-% formato de stewart_simular (campos t, q, qd, qdd, X, L, F, ...).
+% formato de testes/simular_sem_simulink (campos t, q, qd, qdd, X, L, F, ...).
 v = @(nome) valores(out, nome);
 [res.t, q] = v('sl_q');
 [~, res.qd]     = v('sl_dq');
@@ -9,6 +9,9 @@ v = @(nome) valores(out, nome);
 [~, res.Lref]   = v('sl_Lref');
 [~, res.lambda] = v('sl_lambda');
 [~, res.Phi]    = v('sl_Phi');
+[~, res.Fcalc]  = v('sl_Fcalc');          % dinamica inversa (bloco)
+[~, res.Xcd]    = v('sl_Xcd');            % cinematica direta (bloco)
+[~, res.Xref]   = v('sl_Xref');
 [~, T]          = v('sl_termos');           % 6 x 5 x N
 res.q = q; res.X = q(1:6,:); res.L = q(7:12,:);
 nomes = {'inercial','centrifugo','coriolis','atrito','gravitacional'};

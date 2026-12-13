@@ -1,11 +1,11 @@
 function testar_ponte_simulink()
 % TESTAR_PONTE_SIMULINK  Executa o TEXTO EXATO de cada bloco MATLAB Function
 % (stewart_codigo_blocos: bloco principal + funcoes locais), fora do
-% Simulink, ligado como no modelo:
+% Simulink e SEM a pasta blocos/ no path, ligado como no modelo:
 %   Clock -> Planejamento -> CI -> Controlador -> Dinamica EL -> 2 integradores
-% e compara com stewart_simular, que usa a biblioteca independente
-% (stewart_*.m). Tambem confere a trajetoria (TCP sobre a superficie,
-% referencial da ferramenta ortonormal com z = normal).
+% Confere: blocos autocontidos, TCP sobre a superficie, referencial
+% ortonormal, cinematica direta = pose integrada, forca do controlador ~
+% forca da dinamica inversa, soma dos termos = forca e Phi ~ 0.
 % Rode na pasta codigo:   addpath('testes'); testar_ponte_simulink
 par = parametros_stewart();
 nf = 0;
@@ -30,27 +30,32 @@ for k = 1:numel(nomes)
 end
 
 for tipo = {'plano', 'elipsoide', 'livre'}
-    par.traj = stewart_param_trajetoria(tipo{1}, par, struct('T', 1.0, 'espera', 0.2));
-    S = stewart_superficie(par.traj);
-    % trajetoria pelo bloco de planejamento
+    addpath(pb);       % superficie para desenho (fora dos blocos)
+    tr = stewart_trajetoria(tipo{1}, par, struct('T', 1.0, 'espera', 0.2, 'dt', 0.01));
+    rmpath(pb); addpath(pasta); rehash;
+    par.traj = tr.par_traj; S = tr.superficie;
     tt = linspace(0, par.traj.Ttotal, 121); errS = 0; errR = 0;
     for k = 1:numel(tt)
         X = bloco_planejamento(tt(k), par);
-        R = stewart_rotacao(X(4:6)); P = X(1:3) + R*par.e;
+        R = rot(X(4:6)); P = X(1:3) + R*par.e;
         errS = max(errS, abs(P(3) - S.f(P(1), P(2))));
         errR = max(errR, norm(R.'*R - eye(3)));
     end
     nf = verifica(sprintf('%-9s TCP sobre a superficie', tipo{1}), errS, 1e-12, nf);
     nf = verifica(sprintf('%-9s referencial ortonormal', tipo{1}), errR, 1e-12, nf);
 
-    % cadeia dos blocos (RK4, passo do ode4) x referencia independente
+    % cadeia dos blocos (RK4, passo do ode4)
     dt = 2e-3; t = (0:dt:par.traj.Ttotal).'; N = numel(t);
-    q = stewart_estado_completo(bloco_planejamento(0, par) + [0;0;-0.004;0;0;0], zeros(6,1), zeros(6,1), par);
-    y = [q; zeros(12,1)];
-    Lsl = zeros(6,N); Fsl = zeros(6,N);
+    X0 = bloco_planejamento(0, par) + [0;0;-0.004;0;0;0];
+    L0 = bloco_cinematica_inversa(X0, zeros(6,1), zeros(6,1), par);
+    y = [X0; L0; zeros(12,1)];
+    errCD = 0; errF = 0;
     for k = 1:N
-        [dy, Fsl(:,k)] = passo(t(k), y, par);
-        Lsl(:,k) = y(7:12);
+        [dy, F, Xr, dXr, ddXr] = passo(t(k), y, par);
+        if t(k) > 0.6      % depois do transitorio do erro inicial
+            errCD = max(errCD, norm(bloco_cinematica_direta(y(7:12), par) - y(1:6)));
+            errF  = max(errF, norm(F - bloco_dinamica_inversa(Xr, dXr, ddXr, par)));
+        end
         if k == N, break; end
         k1 = dy;
         k2 = passo(t(k)+dt/2, y + dt/2*k1, par);
@@ -58,23 +63,19 @@ for tipo = {'plano', 'elipsoide', 'livre'}
         k4 = passo(t(k)+dt,   y + dt*k3, par);
         y = y + dt/6*(k1 + 2*k2 + 2*k3 + k4);
     end
-    [ddq] = bloco_dinamica_EL(Fsl(:,end), y(1:12), y(13:24), par);
+    ddq = bloco_dinamica_EL(F, y(1:12), y(13:24), par);
     T = bloco_termos(y(1:12), y(13:24), ddq, par);
     Phi = bloco_restricoes(y(1:12), y(13:24), par);
-    nf = verifica(sprintf('%-9s termos = forca aplicada', tipo{1}), norm(sum(T,2) - Fsl(:,end)), 1e-9, nf);
+    nf = verifica(sprintf('%-9s cin. direta = pose integrada', tipo{1}), errCD, 1e-7, nf);   % difere so pela deriva de Phi
+    nf = verifica(sprintf('%-9s F controlador ~ F calculada', tipo{1}), errF, 1e-2, nf);
+    nf = verifica(sprintf('%-9s termos = forca aplicada', tipo{1}), norm(sum(T,2) - F), 1e-9, nf);
     nf = verifica(sprintf('%-9s Phi ~ 0 no fim', tipo{1}), norm(Phi), 1e-9, nf);
-
-    addpath(pb);   % referencia: trajetoria amostrada em dt/2 (pontos do RK4)
-    tr = stewart_trajetoria(tipo{1}, par, struct('T', 1.0, 'espera', 0.2, 'dt', dt/2));
-    rmpath(pb); addpath(pasta); rehash;
-    res = stewart_simular(tr, par, struct('dt', dt));
-    nf = verifica(sprintf('%-9s blocos = biblioteca (L)', tipo{1}), max(abs(Lsl(:) - res.L(:))), 1e-10, nf);
-    nf = verifica(sprintf('%-9s blocos = biblioteca (F)', tipo{1}), max(abs(Fsl(:) - res.F(:))), 1e-7, nf);
+    fprintf('   %-9s erro final das pernas = %.2e m\n', tipo{1}, norm(bloco_cinematica_inversa(bloco_planejamento(t(end), par), zeros(6,1), zeros(6,1), par) - y(7:12)));
 end
 if nf == 0, fprintf('\nTODOS OS TESTES DOS BLOCOS PASSARAM.\n'); else, error('%d teste(s) falharam.', nf); end
 end
 
-function [dy, F] = passo(tt, y, par)
+function [dy, F, X, dX, ddX] = passo(tt, y, par)
 [X, dX, ddX] = bloco_planejamento(tt, par);
 [Lref, dLref, ddLref] = bloco_cinematica_inversa(X.', dX.', ddX.', par);   % sinais 1-D (linha)
 q = y(1:12); dq = y(13:24);
@@ -87,6 +88,15 @@ function nf = verifica(nome, erro, tol, nf)
 ok = erro <= tol;
 if ok, tag = ' OK '; else, tag = 'FALHA'; nf = nf + 1; end
 fprintf('[%s] %-40s erro = %.2e\n', tag, nome, erro);
+end
+
+function R = rot(eta)
+% rotacao ZYX (independente dos blocos)
+c = cos(eta); s = sin(eta);
+Rx = [1 0 0; 0 c(1) -s(1); 0 s(1) c(1)];
+Ry = [c(2) 0 s(2); 0 1 0; -s(2) 0 c(2)];
+Rz = [c(3) -s(3) 0; s(3) c(3) 0; 0 0 1];
+R = Rz*Ry*Rx;
 end
 
 function restaura(pasta, pb)

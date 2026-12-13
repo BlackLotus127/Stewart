@@ -7,7 +7,7 @@ function h = stewart_desenhar(ax, X, par, h, Rferr)
 %       vermelho = tangente (x), verde = y = z x x, azul = normal (z)
 % Base e disco: hexagonos preenchidos pelas ancoragens + circulo.
 % Perna: cilindro (parte fixa, cinza escuro) + haste (parte movel, laranja).
-X = X(:); p = X(1:3); R = stewart_rotacao(X(4:6));
+X = X(:); p = X(1:3); R = bl_rotacao(X(4:6));
 A = p + R*par.P;                   % juntas esfericas em {0}
 s = A - par.B; L = sqrt(sum(s.^2,1));
 corpo = 0.55*par.Lmin(:).';        % comprimento visual do cilindro

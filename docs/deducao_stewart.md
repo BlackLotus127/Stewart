@@ -10,14 +10,14 @@ de 09/11 e 11/11: `q`, `Φ`, `Jφ`, `λ`, `Qext`, `Qdis`, `M`, `H1`, `H2`, `D` e
 
 * `{0}`: referencial fixo, com origem no centro da base e `z` para cima. A gravidade é `g = [0 0 −9,81]ᵀ`.
 * `{P}`: referencial do disco superior, com origem no centro (e centro de massa) do disco.
-* Ancoragens (`stewart_geometria.m`):
+* Ancoragens (`parametros_stewart.m`):
   * base (juntas universais), em `{0}`: `B_i = r_b [cos a_Bi, sen a_Bi, 0]ᵀ`, com os pares centrados em 0°/120°/240° ± 20°;
   * disco (juntas esféricas), em `{P}`: `P_i = r_p [cos a_Pi, sen a_Pi, 0]ᵀ`, com os pares centrados em 60°/180°/300° ± 10°.
   * Cada perna liga a ancoragem da base à ancoragem **mais próxima** do disco, a do par vizinho.
     Com isso as pernas ficam pouco inclinadas (≈ 28° da vertical na pose de referência),
     alternam o sentido e não partem do centro do disco superior. Essa é a correção pedida no v2.
 * Dados: `r_b = 0,40 m`, `r_p = 0,24 m`, curso `L ∈ [0,28; 0,72] m`, ferramenta `e = [0 0 0,06]ᵀ m` em `{P}`.
-* Orientação: ângulos de Euler ZYX `η = [φ θ ψ]ᵀ`, com `R = R_z(ψ) R_y(θ) R_x(φ)` (`stewart_rotacao.m`).
+* Orientação: ângulos de Euler ZYX `η = [φ θ ψ]ᵀ`, com `R = R_z(ψ) R_y(θ) R_x(φ)` (`blocos/bl_rotacao.m`).
 
   Velocidade angular: `ω = E(η) η̇` em `{0}` e `ω_P = E_b(η) η̇` em `{P}`, com
 
@@ -26,7 +26,7 @@ de 09/11 e 11/11: `q`, `Φ`, `Jφ`, `λ`, `Qext`, `Qdis`, `M`, `H1`, `H2`, `D` e
   E_b = Rᵀ E = [1  0  −sθ;  0  cφ  sφcθ;  0  −sφ  cφcθ]
   ```
 
-## 2. Cinemática inversa (`stewart_cinematica_inversa.m`)
+## 2. Cinemática inversa (bloco `Cinematica Inversa`, `blocos/bl_ci.m`)
 
 Fechamento vetorial de cada perna `i = 1…6`:
 
@@ -46,7 +46,7 @@ L̇_i = u_iᵀ (ṗ + ω × r_i)   ⇒   L̇ = J Ẋ ,   J(i,:) = [ u_iᵀ ,  (r
 L_i L̈_i = ṡ_iᵀ ṡ_i + s_iᵀ s̈_i − L̇_i² ,   s̈_i = p̈ + ω̇ × r_i + ω × (ω × r_i) ,   ω̇ = E η̈ + Ė η̇
 ```
 
-## 3. Cinemática direta (`stewart_cinematica_direta.m`)
+## 3. Cinemática direta (bloco `Cinematica Direta`, `blocos/bl_cd.m`)
 
 Na cadeia fechada não existe fórmula fechada. Por isso se resolvem as 6 equações não lineares
 `f_i(X) = ‖p + R(η) P_i − B_i‖ − L_i = 0` pelo método de Newton-Raphson, usando o Jacobiano
@@ -59,7 +59,7 @@ X_{k+1} = X_k − J(X_k)⁻¹ f(X_k)
 O passo é limitado para não saltar para outro modo de montagem. A estimativa inicial `X_0` (a
 pose de referência, com o disco acima da base) escolhe a solução. Para a velocidade, `Ẋ = J⁻¹ L̇`.
 
-## 4. Coordenadas generalizadas e restrições: **quais e quantas** (`stewart_restricoes.m`)
+## 4. Coordenadas generalizadas e restrições: **quais e quantas** (`blocos/bl_restricoes.m`)
 
 Seguindo o método do quadro (cadeia fechada → coordenadas dependentes + multiplicadores):
 
@@ -85,7 +85,7 @@ Derivando mais uma vez, como no quadro: `Φ̈ = Jφ q̈ + J̇φ q̇ = 0  ⇒  J�
 (J̇φ q̇)_i = ṡ_iᵀ ṡ_i + s_iᵀ [ (Ė η̇) × r_i + ω × (ω × r_i) ] − L̇_i²
 ```
 
-## 5. Energias (`stewart_modelo_dinamico.m`)
+## 5. Energias (`blocos/bl_modelo.m`)
 
 Modelo de "figuras simples" (v2 p. 1):
 
@@ -132,7 +132,7 @@ de `M` depende de `q`, e apenas de `φ` e `θ`:
 ∂M_rot/∂φ = (∂E_b/∂φ)ᵀ I_P E_b + E_bᵀ I_P (∂E_b/∂φ)      (idem para θ;  ∂/∂ψ = 0)
 ```
 
-## 7. Dinâmica direta: "fechar a cadeia" (`stewart_dinamica_direta.m`)
+## 7. Dinâmica direta: "fechar a cadeia" (bloco `Dinamica Euler-Lagrange`, `blocos/bloco_dinamica_EL.m`)
 
 Juntando a equação de movimento e `Jφ q̈ = −J̇φ q̇`, obtém-se o sistema `A x = b` do quadro, de
 dimensão 18 × 18 aqui:
@@ -146,7 +146,7 @@ Os termos `2αΦ̇ + β²Φ` (estabilização de Baumgarte, `α = β = 20`) só 
 da integração. Com `α = β = 0`, o sistema é exatamente o do quadro. Em seguida vêm os dois
 integradores do diagrama: `q̈ → ∫ → q̇ → ∫ → q`, com as condições iniciais `q̇₀` e `q₀`.
 
-## 8. Dinâmica inversa (`stewart_dinamica_inversa.m`)
+## 8. Dinâmica inversa (bloco `Dinamica Inversa (ref)`, `blocos/bl_dinamica_inversa.m`)
 
 Dado um movimento compatível `(q, q̇, q̈)`, há 12 equações e 12 incógnitas (`F` e `λ`):
 
@@ -161,7 +161,7 @@ Como o sistema é linear no lado direito, a força de cada perna se separa em
 **Verificação estática** (pose de referência, `q̇ = q̈ = 0`): `Jᵀ F = [0 0 m_p g 0 0 0]ᵀ`, com
 `F_i = 7,43 N` em cada perna (39,2 N de peso, divididos por 6 pernas inclinadas 28°).
 
-## 9. Controle (`stewart_controlador.m`, `stewart_ganhos.m`)
+## 9. Controle (bloco `Controlador`; ganhos em `parametros_stewart.m`)
 
 Usa-se torque calculado (linearização por realimentação) no espaço das pernas:
 
@@ -208,7 +208,7 @@ resultado é desenhado com fronteira (`boundary`) e legenda, e a trajetória é 
 | energia conservada (F = 0, μ = 0) | 2e−12 J |
 | equilíbrio estático | 1e−14 N |
 
-## 13. Resultados de referência (simulação MATLAB puro / Octave, `stewart_simular.m`)
+## 13. Resultados de referência (simulação MATLAB puro / Octave, `testes/simular_sem_simulink.m`)
 
 A cadeia é a mesma do Simulink, com RK4 de passo 2 ms. A plataforma parte 4 mm abaixo do início da
 trajetória, para mostrar o assentamento do controlador.
@@ -235,8 +235,13 @@ Todas as equações acima rodam **dentro** dos blocos MATLAB Function do modelo 
 | Controlador | §9, que usa §4, §5 e §8 |
 | Dinâmica Euler-Lagrange | §7: sistema `[M Jφᵀ; Jφ 0]` |
 | Integrador q̇ / Integrador q | `q̈ → q̇ → q` (diagrama do quadro) |
+| Cinemática Direta (entrada: `L` medido) | §3: Newton-Raphson, chute inicial na pose home |
+| Dinâmica Inversa (ref) (entrada: `X`, `Ẋ`, `Ẍ` desejados) | §8: força calculada, comparada com a do controlador |
 | Registro e Análise | §8 (decomposição dos termos) e Φ |
 
-Do MATLAB vão apenas parâmetros constantes (`par`) e condições iniciais (`q0`, `qd0`). O teste
-`testes/testar_ponte_simulink.m` executa o texto de cada bloco e compara com a implementação
-independente (`stewart_*.m`). A diferença fica abaixo de 1e−12 m nas pernas, nas três superfícies.
+Do MATLAB vão apenas parâmetros constantes (`par`) e condições iniciais (`q0`, `qd0`). Cada conta tem uma
+única implementação (`codigo/blocos/`). O teste `testes/testar_ponte_simulink.m` executa o texto de cada
+bloco sem a pasta `blocos/` no path e confere, nas três superfícies:
+* que a cinemática direta reproduz a pose integrada (diferença < 3e−9, igual à deriva de Φ);
+* que a força do controlador coincide com a força da dinâmica inversa depois do transitório (≈ 5e−5 N);
+* que a soma dos termos é igual à força e que Φ ≈ 0.

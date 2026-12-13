@@ -9,7 +9,7 @@ function ws = stewart_workspace(par, eta, ax, tr)
 %   ws = stewart_workspace(par, eta, ax)         -> calcula e desenha em ax
 %   ws = stewart_workspace(par, eta, ax, tr)     -> desenha tambem o TCP da trajetoria
 if nargin < 2 || isempty(eta), eta = [0;0;0]; end
-R = stewart_rotacao(eta);
+R = bl_rotacao(eta);
 n = 31;
 xs = linspace(-0.30, 0.30, n); ys = xs; zs = linspace(0.15, 0.85, n);
 [Xg, Yg, Zg] = ndgrid(xs, ys, zs);
@@ -17,7 +17,7 @@ ptcp = [Xg(:) Yg(:) Zg(:)].';
 ok = false(1, size(ptcp,2));
 for k = 1:size(ptcp,2)
     Xp = [ptcp(:,k) - R*par.e; eta(:)];
-    [L, ~, ~, J] = stewart_cinematica_inversa(Xp, [], [], par);
+    [L, ~, ~, J] = bl_ci(Xp, zeros(6,1), zeros(6,1), par);
     if all(L >= par.Lmin) && all(L <= par.Lmax) && Xp(3) > 0.05
         ok(k) = cond(J) < 200;
     end

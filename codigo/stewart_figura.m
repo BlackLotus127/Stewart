@@ -17,15 +17,24 @@ h = min(alt,  0.75*tela(4));
 pos = [tela(1) + (tela(3) - w)/2, tela(2) + (tela(4) - h)/2, w, h];
 fig = figure('Name', nome, 'NumberTitle', 'off', 'Units', 'pixels', 'Position', pos);
 
-tg = [];
-try
-    tg = uitabgroup(fig, 'Units', 'normalized', 'Position', [0 0 1 1]);
-catch
-end
-nova_aba = @(titulo) criar_aba(tg, fig, titulo, nome, w, h);
+% O grupo de abas so e criado quando a 1a aba e pedida: se ele existisse
+% sempre, cobriria eixos desenhados direto na janela (ex.: animacao).
+nova_aba = @(titulo) criar_aba(fig, titulo, nome, w, h);
 end
 
-function c = criar_aba(tg, fig, titulo, nome, w, h)
+function c = criar_aba(fig, titulo, nome, w, h)
+tg = [];
+if ishandle(fig)
+    tg = getappdata(fig, 'grupo_abas');
+    if isempty(tg) && ~isappdata(fig, 'aba_usada')
+        try
+            tg = uitabgroup(fig, 'Units', 'normalized', 'Position', [0 0 1 1]);
+            setappdata(fig, 'grupo_abas', tg);
+        catch
+            tg = [];
+        end
+    end
+end
 if ~isempty(tg) && ishandle(tg)
     c = uitab(tg, 'Title', titulo);
     if ishandle(fig), figure(fig); end

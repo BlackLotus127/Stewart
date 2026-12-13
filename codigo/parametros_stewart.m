@@ -24,7 +24,7 @@ par.rb = 0.40;            % raio das ancoragens na base [m]
 par.rp = 0.24;            % raio das ancoragens no disco superior [m]
 par.ab = deg2rad(20);     % meia abertura de cada par na base
 par.ap = deg2rad(10);     % meia abertura de cada par na plataforma
-[par.B, par.P] = stewart_geometria(par.rb, par.rp, par.ab, par.ap);
+[par.B, par.P] = geometria(par.rb, par.rp, par.ab, par.ap);
 par.e  = [0;0;0.06];      % ferramenta (TCP) em {P}: 6 cm acima do disco
 par.Lmin = 0.28*ones(6,1);  % curso minimo de cada perna [m]
 par.Lmax = 0.72*ones(6,1);  % curso maximo [m]
@@ -53,8 +53,8 @@ par.baum_beta = 20;
 par.ctrl.ts       = o.ts;        % tempo de assentamento desejado [s]
 par.ctrl.criterio = o.criterio;  % 0.02 (2%) ou 0.05 (5%)
 par.ctrl.zeta     = o.zeta;      % amortecimento (1 = critico)
-[par.ctrl.Kp, par.ctrl.Kd, par.ctrl.wn] = ...
-    stewart_ganhos(par.ctrl.ts, par.ctrl.criterio, par.ctrl.zeta);
+[par.ctrl.Kp, par.ctrl.Kd, par.ctrl.wn, par.ctrl.ts_obtido] = ...
+    ganhos(par.ctrl.ts, par.ctrl.criterio, par.ctrl.zeta);
 % Erro de modelo opcional no controlador (1.0 = modelo perfeito)
 par.ctrl.fator_massa = 1.0;
 par.Fmax = 400;                  % saturacao de forca do atuador [N]
@@ -64,4 +64,56 @@ par.X_home = [0;0;par.z_home;0;0;0];
 
 %% Trajetoria (parametros constantes do bloco de planejamento)
 par.traj = stewart_param_trajetoria('plano', par);
+end
+
+%% ---------------- funcoes locais ----------------
+function [B, P] = geometria(rb, rp, ab, ap)
+% GEOMETRIA  Ancoragens das 6 pernas (Cap. 2).
+%   B(:,i): junta universal da perna i na base, em {0}   (fixa)
+%   P(:,i): junta esferica da perna i no disco, em {P}   (local)
+%
+% Base: pares centrados em 0/120/240 graus (+-ab).
+% Disco: pares centrados em 60/180/300 graus (+-ap).
+% Cada perna liga a ancoragem da base a ancoragem MAIS PROXIMA do disco
+% (pares vizinhos), o que deixa as pernas pouco inclinadas e alternando
+% o sentido -> correcao pedida no v2 ("pernas muito inclinadas").
+aB = [-ab, ab, 2*pi/3-ab, 2*pi/3+ab, 4*pi/3-ab, 4*pi/3+ab];
+aP = [pi/3-ap, pi/3+ap, pi-ap, pi+ap, 5*pi/3-ap, 5*pi/3+ap];
+aP = aP([6 1 2 3 4 5]);           % perna 1: base -ab  -> disco 300+ap
+B = [rb*cos(aB); rb*sin(aB); zeros(1,6)];
+P = [rp*cos(aP); rp*sin(aP); zeros(1,6)];
+end
+
+function [Kp, Kd, wn, ts_obtido] = ganhos(ts, criterio, zeta)
+% GANHOS  Calculo AUTOMATICO dos ganhos (v2 p.3).
+%
+% Com torque calculado, o erro de cada perna obedece
+%     e_dd + Kd*e_d + Kp*e = 0   ->   Kp = wn^2 ,  Kd = 2*zeta*wn
+% Dado o tempo de assentamento ts e o criterio (0.02 = 2%, 0.05 = 5%),
+% wn e calculado pela resposta ao degrau do 2a ordem: o tempo de
+% assentamento escala com 1/wn, entao mede-se t_s para wn = 1 e
+% wn = t_s(wn=1)/ts. Vale para zeta < 1, = 1 ou > 1.
+% (Aproximacoes de livro: 2% -> wn = 4/(zeta*ts); 5% -> wn = 3/(zeta*ts).)
+if nargin < 2 || isempty(criterio), criterio = 0.02; end
+if nargin < 3 || isempty(zeta), zeta = 1; end
+t = linspace(0, 60/max(zeta,0.05), 200001);
+y = degrau_2a_ordem(t, zeta);              % wn = 1
+fora = find(abs(y - 1) > criterio, 1, 'last');
+ts1 = t(min(fora + 1, numel(t)));
+wn = ts1/ts;
+Kp = wn^2;
+Kd = 2*zeta*wn;
+ts_obtido = ts1/wn;
+end
+
+function y = degrau_2a_ordem(t, z)
+if abs(z - 1) < 1e-9
+    y = 1 - (1 + t).*exp(-t);
+elseif z < 1
+    wd = sqrt(1 - z^2);
+    y = 1 - exp(-z*t).*(cos(wd*t) + z/wd*sin(wd*t));
+else
+    r = sqrt(z^2 - 1); s1 = -z + r; s2 = -z - r;
+    y = 1 + (s2*exp(s1*t) - s1*exp(s2*t))/(s1 - s2);
+end
 end

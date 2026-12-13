@@ -26,7 +26,13 @@ Clock → Planejamento de Trajetória → Cinemática Inversa → Controlador (t
    → Dinâmica Euler-Lagrange [M Jφᵀ; Jφ 0][q̈; λ] = [τ−H1−H2−D−G; −J̇φq̇]
    → ∫ (q̈ → q̇, CI q̇₀) → ∫ (q̇ → q, CI q₀) ─┐
         ↑______________ realimentação q, q̇ ┘
+
+linha de baixo:  L medido → Cinemática Direta (Newton-Raphson) → pose      (scope Pose ref × cin. direta)
+                 X, Ẋ, Ẍ desejados → Dinâmica Inversa → F calculada        (scope Forças controlador × calculada)
 ```
+
+Assim as **quatro** contas pedidas ficam em blocos do Simulink: cinemática inversa, cinemática direta,
+dinâmica direta e dinâmica inversa.
 
 **Todas as contas ficam dentro do Simulink.** Cada bloco MATLAB Function contém o código completo das
 suas equações: o bloco principal e as funções auxiliares, copiadas como funções locais. Os blocos não
@@ -43,7 +49,8 @@ O código dos blocos fica em `codigo/blocos/`: `bloco_*.m` são os blocos e `bl_
 `stewart_codigo_blocos.m` monta o texto de cada bloco, e `criar_modelo_simulink_stewart.m` coloca esse
 texto no modelo.
 
-O modelo tem scopes para pernas (referência × obtido), erro, forças, pose, λ e Φ. Os sinais também são
+O modelo tem scopes para pernas (referência × obtido), erro, forças (controlador × calculada), pose
+(referência × cinemática direta), λ e Φ. Os sinais também são
 gravados no workspace (`sl_q`, `sl_F`, `sl_termos`, …).
 
 O `rodar_stewart` recria o modelo sozinho quando o gerador ou algum arquivo de `blocos/` é mais novo que o
@@ -58,37 +65,46 @@ cada superfície ficam em **uma janela com abas**.
 
 ### Sem Simulink
 
-Coloque `usar_simulink = false` em `rodar_stewart.m`. A mesma cadeia passa a rodar em MATLAB puro
-(`stewart_simular.m`, RK4 de passo fixo, equivalente ao solver `ode4`). Também roda no GNU Octave.
+Coloque `usar_simulink = false` em `rodar_stewart.m`. As **mesmas funções dos blocos** (`blocos/`) passam a
+ser chamadas por `testes/simular_sem_simulink.m` (RK4 de passo fixo, equivalente ao solver `ode4`), sem
+nenhuma conta duplicada. Também roda no GNU Octave.
 
 ### Testes numéricos
 
 ```matlab
 addpath('testes'); testar_stewart          % cinemática, restrições, dinâmica, energia, ganhos
-addpath('testes'); testar_ponte_simulink   % roda o texto exato dos blocos e compara com a biblioteca independente
+addpath('testes'); testar_ponte_simulink   % roda o texto exato dos blocos, sem a pasta blocos/ no path
 ```
 
 ## Arquivos (`codigo/`)
 
+Há uma única implementação de cada conta, em `blocos/`, e é ela que roda dentro do Simulink. Os arquivos
+da pasta principal só preparam os dados, montam o modelo e desenham.
+
+**Contas (dentro do Simulink): `blocos/`**
+
 | arquivo | conteúdo |
 |---|---|
-| `parametros_stewart.m` | geometria, massas, cursos, Baumgarte e ganhos |
-| `stewart_geometria.m` | ancoragens `B_i` e `P_i` (pernas alinhadas) |
-| `stewart_rotacao.m` | `R`, `E`, `E_b` e derivadas (Euler ZYX) |
-| `stewart_cinematica_inversa.m` | `L`, `L̇`, `L̈` e Jacobiano `J` |
-| `stewart_cinematica_direta.m` | Newton-Raphson nas 6 equações de fechamento |
-| `stewart_restricoes.m` | **6 restrições** `Φ_i`, `Jφ` e `J̇φ q̇` |
-| `stewart_modelo_dinamico.m` | `M`, `H1` (centrífugo), `H2` (Coriolis), `D` e `G` |
-| `stewart_dinamica_direta.m` | sistema aumentado `[M Jφᵀ; Jφ 0]` → `q̈`, `λ` |
-| `stewart_dinamica_inversa.m` | `F` e `λ`, com a força separada por termo |
-| `stewart_controlador.m` / `stewart_ganhos.m` | torque calculado e ganhos automáticos (2 % / 5 %) |
-| `stewart_trajetoria.m` | amostra no MATLAB a mesma trajetória do bloco de planejamento (workspace, cursos e gráficos) |
+| `bloco_planejamento.m` | trajetória: lei quíntica + pose sobre a superfície (`bl_pose_superficie.m`) |
+| `bloco_cinematica_inversa.m` → `bl_ci.m` | `L`, `L̇`, `L̈` e Jacobiano `J` |
+| `bloco_cinematica_direta.m` → `bl_cd.m` | Newton-Raphson nas 6 equações de fechamento |
+| `bloco_controlador.m` | torque calculado no espaço das pernas |
+| `bloco_dinamica_EL.m` | dinâmica direta: `[M Jφᵀ; Jφ 0][q̈; λ] = b` |
+| `bloco_dinamica_inversa.m` → `bl_dinamica_inversa.m` | `F` e `λ` na trajetória desejada, separados por termo |
+| `bloco_termos.m`, `bloco_restricoes.m` | termos inercial/centrífugo/Coriolis/atrito/gravitacional e `Φ` |
+| `bl_rotacao.m`, `bl_restricoes.m`, `bl_modelo.m` | `R`, `E`, `E_b`; **6 restrições** `Φ_i`, `Jφ`, `J̇φq̇`; `M`, `H1`, `H2`, `D`, `G` |
+
+**Preparação, modelo e figuras: pasta principal**
+
+| arquivo | conteúdo |
+|---|---|
+| `rodar_stewart.m` | roteiro completo |
+| `parametros_stewart.m` | geometria (ancoragens), massas, cursos, Baumgarte e ganhos automáticos (2 % / 5 %) |
+| `stewart_param_trajetoria.m` | parâmetros constantes da superfície e da trajetória |
+| `stewart_trajetoria.m` | amostra a trajetória do bloco de planejamento (workspace, cursos e gráficos) |
 | `stewart_workspace.m` | espaço de trabalho com fronteira e legenda |
-| `stewart_desenhar.m` / `stewart_animar.m` | desenho simples e animação |
-| `blocos/bloco_*.m`, `blocos/bl_*.m` | código que roda **dentro** dos blocos do Simulink |
-| `stewart_codigo_blocos.m` | monta o texto autocontido de cada bloco |
-| `stewart_param_trajetoria.m` / `stewart_superficie.m` | parâmetros constantes da trajetória / superfície para desenho |
-| `criar_modelo_simulink_stewart.m` | gera `stewart_EL.slx` |
-| `stewart_graficos.m` | figuras do relatório |
+| `criar_modelo_simulink_stewart.m` / `stewart_codigo_blocos.m` | gera `stewart_EL.slx` / monta o texto de cada bloco |
+| `stewart_ler_simulink.m` | lê os sinais gravados pelo Simulink |
+| `stewart_desenhar.m` / `stewart_animar.m` / `stewart_figura.m` / `stewart_graficos.m` | desenho, animação, janelas e figuras do relatório |
 
 A dedução completa, pronta para o relatório, está em [`docs/deducao_stewart.md`](docs/deducao_stewart.md).

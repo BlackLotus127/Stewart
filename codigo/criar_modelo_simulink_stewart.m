@@ -10,7 +10,9 @@ function mdl = criar_modelo_simulink_stewart(pasta)
 %  - linha de cima: a cadeia principal, da esquerda para a direita;
 %  - realimentacao de q e q_d por blocos Goto/From ([q], [dq]), sem
 %    linhas cruzando o diagrama;
-%  - linha de baixo: scopes (pernas, erro, pose, forcas, lambda);
+%  - linha de baixo: scopes (pernas, erro, pose, forcas, lambda), bloco de
+%    Cinematica Direta (pernas medidas -> pose) e bloco de Dinamica Inversa
+%    (forca calculada na trajetoria desejada, comparada com o controlador);
 %  - subsistema "Registro e Analise": termos da dinamica, Phi e gravacao.
 %
 % TODAS as contas ficam dentro dos blocos MATLAB Function (codigo completo
@@ -64,11 +66,15 @@ vem(mdl, 'dq', 'dq_ctrl', [400 y0+170 440 y0+190], 'Controlador/5');
 vem(mdl, 'q',  'q_din',   [650 y0+130 690 y0+150], 'Dinamica Euler-Lagrange/2');
 vem(mdl, 'dq', 'dq_din',  [650 y0+170 690 y0+190], 'Dinamica Euler-Lagrange/3');
 
-%% ===================== SCOPES =====================
+%% ===================== SCOPES, CINEMATICA DIRETA E DINAMICA INVERSA =====================
 y2 = 470;
+vai(mdl, 'dXref',  [130 y0+180 180 y0+200], 'Planejamento de Trajetoria/2');
+vai(mdl, 'ddXref', [130 y0+210 180 y0+230], 'Planejamento de Trajetoria/3');
 add_block('simulink/Signal Routing/Demux', [mdl '/Separa q'], 'Outputs', '[6 6]', ...
     'Position', [140 y2 145 y2+60]);
 vem(mdl, 'q', 'q_scope', [60 y2+20 100 y2+40], 'Separa q/1');
+add_block('simulink/Sinks/Terminator', [mdl '/Term X'], 'ShowName', 'off', 'Position', [190 y2-5 205 y2+10]);
+liga(mdl, 'Separa q/1', 'Term X/1');
 
 vem(mdl, 'Lref', 'Lref_s1', [220 y2-50 260 y2-30], '');
 scope(mdl, 'Pernas L (ref x obtido)', 2, [320 y2-50 360 y2+10]);
@@ -83,28 +89,46 @@ liga(mdl, 'Separa q/2', 'Erro/2');
 scope(mdl, 'Erro das pernas', 1, [400 y2+60 440 y2+90]);
 liga(mdl, 'Erro/1', 'Erro das pernas/1');
 
-vem(mdl, 'Xref', 'Xref_s', [500 y2-50 540 y2-30], '');
-scope(mdl, 'Pose (ref x obtida)', 2, [600 y2-50 640 y2+10]);
-liga(mdl, 'Xref_s/1', 'Pose (ref x obtida)/1');
-liga(mdl, 'Separa q/1', 'Pose (ref x obtida)/2');
+% Cinematica direta: pernas medidas (L) -> pose do disco (Newton-Raphson)
+bloco_fcn(mdl, 'Cinematica Direta', [500 y2+130 630 y2+190], cod.cinematica_direta);
+liga(mdl, 'Separa q/2', 'Cinematica Direta/1');
+add_block('simulink/Sinks/Terminator', [mdl '/Term residuo'], 'ShowName', 'off', 'Position', [670 y2+170 685 y2+185]);
+liga(mdl, 'Cinematica Direta/2', 'Term residuo/1');
+vai(mdl, 'Xcd', [670 y2+140 720 y2+160], 'Cinematica Direta/1');
+vem(mdl, 'Xref', 'Xref_s', [520 y2-50 560 y2-30], '');
+vem(mdl, 'Xcd', 'Xcd_s', [520 y2-20 560 y2], '');
+scope(mdl, 'Pose (ref x cin. direta)', 2, [620 y2-50 660 y2+10]);
+liga(mdl, 'Xref_s/1', 'Pose (ref x cin. direta)/1');
+liga(mdl, 'Xcd_s/1', 'Pose (ref x cin. direta)/2');
 
-vem(mdl, 'F', 'F_s', [720 y2-40 760 y2-20], '');
-scope(mdl, 'Forcas F', 1, [820 y2-45 860 y2-15]);
-liga(mdl, 'F_s/1', 'Forcas F/1');
+% Dinamica inversa na trajetoria desejada -> forca calculada
+bloco_fcn(mdl, 'Dinamica Inversa (ref)', [820 y2+130 960 y2+230], cod.dinamica_inversa);
+vem(mdl, 'Xref',   'Xref_di',   [760 y2+140 800 y2+160], 'Dinamica Inversa (ref)/1');
+vem(mdl, 'dXref',  'dXref_di',  [760 y2+170 800 y2+190], 'Dinamica Inversa (ref)/2');
+vem(mdl, 'ddXref', 'ddXref_di', [760 y2+200 800 y2+220], 'Dinamica Inversa (ref)/3');
+vai(mdl, 'Fcalc', [1000 y2+145 1050 y2+165], 'Dinamica Inversa (ref)/1');
+add_block('simulink/Sinks/Terminator', [mdl '/Term lambda ref'], 'ShowName', 'off', 'Position', [1000 y2+195 1015 y2+210]);
+liga(mdl, 'Dinamica Inversa (ref)/2', 'Term lambda ref/1');
 
-vem(mdl, 'lambda', 'lambda_s', [720 y2+60 760 y2+80], '');
-scope(mdl, 'Lambda', 1, [820 y2+55 860 y2+85]);
+vem(mdl, 'F', 'F_s', [760 y2-50 800 y2-30], '');
+vem(mdl, 'Fcalc', 'Fcalc_s', [760 y2-20 800 y2], '');
+scope(mdl, 'Forcas (controlador x calculada)', 2, [860 y2-50 900 y2+10]);
+liga(mdl, 'F_s/1', 'Forcas (controlador x calculada)/1');
+liga(mdl, 'Fcalc_s/1', 'Forcas (controlador x calculada)/2');
+
+vem(mdl, 'lambda', 'lambda_s', [760 y2+60 800 y2+80], '');
+scope(mdl, 'Lambda', 1, [860 y2+55 900 y2+85]);
 liga(mdl, 'lambda_s/1', 'Lambda/1');
 
 %% ===================== REGISTRO E ANALISE =====================
 reg = [mdl '/Registro e Analise'];
-add_block('built-in/Subsystem', reg, 'Position', [1060 y2-40 1200 y2+140]);
-entradas = {'q', 'dq', 'ddq', 'F', 'Lref', 'lambda'};
+add_block('built-in/Subsystem', reg, 'Position', [1220 y2-40 1360 y2+230]);
+entradas = {'q', 'dq', 'ddq', 'F', 'Lref', 'lambda', 'Fcalc', 'Xcd', 'Xref'};
 for k = 1:numel(entradas)
     add_block('simulink/Sources/In1', [reg '/' entradas{k}], 'Position', [40 40+60*(k-1) 70 54+60*(k-1)]);
 end
 for k = 1:numel(entradas)
-    vem(mdl, entradas{k}, [entradas{k} '_reg'], [960 y2-35+30*(k-1) 1000 y2-15+30*(k-1)], ...
+    vem(mdl, entradas{k}, [entradas{k} '_reg'], [1120 y2-35+30*(k-1) 1160 y2-15+30*(k-1)], ...
         ['Registro e Analise/' num2str(k)]);
 end
 bloco_fcn(reg, 'Termos Dinamicos', [220 60 360 160], cod.termos);
@@ -115,7 +139,7 @@ grava(reg, 'sl_termos', [460 100 540 120], 'Termos Dinamicos/1');
 grava(reg, 'sl_Phi',    [460 250 540 270], 'Restricoes Phi/1');
 scope(reg, 'Phi (deve ficar ~0)', 1, [460 300 500 330]);
 liga(reg, 'Restricoes Phi/1', 'Phi (deve ficar ~0)/1');
-vars = {'sl_q', 'sl_dq', 'sl_ddq', 'sl_F', 'sl_Lref', 'sl_lambda'};
+vars = {'sl_q', 'sl_dq', 'sl_ddq', 'sl_F', 'sl_Lref', 'sl_lambda', 'sl_Fcalc', 'sl_Xcd', 'sl_Xref'};
 for k = 1:numel(vars)
     grava(reg, vars{k}, [620 40+60*(k-1) 700 60+60*(k-1)], [entradas{k} '/1']);
 end
@@ -125,7 +149,8 @@ try
     nota = Simulink.Annotation([mdl '/nota'], sprintf([ ...
         'Plataforma de Stewart 6-UPS - Euler-Lagrange com multiplicadores de Lagrange\n' ...
         'q = [x y z phi theta psi L1..L6] (12) ; 6 restricoes Phi_i = 1/2(s_i''s_i - L_i^2) = 0  ->  6 GDL\n' ...
-        'Planejamento -> Cinematica Inversa -> Controlador -> Dinamica -> Integradores (q_dd -> q_d -> q)']));
+        'Planejamento -> Cinematica Inversa -> Controlador -> Dinamica -> Integradores (q_dd -> q_d -> q)\n' ...
+        'Linha de baixo: Cinematica Direta (L -> pose) e Dinamica Inversa na trajetoria desejada (forca calculada)']));
     nota.Position = [40 20 900 80];
 catch
 end

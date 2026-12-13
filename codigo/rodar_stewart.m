@@ -5,7 +5,8 @@
 % 2) espaco de trabalho ANTES da trajetoria
 % 3) trajetoria sobre a superficie (plano / elipsoide / livre) com o
 %    referencial da ferramenta (tangente, normal, produto vetorial)
-% 4) Simulink: Planejamento -> CI -> Controlador -> Dinamica EL -> Integradores
+% 4) Simulink: Planejamento -> CI -> Controlador -> Dinamica EL -> Integradores,
+%    mais Cinematica Direta e Dinamica Inversa (forca calculada)
 %    (todas as contas dentro dos blocos; do MATLAB vao so parametros constantes)
 % 5) graficos do relatorio + animacao
 clear; close all; clc;
@@ -15,7 +16,7 @@ addpath(pasta);
 
 %% ===================== ESCOLHAS DO USUARIO =====================
 superficie    = 'plano';   % 'plano' | 'elipsoide' | 'livre' | 'todas'
-usar_simulink = true;      % false -> mesma cadeia em MATLAB puro (stewart_simular)
+usar_simulink = true;      % false -> mesmas funcoes dos blocos sem Simulink (testes/simular_sem_simulink)
 ts_desejado   = 0.25;      % tempo de assentamento do controlador [s]
 criterio      = 0.02;      % 0.02 (2%) ou 0.05 (5%)
 zeta          = 1.0;       % amortecimento (1 = critico)
@@ -44,7 +45,8 @@ for s = 1:numel(lista)
     stewart_workspace(par, [0;0;0], axes('Parent', abaPlat(['Workspace + ' lista{s}])), tr);
 
     %% 4) Simulacao
-    q0 = stewart_estado_completo(tr.X(:,1) + [0;0;-0.004;0;0;0], zeros(6,1), zeros(6,1), par);
+    X0 = tr.X(:,1) + [0;0;-0.004;0;0;0];        % pequeno erro inicial (4 mm em z)
+    q0 = [X0; bl_ci(X0, zeros(6,1), zeros(6,1), par)];
     qd0 = zeros(12,1);
     if usar_simulink
         % do MATLAB vao so parametros constantes (par) e condicoes iniciais (q0, qd0)
@@ -60,11 +62,12 @@ for s = 1:numel(lista)
         out = sim('stewart_EL', 'StopTime', num2str(tr.T));
         res = stewart_ler_simulink(out);
     else
-        res = stewart_simular(tr, par);
+        addpath(fullfile(pasta, 'testes'));
+        res = simular_sem_simulink(tr, par);
     end
 
     %% 5) Graficos e animacao
-    res.Fcalc = stewart_graficos(res, tr, par, tr.superficie.nome);
+    stewart_graficos(res, tr, par, tr.superficie.nome);
     resultados.(lista{s}) = res;
     if animar, stewart_animar(res, tr, par); end
 end

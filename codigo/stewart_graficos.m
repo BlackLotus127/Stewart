@@ -1,22 +1,16 @@
-function Fcalc = stewart_graficos(res, tr, par, rotulo)
+function stewart_graficos(res, tr, par, rotulo)
 % STEWART_GRAFICOS  Figuras exigidas no relatorio (v2 p.3):
 %  1) trajetorias desejadas x obtidas (pernas: L, L_d, L_dd; disco: x..psi)
 %  2) erro em cada junta (perna)
 %  3) forca de controle do Simulink x forca calculada pela dinamica inversa
+%     (as duas vem dos blocos do Simulink: Controlador e Dinamica Inversa)
 %  4) analise dos termos: inercial, centrifugo, Coriolis, atrito, gravitacional
 %  5) multiplicadores de Lagrange e restricoes Phi (deriva numerica)
 if nargin < 4, rotulo = ''; end
 t = res.t(:).';
 ref = @(M) interp_linhas(tr.t, M, t);
 Lr = ref(tr.L); Ldr = ref(tr.Ld); Lddr = ref(tr.Ldd); Xr = ref(tr.X);
-
-% Forca calculada: dinamica inversa ao longo da trajetoria DESEJADA
-Fcalc = zeros(6, numel(t));
-Xdr = ref(tr.Xd); Xddr = ref(tr.Xdd);
-for k = 1:numel(t)
-    [q, qd, qdd] = stewart_estado_completo(Xr(:,k), Xdr(:,k), Xddr(:,k), par);
-    Fcalc(:,k) = stewart_dinamica_inversa(q, qd, qdd, par);
-end
+Fcalc = res.Fcalc;            % bloco "Dinamica Inversa (ref)"
 
 [~, aba] = stewart_figura(['Resultados - ' rotulo], 1100, 720);
 sp = @(c, m, n, i) subplot(m, n, i, 'Parent', c);
@@ -41,10 +35,11 @@ c = aba('Pose do disco');
 for i = 1:6
     sp(c,3,2,i);
     plot(t, esc(i)*Xr(i,:), 'k--', 'LineWidth', 1.6); hold on
-    plot(t, esc(i)*res.X(i,:), 'Color', [0 0.45 0.74], 'LineWidth', 1.2);
+    plot(t, esc(i)*res.Xcd(i,:), 'Color', [0 0.45 0.74], 'LineWidth', 1.2);
     grid on; ylabel(nomesX{i}); xlabel('t [s]');
-    if i == 1, legend('desejado', 'obtido', 'Location', 'best'); title('Pose do disco (desejada x obtida)'); end
+    if i == 1, legend('desejado', 'obtido (cin. direta)', 'Location', 'best'); title('Pose do disco (desejada x cinematica direta)'); end
 end
+fprintf('Cinematica direta (bloco) x pose integrada: max diferenca = %.2e\n', max(max(abs(res.Xcd - res.X))));
 
 c = aba('Erro');
 e = Lr - res.L;

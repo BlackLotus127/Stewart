@@ -10,7 +10,7 @@ surf(ax, xs, ys, S.f(xs, ys), 'FaceAlpha', 0.35, 'EdgeColor', 'none', 'FaceColor
 plot3(ax, tr.P_tcp(1,:), tr.P_tcp(2,:), tr.P_tcp(3,:), 'k--', 'LineWidth', 1.5);
 Ptcp_obt = zeros(3, numel(res.t));
 for k = 1:numel(res.t)
-    R = stewart_rotacao(res.X(4:6,k)); Ptcp_obt(:,k) = res.X(1:3,k) + R*par.e;
+    R = bl_rotacao(res.X(4:6,k)); Ptcp_obt(:,k) = res.X(1:3,k) + R*par.e;
 end
 rastro = plot3(ax, nan, nan, nan, 'r-', 'LineWidth', 2);
 h = stewart_desenhar(ax, res.X(:,1), par);
@@ -19,6 +19,13 @@ for k = 1:passo:numel(res.t)
     if ~ishandle(ax), return; end
     stewart_desenhar(ax, res.X(:,k), par, h);
     set(rastro, 'XData', Ptcp_obt(1,1:k), 'YData', Ptcp_obt(2,1:k), 'ZData', Ptcp_obt(3,1:k));
+    title(ax, sprintf('%s   t = %.2f s', S.nome, res.t(k)));
+    drawnow;
+end
+if ishandle(ax)      % garante o ultimo quadro
+    k = numel(res.t);
+    stewart_desenhar(ax, res.X(:,k), par, h);
+    set(rastro, 'XData', Ptcp_obt(1,:), 'YData', Ptcp_obt(2,:), 'ZData', Ptcp_obt(3,:));
     title(ax, sprintf('%s   t = %.2f s', S.nome, res.t(k)));
     drawnow;
 end

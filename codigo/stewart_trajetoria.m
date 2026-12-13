@@ -22,10 +22,31 @@ for k = 1:N
     R = bl_rotacao(tr.X(4:6,k));
     tr.R_ferr(:,:,k) = R;
     tr.P_tcp(:,k) = tr.X(1:3,k) + R*par.e;
-    [tr.L(:,k), tr.Ld(:,k), tr.Ldd(:,k)] = stewart_cinematica_inversa(tr.X(:,k), tr.Xd(:,k), tr.Xdd(:,k), par);
+    [tr.L(:,k), tr.Ld(:,k), tr.Ldd(:,k)] = bl_ci(tr.X(:,k), tr.Xd(:,k), tr.Xdd(:,k), par);
 end
 tr.tipo = tipo; tr.t = t; tr.T = t(end);
 tr.par_traj = par.traj;
-tr.superficie = stewart_superficie(par.traj);
+tr.superficie = superficie(par.traj);
 tr.dentro_dos_cursos = all(all(tr.L >= par.Lmin - 1e-12)) && all(all(tr.L <= par.Lmax + 1e-12));
+end
+
+%% ---------------- funcao local ----------------
+function S = superficie(tp)
+% SUPERFICIE  Superficie z = f(x,y) para DESENHO (vetorizada).
+% As mesmas formulas do bloco de planejamento (blocos/bl_pose_superficie);
+% o teste testar_ponte_simulink confere que o TCP fica sobre esta superficie.
+switch tp.tipo
+    case 1
+        S.f = @(x,y) tp.zt + tan(tp.a_plano)*x + 0*y;
+        S.nome = 'Plano inclinado (12 graus)';
+        S.lim = [-0.12 0.12 -0.12 0.12];
+    case 2
+        S.f = @(x,y) tp.zc - tp.C*sqrt(max(1 - ((x-tp.xc)/tp.A).^2 - ((y-tp.yc)/tp.B).^2, 1e-9));
+        S.nome = sprintf('Elipsoide (a=%.2f, b=%.2f, c=%.2f m)', tp.A, tp.B, tp.C);
+        S.lim = [tp.xc-0.9*tp.A tp.xc+0.9*tp.A tp.yc-0.9*tp.B tp.yc+0.9*tp.B];
+    otherwise
+        S.f = @(x,y) tp.zt + tp.Aw*sin(tp.kx*x).*cos(tp.ky*y) + tp.kxy*x.*y;
+        S.nome = 'Superficie qualquer';
+        S.lim = [-0.12 0.12 -0.12 0.12];
+end
 end
