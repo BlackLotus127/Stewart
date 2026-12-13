@@ -9,8 +9,9 @@ function fig = app_stewart_dinamica()
 %      no Mechanics Explorer, DENTRO do Simulink) -> Graficos / Scopes
 % A plataforma 3D so existe no modelo Simulink (Simscape Multibody); o app
 % nao desenha a plataforma.
-% As contas rodam dentro dos blocos do Simulink (pasta blocos/); o app so
-% prepara os parametros, chama o modelo stewart_EL e mostra os resultados.
+% A tela principal tem SO os botoes; graficos, espaco de trabalho e ajuda
+% abrem em janelas proprias. As contas rodam dentro dos blocos do Simulink
+% (pasta blocos/); o app so prepara os parametros e chama o modelo stewart_EL.
 
 pasta = fileparts(mfilename('fullpath'));
 addpath(pasta); addpath(fullfile(pasta, 'blocos'));
@@ -34,26 +35,20 @@ scopes = {'Pernas L (ref x obtido)', 'Velocidade pernas (ref x obtido)', 'Aceler
           'Forcas (controlador x calculada)', 'Lambda', 'Registro e Analise/Phi (deve ficar ~0)'};
 
 % ------------- janela ajustada a tela de QUALQUER computador -------------
-% Le a resolucao do monitor principal (Windows, Mac, Linux, MATLAB Online,
-% notebook, monitor grande, escala de DPI) e:
-%  - abre a janela com no maximo 94% x 88% da tela, centralizada;
-%  - recalcula alturas das linhas e fontes sempre que a janela muda de
-%    tamanho (ajustarLayout), para nada ficar cortado em telas pequenas;
-%  - liga a barra de rolagem da coluna de botoes quando mesmo assim nao couber.
+% Tela principal SO COM BOTOES (painel de atalhos). Graficos, espaco de
+% trabalho e ajuda abrem em janelas proprias; a plataforma 3D aparece no
+% Simulink (Mechanics Explorer). Le a resolucao do monitor principal:
+% largura fixa pequena, altura ate 90% da tela, rolagem se nao couber.
 T = stewart_tela(); tela = T.pos;
-w = min(1300, 0.94*tela(3)); h = min(820, 0.88*tela(4));
-fig = uifigure('Name', 'Plataforma de Stewart 6-UPS - Dinamica e Controle (Simulink)', ...
+w = min(440, 0.92*tela(3)); h = min(760, 0.90*tela(4));
+fig = uifigure('Name', 'Stewart 6-UPS - painel', ...
     'Position', [tela(1) + (tela(3) - w)/2, tela(2) + (tela(4) - h)/2, w, h], ...
     'Color', [.12 .12 .12]);
 try, fig.AutoResizeChildren = 'off'; catch, end
 escuro = [.12 .12 .12]; painel = [.16 .17 .20]; texto = [.92 .92 .92];
 
-root = uigridlayout(fig, [1 2]);
-root.ColumnWidth = {300, '1x'}; root.Padding = [6 6 6 6]; root.BackgroundColor = escuro;
-
-% =========================== LADO ESQUERDO ===========================
-esq = uigridlayout(root, [5 1]);
-esq.RowHeight = {28, 92, 150, 350, '1x'}; esq.Padding = [0 0 0 0]; esq.RowSpacing = 6;
+esq = uigridlayout(fig, [5 1]);
+esq.RowHeight = {28, 92, 150, 350, '1x'}; esq.Padding = [8 8 8 8]; esq.RowSpacing = 6;
 esq.BackgroundColor = escuro;
 try, esq.Scrollable = 'on'; catch, end
 
@@ -70,7 +65,7 @@ try, lbSup.WordWrap = 'on'; catch, end
 
 % ---- 2. controlador
 p2 = uipanel(esq, 'Title', '2. Controlador (ganhos automaticos)', 'ForegroundColor', texto, 'BackgroundColor', painel);
-g2 = uigridlayout(p2, [4 2]); g2.RowHeight = {24, 24, 24, '1x'}; g2.ColumnWidth = {150, '1x'};
+g2 = uigridlayout(p2, [4 2]); g2.RowHeight = {24, 24, 24, '1x'}; g2.ColumnWidth = {'1x', '1x'};
 g2.BackgroundColor = painel; g2.Padding = [6 4 6 4]; g2.RowSpacing = 3;
 uilabel(g2, 'Text', 'Tempo de assentamento [s]', 'FontColor', texto);
 edTs = uieditfield(g2, 'numeric', 'Value', 0.25, 'Limits', [0.02 5], 'ValueChangedFcn', @(~,~) atualizarPar());
@@ -91,7 +86,7 @@ bSl  = botao(g3, 2, [1 2], 'b) Abrir o modelo no Simulink', @abrirSimulink, []);
 bSim = botao(g3, 3, [1 2], 'c) SIMULAR (plataforma se move no Simulink)', @simular, [.08 .42 .72]);
 bSim.FontWeight = 'bold';
 bAn  = botao(g3, 4, [1 2], 'd) Ver o movimento de novo (roda o Simulink)', @animar, []);
-bGr  = botao(g3, 5, [1 2], 'e) Graficos do relatorio (janela completa)', @graficosRelatorio, []);
+bGr  = botao(g3, 5, [1 2], 'e) Graficos do relatorio', @graficosRelatorio, []);
 ddScope = uidropdown(g3, 'Items', scopes, 'Value', scopes{1});
 ddScope.Layout.Row = 6; ddScope.Layout.Column = [1 2];
 bSc  = botao(g3, 7, 1, 'f) Abrir scope', @abrirScope, []);
@@ -103,31 +98,14 @@ bRec = botao(g3, 9, [1 2], 'Recriar modelo Simulink a partir do codigo', @recria
 bAj  = botao(g3, 10, [1 2], 'Ajuda: o que falar em cada passo', @irAjuda, []);
 botoes = [bWs bSl bSim bAn bGr bSc bTodos bTeste bRec];
 
-% ---- status
+% ---- status (mensagens curtas)
 txtStatus = uitextarea(esq, 'Editable', 'off', 'FontSize', 11, 'Value', {''}, ...
     'BackgroundColor', [.08 .08 .09], 'FontColor', [.85 .95 .85]);
-
-% =========================== LADO DIREITO ===========================
-tg = uitabgroup(root);
-tabW  = uitab(tg, 'Title', 'Espaco de trabalho'); axW = eixo(tabW);
-tabL  = uitab(tg, 'Title', 'Pernas L');          axL = eixo(tabL);
-tabV  = uitab(tg, 'Title', 'Velocidade e aceleracao');
-gV = uigridlayout(tabV, [2 1]); axVd = uiaxes(gV); axVdd = uiaxes(gV);
-tabE  = uitab(tg, 'Title', 'Erro');              axE = eixo(tabE);
-tabP  = uitab(tg, 'Title', 'Pose do disco');
-gP = uigridlayout(tabP, [2 1]); axPp = uiaxes(gP); axPa = uiaxes(gP);
-tabF  = uitab(tg, 'Title', 'Forcas');            axF = eixo(tabF);
-tabT  = uitab(tg, 'Title', 'Termos da dinamica'); axT = eixo(tabT);
-tabR  = uitab(tg, 'Title', 'Lambda e Phi');
-gR = uigridlayout(tabR, [2 1]); axLam = uiaxes(gR); axPhi = uiaxes(gR);
-tabAj = uitab(tg, 'Title', 'Ajuda');
-gA = uigridlayout(tabAj, [1 1]);
-txtAjuda = uitextarea(gA, 'Editable', 'off', 'FontSize', 13, 'Value', textoAjuda());
 
 ajustarLayout();
 try, fig.SizeChangedFcn = @(~,~) ajustarLayout(); catch, end
 atualizarPar(); trocouSuperficie();
-status('Pronto. Siga os botoes a) -> f) na ordem. A plataforma 3D aparece no Simulink (Mechanics Explorer).');
+status('Pronto. Siga os botoes a) -> f). Graficos abrem em janelas proprias; a plataforma 3D aparece no Simulink.');
 if ~tem_simulink
     status('Simulink nao encontrado: a simulacao usa as mesmas funcoes dos blocos fora do Simulink.');
 end
@@ -151,9 +129,8 @@ end
     function espacoTrabalho(~, ~)
         status('Calculando o espaco de trabalho (grade 31x31x31)...');
         trW = stewart_trajetoria(ddSup.Value, par, struct('dt', 0.01));
-        cla(axW, 'reset'); legend(axW, 'off');
-        ws = stewart_workspace(par, [0;0;0], axW, trW);
-        mostrarAba(tabW);
+        fW = stewart_figura(['Espaco de trabalho - ' ddSup.Value], 1000, 720);
+        ws = stewart_workspace(par, [0;0;0], axes('Parent', fW), trW);
         status(sprintf('Workspace: %d pontos alcancaveis, volume %.4f m^3. Trajetoria (vermelho) dentro dele: %s.', ...
             size(ws.pontos, 2), ws.volume, simnao(trW.dentro_dos_cursos)));
     end
@@ -190,7 +167,6 @@ end
         [res, tr] = stewart_executar(ddSup.Value, par, cbSim.Value);
         p = par; p.traj = tr.par_traj;
         assignin('base', 'res', res); assignin('base', 'tr', tr); assignin('base', 'par', p);
-        plotarResultados();
         e = res.Lref - res.L;
         status(sprintf(['Simulacao concluida. Erro final max = %.2e m; |Phi| max = %.1e; ' ...
             'diferenca F controlador x calculada (fim) = %.1e N.'], ...
@@ -200,7 +176,7 @@ end
             txt = sprintf('%s %s %.3g;', txt, nomes{j}, max(abs(res.termos.(nomes{j})(:))));
         end
         status(txt);
-        status('Variaveis res, tr e par foram para o Workspace do MATLAB.');
+        status('Variaveis res, tr e par foram para o Workspace do MATLAB. Botao e) abre os graficos.');
     end
 
     function animar(~, ~)
@@ -219,7 +195,12 @@ end
     end
 
     function irAjuda(~, ~)
-        mostrarAba(tabAj);
+        Ta = stewart_tela(); ta = Ta.pos;
+        wa = min(820, 0.8*ta(3)); ha = min(640, 0.8*ta(4));
+        fa = uifigure('Name', 'Ajuda - o que falar em cada passo', ...
+            'Position', [ta(1) + (ta(3) - wa)/2, ta(2) + (ta(4) - ha)/2, wa, ha]);
+        ga = uigridlayout(fa, [1 1]);
+        uitextarea(ga, 'Editable', 'off', 'FontSize', max(10, round(13*Ta.esc)), 'Value', textoAjuda());
     end
 
     function graficosRelatorio(~, ~)
@@ -250,65 +231,17 @@ end
         txtStatus.Value = [linhas(:); {''}; txtStatus.Value(:)];
     end
 
-% =========================== GRAFICOS ===========================
-    function plotarResultados()
-        t = res.t(:);
-        cores = lines(6);
-        legP = arrayfun(@(i) sprintf('perna %d', i), 1:6, 'UniformOutput', false);
-        refInterp = @(M) interp1(tr.t(:), M.', t, 'linear', 'extrap');
-
-        duas(axL, t, res.Lref.', res.L.', cores, 'L [m]', 'Comprimento das pernas: tracejado = desejado, cheio = obtido');
-        duas(axVd, t, refInterp(tr.Ld), res.qd(7:12,:).', cores, 'dL/dt [m/s]', 'Velocidade das pernas (tracejado = desejado)');
-        duas(axVdd, t, refInterp(tr.Ldd), res.qdd(7:12,:).', cores, 'd^2L/dt^2 [m/s^2]', 'Aceleracao das pernas (tracejado = desejado)');
-
-        cla(axE, 'reset');
-        plot(axE, t, 1e3*(res.Lref - res.L).', 'LineWidth', 1.2); grid(axE, 'on');
-        xlabel(axE, 't [s]'); ylabel(axE, 'erro L_{ref} - L [mm]');
-        title(axE, sprintf('Erro de cada perna (ts = %.2f s, criterio %g%%, Kp = %.1f, Kd = %.2f)', ...
-            par.ctrl.ts, 100*par.ctrl.criterio, par.ctrl.Kp, par.ctrl.Kd));
-        hold(axE, 'on'); xline(axE, par.ctrl.ts, 'b--', 't_s');
-        legend(axE, legP, 'Location', 'eastoutside');
-
-        Xr = refInterp(tr.X); esc = [1 1 1 180/pi 180/pi 180/pi];
-        cxyz = lines(3);
-        duas(axPp, t, Xr(:,1:3), res.Xcd(1:3,:).', cxyz, 'posicao [m]', 'Posicao do disco: tracejado = desejado, cheio = cinematica direta');
-        legend(axPp, {'x','y','z'}, 'Location', 'eastoutside');
-        duas(axPa, t, Xr(:,4:6).*esc(4:6), (res.Xcd(4:6,:).*esc(4:6).').', cxyz, 'angulo [graus]', 'Orientacao (\phi, \theta, \psi)');
-        legend(axPa, {'\phi','\theta','\psi'}, 'Location', 'eastoutside');
-
-        duas(axF, t, res.Fcalc.', res.F.', cores, 'F [N]', 'Forca: tracejado = calculada (din. inversa), cheio = saida do controlador');
-        legend(axF, legP, 'Location', 'eastoutside');
-
-        cla(axT, 'reset'); hold(axT, 'on');
-        nomes = {'inercial','centrifugo','coriolis','atrito','gravitacional'};
-        ct = [0 0.45 0.74; 0.85 0.33 0.10; 0.93 0.69 0.13; 0.49 0.18 0.56; 0 0 0];
-        for j = 1:5
-            plot(axT, t, max(abs(res.termos.(nomes{j})), [], 1) + 1e-12, 'Color', ct(j,:), 'LineWidth', 1.4);
-        end
-        set(axT, 'YScale', 'log'); grid(axT, 'on');
-        xlabel(axT, 't [s]'); ylabel(axT, 'max_i |termo| [N]');
-        title(axT, 'Contribuicao de cada termo na forca das pernas');
-        legend(axT, {'inercial','centrifugo','Coriolis','atrito viscoso','gravitacional'}, 'Location', 'eastoutside');
-
-        cla(axLam, 'reset'); plot(axLam, t, res.lambda.', 'LineWidth', 1.1); grid(axLam, 'on');
-        ylabel(axLam, '\lambda_i [N/m]'); title(axLam, 'Multiplicadores de Lagrange');
-        cla(axPhi, 'reset'); semilogy(axPhi, t, max(abs(res.Phi), [], 1) + 1e-18, 'k'); grid(axPhi, 'on');
-        xlabel(axPhi, 't [s]'); ylabel(axPhi, 'max |\Phi_i| [m^2]'); title(axPhi, '6 restricoes de fechamento (devem ficar ~0)');
-    end
-
 % =========================== AUXILIARES ===========================
     function ajustarLayout()
         % alturas e fontes proporcionais ao tamanho ATUAL da janela
         if ~isvalid(fig), return; end
         pf = fig.Position; W = pf(3); H = pf(4);
-        u = floor((H - 230)/20);                % 20 "linhas" na coluna da esquerda
+        u = floor((H - 230)/20);                % 20 "linhas" na coluna
         u = min(28, max(19, u));
         fs = 10 + (u >= 23) + (u >= 27);        % 10, 11 ou 12 pt
-        root.ColumnWidth = {round(min(360, max(250, 0.27*W))), '1x'};
         esq.RowHeight = {u+2, 4*u+30, 4*u+40, 10*u+56, '1x'};   % 1 linha de lista + 3 de texto
         g1.RowHeight = {u, '1x'};
         g2.RowHeight = {u, u, u, '1x'}; g2.RowSpacing = 3;
-        g2.ColumnWidth = {round(0.5*root.ColumnWidth{1}), '1x'};
         g3.RowHeight = repmat({u}, 1, 10); g3.RowSpacing = 3;
         tipos = {'uibutton', 'uilabel', 'uidropdown', 'uicheckbox', 'uinumericeditfield'};
         for it = 1:numel(tipos)
@@ -320,7 +253,6 @@ end
         end
         lbTitulo.FontSize = fs + 3;
         txtStatus.FontSize = fs;
-        txtAjuda.FontSize = fs + 1;
     end
 
 
@@ -348,29 +280,9 @@ end
         txtStatus.Value = [{sprintf('[%s] %s', datestr(now, 'HH:MM:SS'), msg)}; txtStatus.Value(:)];
         drawnow limitrate;
     end
-
-    function mostrarAba(aba)
-        tg.SelectedTab = aba;
-    end
 end
 
 % ---------------- funcoes locais (fora do app) ----------------
-function ax = eixo(pai)
-g = uigridlayout(pai, [1 1]); g.Padding = [4 4 4 4];
-ax = uiaxes(g);
-end
-
-function duas(ax, t, ref, obt, cores, ylab, tit)
-cla(ax, 'reset'); hold(ax, 'on');
-for i = 1:size(obt, 2)
-    plot(ax, t, ref(:,i), '--', 'Color', cores(i,:), 'LineWidth', 1.6, 'HandleVisibility', 'off');
-end
-for i = 1:size(obt, 2)
-    plot(ax, t, obt(:,i), '-', 'Color', cores(i,:), 'LineWidth', 1.1);
-end
-grid(ax, 'on'); xlabel(ax, 't [s]'); ylabel(ax, ylab); title(ax, tit);
-end
-
 function s = onoff(v)
 if v, s = 'on'; else, s = 'off'; end
 end

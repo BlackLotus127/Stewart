@@ -19,11 +19,20 @@ function ok = criar_visual_simscape(mdl, par, pos, codigo_pernas)
 ok = false;
 sis = [mdl '/Plataforma 3D (Simscape)'];
 try
-    if ~(license('test', 'SimMechanics') && license('test', 'Simscape') && ~isempty(ver('sm')))
-        fprintf('Simscape Multibody nao disponivel: visual 3D no Simulink nao foi criado.\n');
+    % testa carregando as bibliotecas de verdade (o teste de licenca
+    % falha em algumas instalacoes, ex. MATLAB Online, mesmo com o produto)
+    try
+        load_system('sm_lib'); load_system('nesl_utility');
+    catch ME
+        v = ver; nomes = {v.Name};
+        simsc = nomes(contains(nomes, 'Simscape'));
+        if isempty(simsc), simsc = {'nenhum produto Simscape instalado'}; end
+        fprintf(2, ['Simscape Multibody nao carregou (%s).\n' ...
+            '   Produtos Simscape nesta instalacao: %s\n' ...
+            '   Confira com o comando  ver  se aparece "Simscape Multibody".\n'], ...
+            ME.message, strjoin(simsc, ', '));
         return;
     end
-    load_system('sm_lib'); load_system('nesl_utility');
     add_block('built-in/Subsystem', sis, 'Position', pos);
     add_block('simulink/Sources/In1', [sis '/q'], 'Position', [20 300 50 314]);
 

@@ -24,10 +24,9 @@ Abre uma interface (ajustada à resolução da tela) com tudo por botões, na or
 | f | **Abrir scope** / **Abrir todos os scopes** | scopes do próprio Simulink |
 | | **Rodar testes** / **Ajuda** | verificações numéricas / roteiro do que falar em cada passo |
 
-A plataforma **só aparece dentro do Simulink** (Mechanics Explorer); o app não desenha a plataforma.
-As abas à direita mostram: espaço de trabalho, pernas, velocidade e aceleração, erro, pose,
-forças (controlador × calculada), termos da dinâmica, λ e Φ. Depois de simular, `res`, `tr` e `par` ficam
-no Workspace do MATLAB.
+A tela principal tem **só os botões** (painel de atalhos). O espaço de trabalho, os gráficos do relatório e
+a ajuda abrem em janelas próprias, e a plataforma **só aparece dentro do Simulink** (Mechanics Explorer).
+Depois de simular, `res`, `tr` e `par` ficam no Workspace do MATLAB.
 
 ### Em qualquer computador
 
