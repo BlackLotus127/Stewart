@@ -62,6 +62,13 @@ par.Fmax = 400;                  % saturacao de forca do atuador [N]
 %% Pose de referencia (home)
 par.X_home = [0;0;par.z_home;0;0;0];
 
+%% Visual 3D no Simscape Multibody (so desenho, nao entra nas contas)
+% Cada perna: cilindro fixo na base (comprimento c) + haste presa no disco
+% (comprimento r). c + r >= maior L usado e c <= menor L usado.
+s0 = par.X_home(1:3) + par.P - par.B;               % pernas na pose home
+par.vis.alfa0 = atan2(s0(2,:), s0(1,:));            % azimute de cada perna (home)
+par.vis.c = 0.35;  par.vis.r = 0.35;                % cilindro / haste [m]
+
 %% Trajetoria (parametros constantes do bloco de planejamento)
 par.traj = stewart_param_trajetoria('plano', par);
 end

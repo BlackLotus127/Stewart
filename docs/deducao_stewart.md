@@ -261,7 +261,7 @@ Todas as equações acima rodam **dentro** dos blocos MATLAB Function do modelo 
 | Cinemática Direta (entrada: `L` medido) | §3: Newton-Raphson, chute inicial na pose home |
 | Dinâmica Inversa (ref) (entrada: `X`, `Ẋ`, `Ẍ` desejados) | §8: força calculada, comparada com a do controlador |
 | Registro e Análise | §8 (decomposição dos termos) e Φ |
-| Animacao 3D (entrada: Clock e `q`) | só desenho: move a plataforma em tempo real durante a simulação |
+| Plataforma 3D (Simscape) (entrada: `q`) | só visual: Simscape Multibody com movimento imposto pelo `q` dos integradores; aparece no Mechanics Explorer |
 
 Do MATLAB vão apenas parâmetros constantes (`par`) e condições iniciais (`q0`, `qd0`). Cada conta tem uma
 única implementação (`codigo/blocos/`). O teste `testes/testar_ponte_simulink.m` executa o texto de cada

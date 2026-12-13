@@ -140,10 +140,11 @@ end
 
     function trocouSuperficie()
         tp = stewart_param_trajetoria(ddSup.Value, par);
-        desc = {'Caminho sobre um plano inclinado de 12 graus; ferramenta normal ao plano.', ...
-                'Caminho sobre a calota inferior de um elipsoide; normal varia ao longo do caminho.', ...
-                'Caminho sobre uma superficie ondulada z = f(x,y) qualquer.'};
-        lbSup.Text = sprintf('%s  Duracao: %.1f s (polinomio de 5a ordem).', desc{tp.tipo}, tp.Ttotal);
+        desc = {'Plano inclinado 12 graus; ferramenta normal ao plano.', ...
+                'Calota de elipsoide; a normal muda ao longo do caminho.', ...
+                'Superficie ondulada z = f(x,y) qualquer.'};
+        lbSup.Text = sprintf('%s Duracao %.1f s.', desc{tp.tipo}, tp.Ttotal);
+        try, lbSup.Tooltip = sprintf('%s Duracao %.1f s (polinomio de 5a ordem).', desc{tp.tipo}, tp.Ttotal); catch, end
         res = []; tr = [];
     end
 
@@ -193,7 +194,7 @@ end
     function simular(~, ~)
         atualizarPar();
         modo = 'Simulink'; if ~cbSim.Value, modo = 'sem Simulink'; end
-        status(sprintf('Simulando "%s" (%s)... a plataforma se move na janela "Animacao 3D (Simulink)".', ddSup.Value, modo));
+        status(sprintf('Simulando "%s" (%s)... a plataforma se move no Mechanics Explorer (Simscape).', ddSup.Value, modo));
         [res, tr] = stewart_executar(ddSup.Value, par, cbSim.Value);
         p = par; p.traj = tr.par_traj;
         assignin('base', 'res', res); assignin('base', 'tr', tr); assignin('base', 'par', p);
@@ -214,7 +215,7 @@ end
     end
 
     function animar(~, ~)
-        % o movimento e desenhado PELO SIMULINK (bloco "Animacao 3D" do modelo)
+        % o movimento e mostrado PELO SIMULINK (plataforma 3D em Simscape Multibody no modelo)
         if ~cbSim.Value
             if isempty(res), status('Clique em SIMULAR primeiro.'); return; end
             animacaoSemSimulink(); return;
@@ -225,7 +226,7 @@ end
         assignin('base', 'q0', [X0; bl_ci(X0, zeros(6,1), zeros(6,1), p)]);
         assignin('base', 'qd0', zeros(12,1));
         stewart_preparar_modelo(false);
-        status('Rodando o Simulink: a janela "Animacao 3D (Simulink)" mostra o movimento.');
+        status('Rodando o Simulink: o Mechanics Explorer mostra a plataforma 3D se movendo (use o botao de replay dele para rever).');
         sim('stewart_EL', 'StopTime', num2str(p.traj.Ttotal));
     end
 
@@ -321,11 +322,11 @@ end
         % alturas e fontes proporcionais ao tamanho ATUAL da janela
         if ~isvalid(fig), return; end
         pf = fig.Position; W = pf(3); H = pf(4);
-        u = floor((H - 230)/19);                % 19 "linhas" na coluna da esquerda
+        u = floor((H - 230)/20);                % 20 "linhas" na coluna da esquerda
         u = min(28, max(19, u));
         fs = 10 + (u >= 23) + (u >= 27);        % 10, 11 ou 12 pt
         root.ColumnWidth = {round(min(360, max(250, 0.27*W))), '1x'};
-        esq.RowHeight = {u+2, 3*u+30, 4*u+40, 11*u+60, '1x'};
+        esq.RowHeight = {u+2, 4*u+30, 4*u+40, 11*u+60, '1x'};   % 1 linha de lista + 3 de texto
         g1.RowHeight = {u, '1x'};
         g2.RowHeight = {u, u, u, '1x'}; g2.RowSpacing = 3;
         g2.ColumnWidth = {round(0.5*root.ColumnWidth{1}), '1x'};
@@ -424,7 +425,9 @@ c = {
 '   Ganhos automaticos: wn tal que o 2a ordem assente em ts (criterio 2% ou 5%),'
 '   Kp = wn^2, Kd = 2 zeta wn.'
 ''
-'e) Animacao: feita PELO SIMULINK (bloco "Animacao 3D"), em tempo real durante a simulacao.'
+'e) Animacao: feita PELO SIMULINK. A plataforma e montada em Simscape Multibody dentro do modelo'
+'   (subsistema "Plataforma 3D (Simscape)") e o Mechanics Explorer mostra ela se movendo,'
+'   com as juntas movidas pelo q que sai dos integradores (so visual; a dinamica e a de Euler-Lagrange).'
 '   Tracejado = desejado; vermelho = caminho real da ferramenta;'
 '   referencial da ferramenta: vermelho = tangente, azul = normal, verde = normal x tangente.'
 ''

@@ -8,7 +8,7 @@ function msg = stewart_preparar_modelo(recriar)
 if nargin < 1, recriar = false; end
 % versao do diagrama: se o .slx foi gerado por uma versao anterior do
 % gerador (ex.: sem o bloco de animacao), ele e atualizado uma unica vez
-versao = 'stewart_EL v3 (animacao 3D no Simulink)';
+versao = 'stewart_EL v4 (plataforma 3D em Simscape Multibody)';
 pasta = fileparts(mfilename('fullpath'));
 arq = fullfile(pasta, 'stewart_EL.slx');
 msg = '';
@@ -39,6 +39,6 @@ if ~strcmp(get_param('stewart_EL', 'Description'), versao)
     close_system('stewart_EL', 0);
     criar_modelo_simulink_stewart(pasta, versao);
     load_system(arq);
-    msg = 'stewart_EL.slx era de uma versao anterior do projeto: atualizado (agora com a Animacao 3D).';
+    msg = 'stewart_EL.slx era de uma versao anterior do projeto: atualizado (agora com a plataforma 3D no Simscape).';
 end
 end
