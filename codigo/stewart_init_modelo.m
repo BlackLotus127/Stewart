@@ -35,6 +35,11 @@ end
 sis = [mdl '/Plataforma 3D (Simscape)'];
 try
     if getSimulinkBlockHandle(sis) > 0
+        if getSimulinkBlockHandle([sis '/Ref ferramenta x haste']) <= 0
+            fprintf(2, ['Este stewart_EL.slx e de uma versao antiga (sem o referencial da ferramenta).\n' ...
+                '   Rode no Command Window:  stewart_preparar_modelo(true); open_system(''stewart_EL'')\n' ...
+                '   (ou o botao "Recriar modelo" do app) e aperte Run de novo.\n']);
+        end
         [arqS, arqT] = stewart_vis_stl(par);
         b = [sis '/Superficie (tarefa)'];
         if getSimulinkBlockHandle(b) > 0, set_param(b, 'ExtGeomFileName', arqS); end

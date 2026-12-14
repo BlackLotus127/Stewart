@@ -100,9 +100,14 @@ try
     % referencial da ferramenta no TCP: x_f = tangente (vermelho),
     % y_f = z_f x x_f (verde), z_f = normal (azul). A orientacao do disco
     % e R = [x_f y_f z_f], entao os eixos do TCP sao exatamente esses.
-    triade(sis, saida(ftcp), 'Ref ferramenta', 0.08, [x+200 y+160]);
     % referencial fixo {0} no centro da base
-    triade(sis, W, 'Ref base {0}', 0.12, [220 360]);
+    try
+        triade(sis, saida(ftcp), 'Ref ferramenta', 0.08, [x+200 y+160]);
+        triade(sis, W, 'Ref base {0}', 0.12, [220 360]);
+        fprintf('Referencial da ferramenta (x tangente, y = z x x, z normal) desenhado no TCP.\n');
+    catch ME
+        fprintf(2, 'Referenciais nao desenhados (%s). A plataforma continua.\n', ME.message);
+    end
 
     % --- 6 pernas ---
     for i = 1:6
