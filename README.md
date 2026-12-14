@@ -75,7 +75,8 @@ plataforma em **Simscape Multibody** (base, disco, ferramenta, cilindro, haste e
 junto dela, a **superfície da tarefa** (plano inclinado, elipsoide ou superfície qualquer, verde
 translúcida) e a **trajetória desejada** (fita escura colada na superfície). As juntas são movidas pelo `q`
 que sai dos integradores; ao apertar **Run**, o **Mechanics Explorer** abre e mostra a ponta vermelha da
-ferramenta percorrendo a fita, com o disco inclinando para seguir a normal. O botão de replay dele repete o
+ferramenta percorrendo a fita, com o disco inclinando para seguir a normal. Na ponta aparece o **referencial da
+ferramenta**: x = tangente (vermelho), y = z × x (verde), z = normal (azul); na base, o referencial fixo {0}. O botão de replay dele repete o
 movimento. É só visual: a dinâmica continua sendo a de Euler-Lagrange. O app é só um painel de atalhos.
 
 O modelo também roda **sozinho**, direto no Simulink: o `InitFcn` (`stewart_init_modelo.m`) coloca `par`,

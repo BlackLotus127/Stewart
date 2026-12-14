@@ -9,7 +9,7 @@ persistent tentou3d
 if nargin < 1, recriar = false; end
 % versao do diagrama: se o .slx foi gerado por uma versao anterior do
 % gerador (ex.: sem a superficie no 3D), ele e atualizado uma unica vez
-versao = 'stewart_EL v9 (painel so com botoes; Simscape: plataforma + superficie + trajetoria)';
+versao = 'stewart_EL v10 (Simscape: plataforma + superficie + trajetoria + referencial da ferramenta)';
 pasta = fileparts(mfilename('fullpath'));
 arq = fullfile(pasta, 'stewart_EL.slx');
 msg = '';

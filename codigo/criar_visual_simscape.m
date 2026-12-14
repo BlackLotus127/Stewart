@@ -97,6 +97,12 @@ try
     ftcp = transf(sis, 'TCP T', [0 0 par.e(3)], '', 0, [x y+160]);
     lp(sis, F, entrada(ftcp));
     lp(sis, saida(ftcp), solido(sis, 'TCP', 'esf', 0.014, vermelho, [x+80 y+160]));
+    % referencial da ferramenta no TCP: x_f = tangente (vermelho),
+    % y_f = z_f x x_f (verde), z_f = normal (azul). A orientacao do disco
+    % e R = [x_f y_f z_f], entao os eixos do TCP sao exatamente esses.
+    triade(sis, saida(ftcp), 'Ref ferramenta', 0.08, [x+200 y+160]);
+    % referencial fixo {0} no centro da base
+    triade(sis, W, 'Ref base {0}', 0.12, [220 360]);
 
     % --- 6 pernas ---
     for i = 1:6
@@ -232,6 +238,25 @@ switch forma
 end
 cores_simples(blk, cor, 1);
 p = porta1(blk);
+end
+
+function triade(sis, Fbase, nome, comp, xy)
+% tres setas (haste + ponta) nos eixos x (vermelho), y (verde), z (azul)
+cores = {[0.9 0.1 0.1], [0.1 0.7 0.1], [0.1 0.3 0.95]};
+eixo  = {'x', 'y', 'z'};
+rot   = {{'+Y', 90}, {'+X', -90}, {'', 0}};      % leva o eixo z do cilindro ao eixo x / y / z
+dir   = eye(3);
+r = max(0.0025, comp/30);
+for k = 1:3
+    nk = sprintf('%s %s', nome, eixo{k});
+    xyk = xy + [0 60*(k-1)];
+    fh = transf(sis, [nk ' haste T'], comp/2*dir(k,:), rot{k}{1}, rot{k}{2}, xyk);
+    lp(sis, Fbase, entrada(fh));
+    lp(sis, saida(fh), solido(sis, [nk ' haste'], 'cil', [r comp], cores{k}, xyk + [80 0]));
+    fp = transf(sis, [nk ' ponta T'], comp*dir(k,:), '', 0, xyk + [160 0]);
+    lp(sis, Fbase, entrada(fp));
+    lp(sis, saida(fp), solido(sis, [nk ' ponta'], 'esf', 2.2*r, cores{k}, xyk + [240 0]));
+end
 end
 
 function p = solido_arquivo(sis, nome, arq, cor, opac, xy)
