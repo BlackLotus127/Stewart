@@ -68,6 +68,10 @@ CENTRO FEDERAL DE ENSINO TECNOLÓGICO CELSO SUCKOW DA FONSECA - CAMPUS NOVA IGUA
 
 \begin{center}
 {\LARGE\bfseries TRABALHO DE ROBÓTICA}
+
+\vspace{0.5cm}
+
+{\Large Plataforma de Stewart 6-UPS: cinemática, dinâmica de Euler--Lagrange e controle}
 \end{center}
 
 \vspace{1cm}
@@ -86,71 +90,15 @@ CENTRO FEDERAL DE ENSINO TECNOLÓGICO CELSO SUCKOW DA FONSECA - CAMPUS NOVA IGUA
 
 \section{Introdução}
 
-Este trabalho apresenta a modelagem e a simulação de cinco manipuladores de cadeia aberta e de uma plataforma de Stewart, que é um mecanismo paralelo de cadeia fechada. Os manipuladores de cadeia aberta estudados são: cartesiano PPP, cilíndrico RPP, esférico RRP, SCARA RRP e antropomórfico RRR.
+Este trabalho apresenta a modelagem, o controle e a simulação de uma plataforma de Stewart 6-UPS, que é um mecanismo paralelo de cadeia fechada formado por uma base fixa, uma plataforma móvel e seis pernas com atuadores prismáticos.
 
-Para cada robô foram obtidas as transformações homogêneas, a cinemática direta, a cinemática inversa e a cinemática diferencial. A implementação também calcula posições, velocidades e acelerações lineares e angulares, além de indicadores de singularidade. Os resultados simbólicos permitem substituir posteriormente os valores de juntas e dimensões fornecidos em uma tarefa.
+Inicialmente são obtidas a cinemática inversa, a cinemática direta e o Jacobiano da plataforma. Em seguida, a dinâmica é obtida pelo método de Euler--Lagrange com multiplicadores de Lagrange, adequado a cadeias fechadas, indicando quais e quantas restrições são utilizadas. O modelo foi implementado no Simulink conforme o diagrama visto em aula: relógio, planejamento de trajetória, cinemática inversa, controlador, dinâmica de Euler--Lagrange e integradores.
 
-Além dos cálculos individuais, foram desenvolvidos aplicativos no MATLAB para planejar e visualizar trajetórias. Os aplicativos aceitam trajetórias retas, parabólicas e reta--parábola--reta, com perfis temporais cúbico, de quinta ordem ou de sétima ordem. Assim, o movimento pode começar e terminar com velocidade nula, reduzindo movimentos bruscos.
-
-Para a plataforma de Stewart, o trabalho foi estendido à dinâmica e ao controle. A dinâmica foi obtida pelo método de Euler--Lagrange com multiplicadores de Lagrange, adequado a cadeias fechadas, e implementada no Simulink conforme o diagrama visto em aula: relógio, planejamento de trajetória, cinemática inversa, controlador, dinâmica de Euler--Lagrange e integradores. A plataforma executa trajetórias sobre um plano inclinado, sobre um elipsoide e sobre uma superfície qualquer, com a ferramenta sempre normal à superfície. O espaço de trabalho é calculado antes da trajetória, os ganhos do controlador são calculados automaticamente a partir do tempo de assentamento desejado e a força obtida no Simulink é comparada com a força calculada pela dinâmica inversa, separada nos termos inercial, centrífugo, de Coriolis, de atrito e gravitacional.
+A plataforma executa trajetórias sobre um plano inclinado, sobre um elipsoide e sobre uma superfície qualquer, com a ferramenta sempre normal à superfície. O espaço de trabalho é calculado antes da trajetória, os ganhos do controlador são calculados automaticamente a partir do tempo de assentamento desejado e a força obtida no Simulink é comparada com a força calculada pela dinâmica inversa, separada nos termos inercial, centrífugo, de Coriolis, de atrito e gravitacional.
 
 \section{Desenvolvimento}
 
-\subsection{Procedimento adotado}
-
-Nos robôs de cadeia aberta, a transformação entre a base e o efetuador é dada pela multiplicação das transformações entre os elos:
-
-\begin{equation}
-{}^{0}T_{3} = {}^{0}T_{1}\,{}^{1}T_{2}\,{}^{2}T_{3}.
-\end{equation}
-
-A posição do efetuador é retirada da última coluna da matriz homogênea. A cinemática diferencial é descrita pelos Jacobianos linear e angular:
-
-\begin{equation}
-\mathbf{v}=J_L\dot{\mathbf{q}}, \qquad
-\boldsymbol{\omega}=J_A\dot{\mathbf{q}}.
-\end{equation}
-
-As acelerações são encontradas por
-
-\begin{equation}
-\mathbf{a}=\dot{J}_L\dot{\mathbf{q}}+J_L\ddot{\mathbf{q}}, \qquad
-\boldsymbol{\alpha}=\dot{J}_A\dot{\mathbf{q}}+J_A\ddot{\mathbf{q}}.
-\end{equation}
-
-No planejamento de trajetória, uma curva cartesiana fornece pontos desejados para o TCP. A cinemática inversa calcula as juntas em cada amostra. A partir dos valores ao longo do tempo, obtêm-se $q$, $\dot{q}$ e $\ddot{q}$, bem como as velocidades e acelerações do efetuador.
-
-\subsection{Robôs de cadeia aberta}
-
-\subsubsection{Robô cartesiano PPP}
-
-O robô cartesiano possui três juntas prismáticas. Elas produzem translações independentes nos eixos $x$, $y$ e $z$. Portanto, sua cinemática direta é simples:
-
-\begin{equation}
-\mathbf{p}=\begin{bmatrix}q_1 & q_2 & q_3\end{bmatrix}^{T}.
-\end{equation}
-
-Sua orientação é constante. Como não existem juntas rotativas, o Jacobiano angular, a velocidade angular e a aceleração angular são nulos. O Jacobiano linear é a matriz identidade.
-
-\subsubsection{Robô cilíndrico RPP}
-
-O robô cilíndrico possui uma junta rotativa em torno do eixo vertical, uma junta prismática vertical e uma junta prismática radial. Assim, a primeira junta define o ângulo no plano horizontal, a segunda controla a altura e a terceira controla a distância ao eixo central. A cinemática inversa usa o ângulo $\operatorname{atan2}(y,x)$, a altura desejada e a distância radial do ponto.
-
-\subsubsection{Robô esférico RRP}
-
-O robô esférico possui duas juntas rotativas e uma prismática radial. A primeira rotação posiciona o braço em torno do eixo vertical. A segunda define a inclinação do elo, enquanto a junta prismática altera o alcance. Sua cinemática inversa é obtida decompondo o ponto desejado em distância radial, altura e inclinação.
-
-\subsubsection{Robô SCARA RRP}
-
-O SCARA possui duas juntas rotativas no plano $xy$ e uma junta prismática vertical. Os dois elos rotativos definem a posição horizontal e a terceira junta controla a altura. A lei dos cossenos é usada na cinemática inversa. O código seleciona a solução de cotovelo positivo, embora exista também a configuração alternativa de cotovelo negativo.
-
-\subsubsection{Robô antropomórfico RRR}
-
-O robô antropomórfico possui três juntas rotativas. A primeira gira a base em torno de $z$, enquanto as duas restantes movimentam os elos no plano do braço. Os comprimentos $l_1$, $l_2$ e $l_3$ representam, respectivamente, a altura da base e os dois elos principais. A cinemática inversa usa a distância radial e a lei dos cossenos para a configuração de cotovelo positivo.
-
-%=====================================================================
-\subsection{Plataforma de Stewart 6-UPS}
-%=====================================================================
+\subsection{Descrição da plataforma}
 
 A plataforma de Stewart é um mecanismo paralelo de cadeia fechada. Ela possui uma base fixa, uma plataforma móvel (disco superior) e seis pernas com atuadores prismáticos. Cada perna tem uma junta universal (U) na base, um atuador prismático (P) e uma junta esférica (S) no disco, daí a designação 6-UPS. Sua pose é representada pelo vetor
 
@@ -160,7 +108,7 @@ A plataforma de Stewart é um mecanismo paralelo de cadeia fechada. Ela possui u
 
 em que $\mathbf{p}=[x\ y\ z]^T$ é a posição do centro do disco e $\boldsymbol{\eta}=[\phi\ \theta\ \psi]^T$ são os ângulos de Euler na convenção ZYX.
 
-\subsubsection{Geometria, referenciais e alinhamento das pernas}
+\subsection{Geometria, referenciais e alinhamento das pernas}
 
 O referencial fixo $\{0\}$ tem origem no centro da base e eixo $z$ para cima, de modo que a gravidade é $\mathbf{g}=[0\ 0\ -9{,}81]^T\,\mathrm{m/s^2}$. O referencial $\{P\}$ está preso ao disco, com origem no seu centro, que coincide com o centro de massa. A orientação do disco é
 
@@ -211,7 +159,7 @@ Força máxima do atuador & $F_{\max}$ & 400 N\\
 
 \figura{stewart-desenho.png}{Plataforma de Stewart 6-UPS montada em Simscape Multibody: base fixa, disco, ferramenta e as seis pernas (cilindro e haste).}{fig:stewart-desenho}
 
-\subsubsection{Cinemática inversa}
+\subsection{Cinemática inversa}
 
 Para cada perna $i=1,\dots,6$, o fechamento vetorial base--perna--disco fornece
 
@@ -238,7 +186,7 @@ L_i\ddot L_i=\dot{\mathbf{s}}_i^T\dot{\mathbf{s}}_i+\mathbf{s}_i^T\ddot{\mathbf{
 \dot{\boldsymbol{\omega}}=E\ddot{\boldsymbol{\eta}}+\dot E\dot{\boldsymbol{\eta}}.
 \end{equation}
 
-\subsubsection{Cinemática direta}
+\subsection{Cinemática direta}
 
 Na cadeia fechada a cinemática direta não tem forma fechada: conhecidos os seis comprimentos, a pose é a solução das seis equações não lineares
 
@@ -254,7 +202,7 @@ Elas são resolvidas pelo método de Newton--Raphson, usando o próprio Jacobian
 
 A estimativa inicial é a pose de referência, com o disco acima da base, o que seleciona o modo de montagem correto, e o passo é limitado para não saltar para outra solução. A velocidade é obtida por $\dot{\mathbf{X}}=J^{-1}\dot{\mathbf{L}}$. No Simulink, esse cálculo recebe os comprimentos medidos das pernas e devolve a pose, que é comparada com a pose desejada.
 
-\subsubsection{Coordenadas generalizadas e restrições}
+\subsection{Coordenadas generalizadas e restrições}
 
 Seguindo o método para cadeias fechadas, adotam-se coordenadas generalizadas dependentes, que reúnem a pose do disco e os comprimentos das pernas:
 
@@ -289,7 +237,7 @@ com
 (\dot J_\Phi\dot{\mathbf{q}})_i=\dot{\mathbf{s}}_i^T\dot{\mathbf{s}}_i+\mathbf{s}_i^T\left[(\dot E\dot{\boldsymbol{\eta}})\times\mathbf{r}_i+\boldsymbol{\omega}\times(\boldsymbol{\omega}\times\mathbf{r}_i)\right]-\dot L_i^2.
 \end{equation}
 
-\subsubsection{Modelo de figuras simples e energias}
+\subsection{Modelo de figuras simples e energias}
 
 Os elos foram representados por figuras simples. O disco superior, incluindo a ferramenta, é um cilindro maciço de massa $m_p$, raio $r_p$ e espessura $h_p$, com tensor de inércia no centro de massa
 
@@ -310,7 +258,7 @@ E_p=-m_p\,\mathbf{g}^T\mathbf{p},\qquad
 E_d=\tfrac{1}{2}\mu\sum_{i=1}^{6}\dot L_i^2.
 \end{equation}
 
-\subsubsection{Dinâmica de Euler--Lagrange com multiplicadores de Lagrange}
+\subsection{Dinâmica de Euler--Lagrange com multiplicadores de Lagrange}
 
 Com o lagrangiano $\mathcal{L}=E_c-E_p$, a equação de Euler--Lagrange com multiplicadores é
 
@@ -361,7 +309,7 @@ $\boldsymbol{\tau}$ & $[\mathbf{0}_6;\ \mathbf{F}]$ & forças dos atuadores, só
 \fonte{Elaborada pela autora.}
 \end{table}
 
-\subsubsection{Dinâmica direta}
+\subsection{Dinâmica direta}
 
 Juntando a Equação~\eqref{eq:el} com $J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot{\mathbf{q}}$, obtém-se o sistema linear aumentado, de dimensão $18\times18$, resolvido a cada passo de integração:
 
@@ -376,7 +324,7 @@ Juntando a Equação~\eqref{eq:el} com $J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot
 
 Os termos $2\alpha\dot{\boldsymbol{\Phi}}+\beta^2\boldsymbol{\Phi}$ são a estabilização de Baumgarte ($\alpha=\beta=20$). Eles apenas corrigem a deriva numérica das restrições causada pela integração; com $\alpha=\beta=0$ o sistema é exatamente $J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot{\mathbf{q}}$. A aceleração $\ddot{\mathbf{q}}$ passa por dois integradores, $\ddot{\mathbf{q}}\rightarrow\dot{\mathbf{q}}\rightarrow\mathbf{q}$, com condições iniciais $\dot{\mathbf{q}}_0$ e $\mathbf{q}_0$.
 
-\subsubsection{Dinâmica inversa e separação dos termos}
+\subsection{Dinâmica inversa e separação dos termos}
 
 Dado um movimento compatível com as restrições, $(\mathbf{q},\dot{\mathbf{q}},\ddot{\mathbf{q}})$, há 12 equações e 12 incógnitas, as seis forças $\mathbf{F}$ e os seis multiplicadores $\boldsymbol{\lambda}$:
 
@@ -395,7 +343,7 @@ Como o lado direito é uma soma, e o sistema é linear, a força de cada perna s
 
 Como verificação estática, na pose de referência com $\dot{\mathbf{q}}=\ddot{\mathbf{q}}=\mathbf{0}$, vale $J^T\mathbf{F}=[0\ 0\ m_pg\ 0\ 0\ 0]^T$, e cada perna suporta $F_i=7{,}43$~N: os 39,2~N de peso divididos entre seis pernas inclinadas de $28^\circ$.
 
-\subsubsection{Controle por torque calculado e ganhos automáticos}
+\subsection{Controle por torque calculado e ganhos automáticos}
 
 O controlador usa torque calculado (linearização por realimentação) no espaço das pernas:
 
@@ -429,7 +377,7 @@ Critério & $\omega_n$ (rad/s) & $K_p$ & $K_d$\\
 \fonte{Elaborada pela autora.}
 \end{table}
 
-\subsubsection{Planejamento de trajetória sobre superfícies}
+\subsection{Planejamento de trajetória sobre superfícies}
 
 As superfícies de trabalho ficam acima do disco e são descritas por $z=f(x,y)$. Foram usadas três superfícies:
 
@@ -465,7 +413,7 @@ em que $\mathbf{t}=d\mathbf{P}_{\mathrm{TCP}}/du$ e $f_x$, $f_y$ são as derivad
 
 \figura{stewart-trajetorias.png}{Trajetórias desejadas do TCP sobre o plano inclinado, o elipsoide e a superfície qualquer, com o referencial da ferramenta (tangente, normal e produto vetorial).}{fig:stewart-trajetorias}
 
-\subsubsection{Espaço de trabalho}
+\subsection{Espaço de trabalho}
 
 O espaço de trabalho é calculado antes de definir a trajetória, para uma orientação fixa do disco. Em uma grade de $41\times41\times41$ posições do TCP, calcula-se a margem de curso
 
@@ -477,7 +425,7 @@ Se $m>0$, todas as pernas estão dentro do curso; se $m=0$, alguma perna chegou 
 
 \figura{stewart-workspace.png}{Espaço de trabalho da plataforma calculado antes da trajetória: fronteira ($m=0$), corte colorido pela margem até o fim de curso e trajetória sobreposta.}{fig:stewart-workspace}
 
-\subsubsection{Implementação no Simulink}
+\subsection{Implementação no Simulink}
 
 Todas as equações anteriores são calculadas dentro de blocos \emph{MATLAB Function} do modelo \texttt{stewart\_EL.slx}, organizados conforme o diagrama visto em aula (Figura~\ref{fig:stewart-simulink}). Cada bloco contém o código completo de suas equações; do MATLAB vêm apenas os parâmetros constantes (\texttt{par}) e as condições iniciais dos integradores (\texttt{q0} e \texttt{qd0}). A integração usa o método de Runge--Kutta de quarta ordem (\texttt{ode4}) com passo fixo de 1~ms. A Tabela~\ref{tab:blocos} resume a função de cada bloco.
 
@@ -512,7 +460,7 @@ O movimento é visualizado dentro do próprio Simulink, no subsistema \emph{Plat
 
 \figura{stewart-mechanics-explorer.png}{Plataforma de Stewart no Mechanics Explorer durante a trajetória sobre a superfície.}{fig:stewart-explorer}
 
-\subsubsection{Verificação do modelo}
+\subsection{Verificação do modelo}
 
 Antes da simulação, as equações foram verificadas numericamente. Os resultados estão na Tabela~\ref{tab:verificacao}.
 
@@ -537,7 +485,7 @@ Tempo de assentamento obtido com os ganhos automáticos & 0,250 s\\
 \fonte{Elaborada pela autora.}
 \end{table}
 
-\subsubsection{Resultados da simulação}
+\subsection{Resultados da simulação}
 
 A plataforma parte 4~mm abaixo do início da trajetória, para evidenciar o assentamento do controlador. A Tabela~\ref{tab:desempenho} apresenta o desempenho nas três superfícies.
 
@@ -597,59 +545,19 @@ O termo gravitacional domina, pois as pernas sustentam continuamente o peso do d
 
 \figura{stewart-lambda-phi.png}{Multiplicadores de Lagrange e valor das seis restrições $\Phi_i$ ao longo da simulação.}{fig:stewart-lambda}
 
-\subsection{Espaço de trabalho, limites e singularidades}
-
-O espaço de trabalho dos manipuladores abertos é calculado por uma malha dos valores permitidos para as três juntas. Cada combinação é enviada à cinemática direta e gera uma nuvem de pontos do TCP. Para uma trajetória ser aceita, todos os pontos precisam respeitar os limites articulares.
-
-O simulador acompanha o número de condição e o menor valor singular do Jacobiano. Em regiões mal condicionadas, a inversa do Jacobiano pode aumentar excessivamente as velocidades articulares. Para reduzir esse problema, foram implementados dois métodos: mínimos quadrados amortecidos (DLS) e pseudoinversa por decomposição em valores singulares truncada (TSVD).
-
 \subsection{Descrição dos códigos MATLAB}
 
 Os códigos não foram incluídos integralmente neste relatório, pois os aplicativos possuem muitas linhas e sua inserção prejudicaria a leitura. Esta seção apresenta a função de cada arquivo utilizado.
 
-\subsubsection{Aplicativos de simulação}
+\subsubsection{Aplicativos}
 
 \begin{description}
-    \item[\texttt{app\_manipuladores.m}] É o aplicativo principal dos cinco robôs de cadeia aberta. Permite escolher o tipo de manipulador, inserir parâmetros, limites, excentricidade, pontos da trajetória, perfil temporal e método de tratamento de singularidade. Calcula cinemática direta, inversa e diferencial, anima o robô em três dimensões e apresenta gráficos de juntas, posição, velocidades, acelerações, Euler, pose e singularidade. Também mostra matrizes homogêneas, Jacobianos e valores numéricos de cada amostra, além de salvar resultados em \texttt{.mat}, \texttt{.csv} e imagens \texttt{.png}.
+    \item[\texttt{app\_stewart.m}] É o aplicativo da parte de cinemática. Recebe a geometria da base e da plataforma móvel, os limites dos seis atuadores, poses inicial e final, excentricidade e tipo de trajetória. Calcula os comprimentos das pernas, Jacobiano, cinemática direta numérica, velocidades, acelerações e indicadores de singularidade. A interface mostra a plataforma em 3D, permite parar, reiniciar, aproximar e salvar os resultados.
 
-    \item[\texttt{app\_stewart.m}] É o aplicativo independente da plataforma de Stewart. Recebe a geometria da base e da plataforma móvel, os limites dos seis atuadores, poses inicial e final, excentricidade e tipo de trajetória. Calcula os comprimentos das pernas, Jacobiano, cinemática direta numérica, velocidades, acelerações e indicadores de singularidade. A interface mostra a plataforma em 3D, permite parar, reiniciar, aproximar e salvar os resultados.
-
-    \item[\texttt{app\_stewart\_dinamica.m}] É o painel de atalhos da parte de dinâmica e controle da plataforma de Stewart. A tela, que se ajusta à resolução do monitor, tem apenas botões: escolha da superfície, ajuste do controlador (tempo de assentamento, critério de 2\,\% ou 5\,\% e amortecimento), cálculo do espaço de trabalho, abertura e simulação do modelo do Simulink, gráficos do relatório, scopes e testes numéricos.
+    \item[\texttt{app\_stewart\_dinamica.m}] É o painel de atalhos da parte de dinâmica e controle. A tela, que se ajusta à resolução do monitor, tem apenas botões: escolha da superfície, ajuste do controlador (tempo de assentamento, critério de 2\,\% ou 5\,\% e amortecimento), cálculo do espaço de trabalho, abertura e simulação do modelo do Simulink, gráficos do relatório, scopes e testes numéricos.
 \end{description}
 
-\subsubsection{Códigos simbólicos dos cinco robôs}
-
-\begin{description}
-    \item[\texttt{Robo\_cartesiano\_PPP\_atualizado.m}] Monta as três transformações de translação, calcula a posição, os Jacobianos e mostra por que as grandezas angulares são nulas.
-
-    \item[\texttt{Robo\_cilindrico\_RPP\_atualizado.m}] Modela uma rotação em $z$, uma translação vertical e uma translação radial. Também apresenta a inversa para um ponto desejado.
-
-    \item[\texttt{Robo\_esferico\_RRP\_atualizado.m}] Modela as rotações em $z$ e $y$, o deslocamento radial e as equações de posição e de cinemática diferencial.
-
-    \item[\texttt{Robo\_scara\_RRP\_atualizado.m}] Modela os dois elos rotativos horizontais e a junta prismática vertical. A inversa usa a lei dos cossenos para obter a configuração de cotovelo positivo.
-
-    \item[\texttt{Robo\_antropomorfico\_RRR\_atualizado.m}] Modela a rotação de base e os dois elos do braço. Calcula as matrizes locais, a transformação total, Jacobianos e a inversa do braço com cotovelo positivo.
-\end{description}
-
-\subsubsection{Funções auxiliares dos robôs de cadeia aberta}
-
-\begin{description}
-    \item[\texttt{tcp\_aberto.m}] Calcula a posição e a orientação do TCP para cada robô. A função considera a excentricidade, isto é, o deslocamento entre a origem do último referencial e a ponta real da ferramenta.
-
-    \item[\texttt{jac\_tcp\_aberto.m}] Calcula numericamente o Jacobiano linear do TCP por diferenças centrais. Esse procedimento inclui automaticamente o efeito da excentricidade.
-
-    \item[\texttt{ik\_tcp\_aberto.m}] Resolve a cinemática inversa quando existe excentricidade. O processo é iterativo e utiliza DLS ou TSVD para lidar com configurações mal condicionadas.
-
-    \item[\texttt{inversa\_tsvd.m}] Calcula a pseudoinversa por valores singulares truncados. Valores singulares muito pequenos são desconsiderados para reduzir a amplificação de ruídos perto de singularidades.
-
-    \item[\texttt{espaco\_trabalho\_aberto.m}] Gera uma malha de valores articulares dentro dos limites e transforma cada combinação em um ponto do TCP. O resultado é mostrado como uma nuvem 3D do espaço alcançável.
-
-    \item[\texttt{trajetoria\_reta\_parabola\_reta.m}] Gera uma trajetória geométrica formada por dois trechos retos e um trecho parabólico central. O ponto de controle define a curvatura. Os perfis cúbico, de quinta e de sétima ordem do aplicativo suavizam a evolução no tempo.
-
-    \item[\texttt{ler\_mat\_professor.m}] Lê arquivos \texttt{.mat} externos e procura nomes usuais para robô, parâmetros, pontos, tempo, amostras e limites. A rotina foi preparada para facilitar a adaptação ao arquivo que será fornecido.
-\end{description}
-
-\subsubsection{Dinâmica e controle da plataforma de Stewart}
+\subsubsection{Funções de dinâmica, controle e Simulink}
 
 Os arquivos da pasta \texttt{blocos} contêm as equações executadas dentro dos blocos do Simulink; cada conta tem uma única implementação, usada tanto pelo modelo quanto pelos testes.
 
@@ -689,10 +597,10 @@ Os arquivos da pasta \texttt{blocos} contêm as equações executadas dentro dos
 
 \section{Conclusão}
 
-Foram desenvolvidos modelos simbólicos e ferramentas de simulação para cinco robôs de cadeia aberta e uma plataforma de Stewart. Os modelos permitem obter transformação homogênea, posição, orientação, cinemática inversa, Jacobianos, velocidades e acelerações.
+Foi desenvolvido o modelo completo de uma plataforma de Stewart 6-UPS. A cinemática inversa foi obtida pelo fechamento vetorial de cada perna, a cinemática direta pelo método de Newton--Raphson e o Jacobiano relaciona as velocidades das pernas com a velocidade do disco.
 
-Os aplicativos permitem alterar parâmetros, limites e trajetórias sem modificar as expressões principais. Também permitem visualizar a trajetória, verificar o espaço de trabalho, identificar configurações próximas de singularidade e exportar resultados. Dessa forma, o trabalho fica preparado para receber os valores e os arquivos \texttt{.mat} que forem disponibilizados posteriormente.
+A dinâmica foi obtida por Euler--Lagrange com multiplicadores de Lagrange, usando 12 coordenadas generalizadas e seis restrições de fechamento, o que resulta em seis graus de liberdade. O modelo foi implementado no Simulink segundo o diagrama de aula, com cinemática inversa, cinemática direta, controlador, dinâmica direta e dinâmica inversa calculadas dentro dos blocos, e com a plataforma visualizada no próprio Simulink.
 
-Para a plataforma de Stewart, a dinâmica foi obtida por Euler--Lagrange com multiplicadores de Lagrange, usando 12 coordenadas generalizadas e seis restrições de fechamento, o que resulta em seis graus de liberdade. O modelo foi implementado no Simulink segundo o diagrama de aula, com cinemática inversa, cinemática direta, controlador, dinâmica direta e dinâmica inversa calculadas dentro dos blocos, e com a plataforma visualizada no próprio Simulink. O controle por torque calculado, com ganhos obtidos automaticamente a partir do tempo de assentamento, levou a plataforma a seguir as trajetórias sobre o plano inclinado, o elipsoide e a superfície qualquer com erro desprezível após 0,25~s, mantendo as restrições praticamente nulas. A força aplicada pelo controlador coincidiu com a força calculada pela dinâmica inversa, e a análise dos termos mostrou que, nas velocidades da tarefa, predominam os efeitos gravitacional e inercial, enquanto os termos centrífugo e de Coriolis são desprezíveis.
+O controle por torque calculado, com ganhos obtidos automaticamente a partir do tempo de assentamento, levou a plataforma a seguir as trajetórias sobre o plano inclinado, o elipsoide e a superfície qualquer com erro desprezível após 0,25~s, mantendo as restrições praticamente nulas. A força aplicada pelo controlador coincidiu com a força calculada pela dinâmica inversa, e a análise dos termos mostrou que, nas velocidades da tarefa, predominam os efeitos gravitacional e inercial, enquanto os termos centrífugo e de Coriolis são desprezíveis.
 
 \end{document}
