@@ -154,18 +154,20 @@ if ~isempty(rot{1})
     lp(sis, F, entrada(t1)); F = saida(t1); x = x + 70;
 end
 blk = [sis '/' nome];
-% (nas versoes novas os nomes tem o prefixo do eixo: PzMotionActuationMode,
-% RzTorqueActuationMode...; setp acha o nome certo pelo final)
+% (mesmos nomes usados no modelo do Meca500: prefixo do eixo, Pz / Rz)
 if strcmp(tipo, 'prism')
     add_block('sm_lib/Joints/Prismatic Joint', blk, 'Position', [x y x+40 y+40]);
-    setp(blk, 'MotionActuationMode', 'InputMotion');
-    setp(blk, 'ForceActuationMode', 'ComputedForce', true);
+    setp(blk, 'PzMotionActuationMode', 'InputMotion');
+    setp(blk, 'PzForceActuationMode', 'ComputedForce', true);
 else
     add_block('sm_lib/Joints/Revolute Joint', blk, 'Position', [x y x+40 y+40]);
-    setp(blk, 'MotionActuationMode', 'InputMotion');
-    setp(blk, 'TorqueActuationMode', 'ComputedTorque', true);
+    setp(blk, 'RzMotionActuationMode', 'InputMotion');
+    setp(blk, 'RzTorqueActuationMode', 'ComputedTorque', true);
 end
 ph = get_param(blk, 'PortHandles');
+if numel(ph.LConn) + numel(ph.RConn) < 3
+    error('stewart:simscape', 'Junta "%s" nao ficou com entrada de movimento (q).', blk);
+end
 lp(sis, F, ph.LConn(1));                     % B (base)
 Fj = ph.RConn(1);                            % F (seguidor)
 outras = [ph.LConn(2:end), ph.RConn(2:end)]; % porta do sinal de movimento q
@@ -190,14 +192,21 @@ function blk = transf(sis, nome, trans, eixo, ang, xy)
 % Rigid Transform: giro em torno de um eixo padrao + translacao cartesiana
 blk = [sis '/' nome];
 add_block('sm_lib/Frames and Transforms/Rigid Transform', blk, 'Position', [xy xy+40]);
+% (mesmos parametros do modelo do Meca500: eixo arbitrario, angulo em graus)
+eixos = struct('X', [1 0 0], 'Y', [0 1 0], 'Z', [0 0 1]);
 if ~isempty(eixo) && ang ~= 0
-    setp(blk, 'RotationMethod', 'StandardAxis');
-    setp(blk, 'RotationStandardAxis', eixo);
+    v = eixos.(eixo(2)); if eixo(1) == '-', v = -v; end
+    setp(blk, 'RotationMethod', 'ArbitraryAxis');
+    setp(blk, 'RotationArbitraryAxis', mat2str(v));
     setp(blk, 'RotationAngle', num2str(ang, 12));
+    setp(blk, 'RotationAngleUnits', 'deg', true);
+else
+    setp(blk, 'RotationMethod', 'None', true);
 end
 if any(trans ~= 0)
     setp(blk, 'TranslationMethod', 'Cartesian');
     setp(blk, 'TranslationCartesianOffset', mat2str(trans, 12));
+    setp(blk, 'TranslationCartesianOffsetUnits', 'm', true);
 end
 end
 
@@ -207,14 +216,15 @@ switch forma
     case 'cil'
         add_block('sm_lib/Body Elements/Cylindrical Solid', blk, 'Position', [xy xy+40]);
         setp(blk, 'CylinderRadius', num2str(dims(1), 12));
+        setp(blk, 'CylinderRadiusUnits', 'm', true);
         setp(blk, 'CylinderLength', num2str(dims(2), 12));
+        setp(blk, 'CylinderLengthUnits', 'm', true);
     case 'esf'
         add_block('sm_lib/Body Elements/Spherical Solid', blk, 'Position', [xy xy+40]);
         setp(blk, 'SphereRadius', num2str(dims(1), 12));
+        setp(blk, 'SphereRadiusUnits', 'm', true);
 end
-setp(blk, 'GraphicType', 'FromGeometry', true);
-setp(blk, 'VisualPropertiesType', 'Simple', true);
-setp(blk, 'Color', mat2str(cor), true);
+cores_simples(blk, cor, 1);
 p = porta1(blk);
 end
 
@@ -228,13 +238,20 @@ catch
     setp(blk, 'GeometryShape', 'FromFile');
 end
 setp(blk, 'ExtGeomFileName', arq);
+setp(blk, 'UnitType', 'Custom', true);
 setp(blk, 'ExtGeomFileUnits', 'm', true);
 setp(blk, 'InertiaType', 'PointMass', true);     % so visual: preso ao mundo
-setp(blk, 'GraphicType', 'FromGeometry', true);
-setp(blk, 'VisualPropertiesType', 'Simple', true);
-setp(blk, 'Color', mat2str(cor), true);
-setp(blk, 'Opacity', num2str(opac), true);
+setp(blk, 'Mass', '1e-6', true);
+cores_simples(blk, cor, opac);
 p = porta1(blk);
+end
+
+function cores_simples(blk, cor, opac)
+% cor e transparencia (nomes do modelo do Meca500; os antigos como reserva)
+setp(blk, 'GraphicType', 'FromGeometry', true);
+setp(blk, 'GraphicVisPropType', 'SimpleVisualProperties', true);
+setp(blk, 'GraphicDiffuseColor', mat2str(cor), true);
+setp(blk, 'GraphicOpacity', num2str(opac), true);
 end
 
 function p = porta1(blk)
