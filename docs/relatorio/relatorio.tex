@@ -102,7 +102,7 @@ A plataforma executa trajetórias sobre um plano inclinado, sobre um elipsoide e
 
 \subsection{Descrição da plataforma}
 
-A plataforma de Stewart é um mecanismo paralelo de cadeia fechada. Ela possui uma base fixa, uma plataforma móvel (disco superior) e seis pernas com atuadores prismáticos. Cada perna tem uma junta universal (U) na base, um atuador prismático (P) e uma junta esférica (S) no disco, daí a designação 6-UPS. Sua pose é representada pelo vetor
+A plataforma de Stewart é um mecanismo paralelo de cadeia fechada (STEWART, 1965; TSAI, 1999). Ela possui uma base fixa, uma plataforma móvel (disco superior) e seis pernas com atuadores prismáticos. Cada perna tem uma junta universal (U) na base, um atuador prismático (P) e uma junta esférica (S) no disco, daí a designação 6-UPS. Sua pose é representada pelo vetor
 
 \begin{equation}
 \mathbf{X}=\begin{bmatrix}x & y & z & \phi & \theta & \psi\end{bmatrix}^{T},
@@ -112,7 +112,7 @@ em que $\mathbf{p}=[x\ y\ z]^T$ é a posição do centro do disco e $\boldsymbol
 
 \subsection{Geometria, referenciais e alinhamento das pernas}
 
-O referencial fixo $\{0\}$ tem origem no centro da base e eixo $z$ para cima, de modo que a gravidade é $\mathbf{g}=[0\ 0\ -9{,}81]^T\,\mathrm{m/s^2}$. O referencial $\{P\}$ está preso ao disco, com origem no seu centro, que coincide com o centro de massa. A orientação do disco é
+O referencial fixo $\{0\}$ tem origem no centro da base e eixo $z$ para cima, de modo que a gravidade é $\mathbf{g}=[0\ 0\ -9{,}81]^T\,\mathrm{m/s^2}$. O referencial $\{P\}$ está preso ao disco, com origem no seu centro, que coincide com o centro de massa. A orientação do disco é descrita pelos ângulos de Euler ZYX (CRAIG, 2005):
 
 \begin{equation}
 R(\boldsymbol{\eta}) = R_z(\psi)\,R_y(\theta)\,R_x(\phi).
@@ -196,7 +196,7 @@ Na cadeia fechada a cinemática direta não tem forma fechada: conhecidos os sei
 f_i(\mathbf{X})=\lVert\mathbf{p}+R(\boldsymbol{\eta})\mathbf{P}_i-\mathbf{B}_i\rVert-L_i=0,\qquad i=1,\dots,6.
 \end{equation}
 
-Elas são resolvidas pelo método de Newton--Raphson, usando o próprio Jacobiano da cinemática inversa:
+Elas são resolvidas pelo método de Newton--Raphson (TSAI, 1999), usando o próprio Jacobiano da cinemática inversa:
 
 \begin{equation}
 \mathbf{X}_{k+1}=\mathbf{X}_k-J(\mathbf{X}_k)^{-1}\mathbf{f}(\mathbf{X}_k).
@@ -262,7 +262,7 @@ E_d=\tfrac{1}{2}\mu\sum_{i=1}^{6}\dot L_i^2.
 
 \subsection{Dinâmica de Euler--Lagrange com multiplicadores de Lagrange}
 
-Com o lagrangiano $\mathcal{L}=E_c-E_p$, a equação de Euler--Lagrange com multiplicadores é
+Com o lagrangiano $\mathcal{L}=E_c-E_p$, a equação de Euler--Lagrange com multiplicadores (SPONG; HUTCHINSON; VIDYASAGAR, 2006) é
 
 \begin{equation}
 \mathbf{Q}_{\mathrm{ext}}+\boldsymbol{\tau}
@@ -324,7 +324,7 @@ Juntando a Equação~\eqref{eq:el} com $J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot
 \label{eq:aumentado}
 \end{equation}
 
-Os termos $2\alpha\dot{\boldsymbol{\Phi}}+\beta^2\boldsymbol{\Phi}$ são a estabilização de Baumgarte ($\alpha=\beta=20$). Eles apenas corrigem a deriva numérica das restrições causada pela integração; com $\alpha=\beta=0$ o sistema é exatamente $J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot{\mathbf{q}}$. A aceleração $\ddot{\mathbf{q}}$ passa por dois integradores, $\ddot{\mathbf{q}}\rightarrow\dot{\mathbf{q}}\rightarrow\mathbf{q}$, com condições iniciais $\dot{\mathbf{q}}_0$ e $\mathbf{q}_0$.
+Os termos $2\alpha\dot{\boldsymbol{\Phi}}+\beta^2\boldsymbol{\Phi}$ são a estabilização de Baumgarte (BAUMGARTE, 1972), com $\alpha=\beta=20$. Eles apenas corrigem a deriva numérica das restrições causada pela integração; com $\alpha=\beta=0$ o sistema é exatamente $J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot{\mathbf{q}}$. A aceleração $\ddot{\mathbf{q}}$ passa por dois integradores, $\ddot{\mathbf{q}}\rightarrow\dot{\mathbf{q}}\rightarrow\mathbf{q}$, com condições iniciais $\dot{\mathbf{q}}_0$ e $\mathbf{q}_0$.
 
 \subsection{Dinâmica inversa e separação dos termos}
 
@@ -347,7 +347,7 @@ Como verificação estática, na pose de referência com $\dot{\mathbf{q}}=\ddot
 
 \subsection{Controle por torque calculado e ganhos automáticos}
 
-O controlador usa torque calculado (linearização por realimentação) no espaço das pernas:
+O controlador usa torque calculado (linearização por realimentação) no espaço das pernas (SPONG; HUTCHINSON; VIDYASAGAR, 2006):
 
 \begin{enumerate}
 \item erro de cada perna: $\mathbf{e}=\mathbf{L}_{\mathrm{ref}}-\mathbf{L}$ e $\dot{\mathbf{e}}=\dot{\mathbf{L}}_{\mathrm{ref}}-\dot{\mathbf{L}}$;
@@ -604,5 +604,21 @@ Foi desenvolvido o modelo completo de uma plataforma de Stewart 6-UPS. A cinemá
 A dinâmica foi obtida por Euler--Lagrange com multiplicadores de Lagrange, usando 12 coordenadas generalizadas e seis restrições de fechamento, o que resulta em seis graus de liberdade. O modelo foi implementado no Simulink segundo o diagrama de aula, com cinemática inversa, cinemática direta, controlador, dinâmica direta e dinâmica inversa calculadas dentro dos blocos, e com a plataforma visualizada no próprio Simulink.
 
 O controle por torque calculado, com ganhos obtidos automaticamente a partir do tempo de assentamento, levou a plataforma a seguir as trajetórias sobre o plano inclinado, o elipsoide e a superfície qualquer com erro desprezível após 0,25~s, mantendo as restrições praticamente nulas. A força aplicada pelo controlador coincidiu com a força calculada pela dinâmica inversa, e a análise dos termos mostrou que, nas velocidades da tarefa, predominam os efeitos gravitacional e inercial, enquanto os termos centrífugo e de Coriolis são desprezíveis.
+
+\section*{Referências}
+\addcontentsline{toc}{section}{Referências}
+
+{\SingleSpacing\raggedright
+\setlength{\parskip}{12pt}
+\noindent BAUMGARTE, J. Stabilization of constraints and integrals of motion in dynamical systems. \textbf{Computer Methods in Applied Mechanics and Engineering}, v.~1, n.~1, p.~1--16, 1972.
+
+\noindent CRAIG, J. J. \textbf{Introduction to robotics}: mechanics and control. 3.~ed. Upper Saddle River: Pearson Prentice Hall, 2005.
+
+\noindent SPONG, M. W.; HUTCHINSON, S.; VIDYASAGAR, M. \textbf{Robot modeling and control}. Hoboken: John Wiley \& Sons, 2006.
+
+\noindent STEWART, D. A platform with six degrees of freedom. \textbf{Proceedings of the Institution of Mechanical Engineers}, v.~180, n.~1, p.~371--386, 1965.
+
+\noindent TSAI, L.-W. \textbf{Robot analysis}: the mechanics of serial and parallel manipulators. New York: John Wiley \& Sons, 1999.
+\par}
 
 \end{document}
