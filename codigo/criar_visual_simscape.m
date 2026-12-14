@@ -154,15 +154,21 @@ if ~isempty(rot{1})
     lp(sis, F, entrada(t1)); F = saida(t1); x = x + 70;
 end
 blk = [sis '/' nome];
-% (mesmos nomes usados no modelo do Meca500: prefixo do eixo, Pz / Rz)
+% O nome do parametro muda com a versao do Simscape (MotionActuationMode,
+% PzMotionActuationMode, RzMotionActuationMode...): testa todos.
 if strcmp(tipo, 'prism')
     add_block('sm_lib/Joints/Prismatic Joint', blk, 'Position', [x y x+40 y+40]);
-    setp(blk, 'PzMotionActuationMode', 'InputMotion');
-    setp(blk, 'PzForceActuationMode', 'ComputedForce', true);
+    eixo = 'Pz';
 else
     add_block('sm_lib/Joints/Revolute Joint', blk, 'Position', [x y x+40 y+40]);
-    setp(blk, 'RzMotionActuationMode', 'InputMotion');
-    setp(blk, 'RzTorqueActuationMode', 'ComputedTorque', true);
+    eixo = 'Rz';
+end
+setp(blk, {'MotionActuationMode', [eixo 'MotionActuationMode']}, 'InputMotion');
+for v = {'ComputedTorque', 'ComputedForce', 'Computed'}
+    if setp(blk, {'TorqueActuationMode', 'ForceActuationMode', [eixo 'TorqueActuationMode'], ...
+            [eixo 'ForceActuationMode']}, v{1}, true)
+        break;
+    end
 end
 ph = get_param(blk, 'PortHandles');
 if numel(ph.LConn) + numel(ph.RConn) < 3
@@ -267,26 +273,33 @@ function lp(sis, a, b)
 add_line(sis, a, b, 'autorouting', 'on');
 end
 
-function setp(blk, nome, valor, opcional)
-% define um parametro do bloco. Se o nome exato nao existir nesta versao
-% do Simscape, procura parametros cujo nome TERMINA com ele (ex.:
-% MotionActuationMode -> PzMotionActuationMode). Se nada servir e nao for
-% opcional, o erro lista os parametros que o bloco tem.
+function ok = setp(blk, nome, valor, opcional)
+% define um parametro do bloco. "nome" pode ser uma lista de nomes
+% alternativos (o nome muda entre versoes do Simscape): usa o primeiro que
+% funcionar. Se nenhum existir, procura parametros cujo nome TERMINA com
+% ele. Se nada servir e nao for opcional, o erro lista os parametros do bloco.
 if nargin < 4, opcional = false; end
-try
-    set_param(blk, nome, valor);
-    return;
-catch ME
+if ischar(nome), nome = {nome}; end
+ok = false; msg = '';
+for k = 1:numel(nome)
+    try
+        set_param(blk, nome{k}, valor); ok = true; return;
+    catch ME
+        msg = ME.message;
+    end
 end
 nomes = {};
 try, nomes = fieldnames(get_param(blk, 'DialogParameters')); catch, end
-alvo = nomes(cellfun(@(n) numel(n) > numel(nome) && strcmpi(n(end-numel(nome)+1:end), nome), nomes));
-ok = false;
-for k = 1:numel(alvo)
-    try, set_param(blk, alvo{k}, valor); ok = true; catch, end
+for k = 1:numel(nome)
+    n0 = nome{k};
+    alvo = nomes(cellfun(@(n) numel(n) > numel(n0) && strcmpi(n(end-numel(n0)+1:end), n0), nomes));
+    for j = 1:numel(alvo)
+        try, set_param(blk, alvo{j}, valor); ok = true; catch, end
+    end
+    if ok, return; end
 end
-if ~ok && ~opcional
+if ~opcional
     error('stewart:simscape', 'Bloco "%s": parametro %s = %s falhou (%s)\n   Parametros deste bloco: %s', ...
-        blk, nome, valor, ME.message, strjoin(nomes.', ', '));
+        blk, strjoin(nome, ' / '), valor, msg, strjoin(nomes.', ', '));
 end
 end
