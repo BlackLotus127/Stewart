@@ -214,19 +214,48 @@ Seguindo o método para cadeias fechadas, adotam-se coordenadas generalizadas de
 \mathbf{q}=\begin{bmatrix}x & y & z & \phi & \theta & \psi & L_1 & L_2 & L_3 & L_4 & L_5 & L_6\end{bmatrix}^T \quad (12 \text{ coordenadas}).
 \end{equation}
 
-Essas coordenadas não são independentes. São utilizadas \textbf{seis equações de restrição} $\Phi_k=0$, uma por perna, cada uma fechando o laço base--perna--disco:
+Essas coordenadas não são independentes: conhecida a pose do disco, os comprimentos das pernas já estão determinados. Por isso são necessárias equações de restrição.
+
+\paragraph{Cadeias fechadas.} Em um manipulador serial existe um único caminho da base até a ferramenta (cadeia aberta). Na plataforma de Stewart, o disco está ligado à base por seis caminhos ao mesmo tempo, as seis pernas. Partindo da base, pode-se ir ao disco por uma perna e voltar à base por outra, o que forma laços fechados. No modelo, a volta à base é feita pela pose do disco $(\mathbf{p},R)$, que faz parte das coordenadas; assim, cada perna fecha um laço \emph{base--perna $i$--disco--base}, e há um laço e uma restrição por perna.
+
+\paragraph{Obtenção das restrições.} O ponto da junta esférica da perna $i$, $\mathbf{A}_i$, pode ser alcançado por dois caminhos:
+
+\begin{equation}
+\text{pelo disco: } \mathbf{A}_i=\mathbf{p}+R\,\mathbf{P}_i,\qquad
+\text{pela perna: } \mathbf{A}_i=\mathbf{B}_i+L_i\,\mathbf{u}_i,
+\end{equation}
+
+em que $\mathbf{u}_i$ é o vetor unitário na direção da perna. Igualando os dois caminhos (fechamento vetorial),
+
+\begin{equation}
+\mathbf{s}_i=\mathbf{p}+R\,\mathbf{P}_i-\mathbf{B}_i=L_i\,\mathbf{u}_i .
+\end{equation}
+
+A direção $\mathbf{u}_i$ depende dos dois ângulos da junta universal, que não fazem parte de $\mathbf{q}$. Como $\|\mathbf{u}_i\|=1$, ela é eliminada tomando a norma dos dois lados, $\mathbf{s}_i^T\mathbf{s}_i=L_i^2$. Escrevendo na forma $\Phi_i=0$, com o fator $\tfrac12$ para simplificar a derivada, obtêm-se as \textbf{seis equações de restrição}, uma por perna:
 
 \begin{equation}
 \Phi_i(\mathbf{q})=\tfrac{1}{2}\left(\mathbf{s}_i^T\mathbf{s}_i-L_i^2\right)=0,\qquad i=1,\dots,6.
 \end{equation}
 
-O número de graus de liberdade é, portanto, $12-6=6$, que corresponde aos seis atuadores. A matriz das restrições $J_\Phi=\partial\boldsymbol{\Phi}/\partial\mathbf{q}$, de dimensão $6\times12$, tem linhas
+O número de graus de liberdade é, portanto, $12-6=6$, que corresponde aos seis atuadores. O critério de Grübler confirma esse valor: com $n=14$ corpos (base, disco, seis cilindros e seis hastes) e $j=18$ juntas (seis U com 2 GDL, seis P com 1 GDL e seis S com 3 GDL, $\sum f_i=36$),
+
+\begin{equation}
+\text{GDL}=6(n-1-j)+\sum f_i=6(14-1-18)+36=6 .
+\end{equation}
+
+Derivando $\Phi_i$ no tempo, com $\dot{\mathbf{s}}_i=\dot{\mathbf{p}}+\boldsymbol{\omega}\times\mathbf{r}_i$, $\mathbf{s}_i^T(\boldsymbol{\omega}\times\mathbf{r}_i)=(\mathbf{r}_i\times\mathbf{s}_i)^T\boldsymbol{\omega}$ e $\boldsymbol{\omega}=E\dot{\boldsymbol{\eta}}$,
+
+\begin{equation}
+\dot\Phi_i=\mathbf{s}_i^T\dot{\mathbf{p}}+(\mathbf{r}_i\times\mathbf{s}_i)^TE\,\dot{\boldsymbol{\eta}}-L_i\dot L_i .
+\end{equation}
+
+Assim, $\dot{\boldsymbol{\Phi}}=J_\Phi\dot{\mathbf{q}}$, em que a matriz das restrições $J_\Phi=\partial\boldsymbol{\Phi}/\partial\mathbf{q}$, de dimensão $6\times12$, tem linhas
 
 \begin{equation}
 J_{\Phi(i,:)}=\begin{bmatrix}\mathbf{s}_i^T & (\mathbf{r}_i\times\mathbf{s}_i)^TE & -L_i\,\mathbf{e}_i^T\end{bmatrix},
 \end{equation}
 
-em que $\mathbf{e}_i$ é o $i$-ésimo vetor da base canônica de $\mathbb{R}^6$. Derivando as restrições no tempo,
+em que $\mathbf{e}_i$ é o $i$-ésimo vetor da base canônica de $\mathbb{R}^6$. Como as restrições valem durante todo o movimento,
 
 \begin{equation}
 \dot{\boldsymbol{\Phi}}=J_\Phi\dot{\mathbf{q}}=\mathbf{0},\qquad
