@@ -24,6 +24,8 @@
 
 \OnehalfSpacing
 \setcounter{MaxMatrixCols}{20} % vetor q tem 12 colunas
+\renewcommand{\thesection}{\arabic{section}} % sem capítulos: evita "0.1"
+\setcounter{secnumdepth}{3} % \paragraph fica sem número
 
 % Numeração centralizada no rodapé.
 \makepagestyle{meuestilo}
@@ -85,7 +87,7 @@ CENTRO FEDERAL DE ENSINO TECNOLÓGICO CELSO SUCKOW DA FONSECA - CAMPUS NOVA IGUA
 \vfill
 
 \begin{center}
-13 de setembro de 2026
+\today
 \end{center}
 
 \newpage
@@ -340,7 +342,7 @@ S=\begin{bmatrix}\mathbf{0}_{6\times6}\\ I_6\end{bmatrix}.
 Como o lado direito é uma soma, e o sistema é linear, a força de cada perna se separa na contribuição de cada termo:
 
 \begin{equation}
-\mathbf{F}=\mathbf{F}_{\mathrm{inercial}}+\mathbf{F}_{\mathrm{centrífugo}}+\mathbf{F}_{\mathrm{Coriolis}}+\mathbf{F}_{\mathrm{atrito}}+\mathbf{F}_{\mathrm{gravitacional}}.
+\mathbf{F}=\mathbf{F}_{\mathrm{inercial}}+\mathbf{F}_{\text{centrífugo}}+\mathbf{F}_{\mathrm{Coriolis}}+\mathbf{F}_{\mathrm{atrito}}+\mathbf{F}_{\mathrm{gravitacional}}.
 \end{equation}
 
 Como verificação estática, na pose de referência com $\dot{\mathbf{q}}=\ddot{\mathbf{q}}=\mathbf{0}$, vale $J^T\mathbf{F}=[0\ 0\ m_pg\ 0\ 0\ 0]^T$, e cada perna suporta $F_i=7{,}43$~N: os 39,2~N de peso divididos entre seis pernas inclinadas de $28^\circ$.
