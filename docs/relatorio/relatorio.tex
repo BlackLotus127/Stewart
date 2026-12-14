@@ -505,7 +505,7 @@ Superfície qualquer & $5{,}0\times10^{-9}$ m & 0,250 s & $6{,}8\times10^{-11}$ 
 \fonte{Elaborada pela autora.}
 \end{table}
 
-No Simulink, para o plano inclinado, o erro final das pernas foi de $2{,}1\times10^{-15}$ m, a maior violação das restrições foi $|\Phi|=2{,}2\times10^{-12}$ e a diferença entre a força do controlador e a força calculada pela dinâmica inversa, ao final, foi de $2{,}7\times10^{-13}$ N. O erro inicial de 4~mm é eliminado no tempo de assentamento pedido (Figura~\ref{fig:stewart-erro}), e em seguida o comprimento, a velocidade e a aceleração de cada perna coincidem com os valores desejados (Figuras~\ref{fig:stewart-pernas} e \ref{fig:stewart-vel-acel}). A pose obtida pela cinemática direta acompanha a pose desejada (Figura~\ref{fig:stewart-pose}).
+No Simulink, para o plano inclinado, o erro final das pernas foi de $2{,}1\times10^{-15}$ m, a maior violação das restrições foi $|\Phi|=2{,}2\times10^{-12}$ e a diferença entre a força do controlador e a força calculada pela dinâmica inversa, ao final, foi de $2{,}7\times10^{-13}$ N. O erro inicial de 4~mm é eliminado no tempo de assentamento pedido (Figura~\ref{fig:stewart-erro}), e em seguida o comprimento, a velocidade e a aceleração de cada perna coincidem com os valores desejados (Figuras~\ref{fig:stewart-pernas} e \ref{fig:stewart-vel-acel}). A pose obtida pela cinemática direta acompanha a pose desejada (Figura~\ref{fig:stewart-pose}) e difere da pose integrada pela dinâmica em no máximo $1{,}1\times10^{-11}$, isto é, a cinemática direta reproduz o estado do sistema.
 
 \figura{stewart-pernas.png}{Comprimento das pernas: desejado (tracejado) e obtido (contínuo).}{fig:stewart-pernas}
 
@@ -523,17 +523,17 @@ No Simulink, para o plano inclinado, o erro final das pernas foi de $2{,}1\times
 
 \begin{table}[H]
 \centering
-\caption{Pico de cada termo da força dos atuadores (maior valor entre as seis pernas).}
+\caption{Pico de cada termo da força dos atuadores no Simulink (maior valor entre as seis pernas e ao longo do tempo).}
 \label{tab:analise-termos}
 \begin{tabular}{lccc}
 \hline
 Termo & Plano inclinado & Elipsoide & Superfície qualquer\\
 \hline
-Gravitacional & 23,6 N & 25,8 N & 23,8 N\\
-Inercial & 5,57 N & 6,0 N & 5,9 N\\
-Atrito viscoso & 2,77 N & 2,7 N & 2,5 N\\
-Centrífugo & 0,102 N & 0,07 N & 0,08 N\\
-Coriolis & 0,0105 N & 0,02 N & 0,07 N\\
+Gravitacional & 23,56 N & 25,85 N & 23,79 N\\
+Inercial & 5,567 N & 5,966 N & 5,874 N\\
+Atrito viscoso & 2,772 N & 2,728 N & 2,477 N\\
+Centrífugo & 0,102 N & 0,0702 N & 0,0805 N\\
+Coriolis & 0,0105 N & 0,0219 N & 0,0720 N\\
 \hline
 \end{tabular}
 \fonte{Elaborada pela autora.}
