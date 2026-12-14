@@ -31,6 +31,8 @@
 \makeoddfoot{meuestilo}{}{\thepage}{}
 \pagestyle{meuestilo}
 
+% Figuras: por enquanto o relatorio fica sem imagens. Para colocar uma,
+% tire o "% " da frente da linha \figura{...} correspondente.
 % Figura: se o arquivo existir em Figuras/, ele é incluído; senão aparece
 % um quadro indicando qual imagem deve ser colocada.
 % Uso: \figura{nome-do-arquivo.png}{Legenda}{fig:rotulo}
@@ -157,7 +159,7 @@ Força máxima do atuador & $F_{\max}$ & 400 N\\
 \fonte{Elaborada pela autora.}
 \end{table}
 
-\figura{stewart-desenho.png}{Plataforma de Stewart 6-UPS montada em Simscape Multibody: base fixa, disco, ferramenta e as seis pernas (cilindro e haste).}{fig:stewart-desenho}
+% \figura{stewart-desenho.png}{Plataforma de Stewart 6-UPS montada em Simscape Multibody: base fixa, disco, ferramenta e as seis pernas (cilindro e haste).}{fig:stewart-desenho}
 
 \subsection{Cinemática inversa}
 
@@ -411,7 +413,7 @@ com $T=4$ s de movimento e $t_{\mathrm{esp}}=0{,}5$ s de espera antes e depois, 
 
 em que $\mathbf{t}=d\mathbf{P}_{\mathrm{TCP}}/du$ e $f_x$, $f_y$ são as derivadas parciais da superfície. A orientação desejada é $R=[\mathbf{x}_f\ \ \mathbf{y}_f\ \ \mathbf{z}_f]$, de onde se extraem os ângulos de Euler, e a posição do disco é $\mathbf{p}=\mathbf{P}_{\mathrm{TCP}}-R\,\mathbf{e}$. Assim, a ferramenta fica sempre normal à superfície e acompanha a direção do caminho; por isso o disco também gira em torno de $z$, com $\psi$ entre $-38^\circ$ e $+38^\circ$. As derivadas $\dot{\mathbf{X}}$ e $\ddot{\mathbf{X}}$ são obtidas pela regra da cadeia, $\dot{\mathbf{X}}=\mathbf{X}'(u)\,\dot u$ e $\ddot{\mathbf{X}}=\mathbf{X}''(u)\,\dot u^2+\mathbf{X}'(u)\,\ddot u$, em que $\mathbf{X}'(u)$ e $\mathbf{X}''(u)$ são calculadas por diferenças finitas centrais em $u$ (passo $10^{-4}$).
 
-\figura{stewart-trajetorias.png}{Trajetórias desejadas do TCP sobre o plano inclinado, o elipsoide e a superfície qualquer, com o referencial da ferramenta (tangente, normal e produto vetorial).}{fig:stewart-trajetorias}
+% \figura{stewart-trajetorias.png}{Trajetórias desejadas do TCP sobre o plano inclinado, o elipsoide e a superfície qualquer, com o referencial da ferramenta (tangente, normal e produto vetorial).}{fig:stewart-trajetorias}
 
 \subsection{Espaço de trabalho}
 
@@ -423,11 +425,11 @@ m=\min_i\ \min\left(L_i-L_{\min},\ L_{\max}-L_i\right).
 
 Se $m>0$, todas as pernas estão dentro do curso; se $m=0$, alguma perna chegou ao fim de curso. Pontos próximos de singularidade, com número de condição $\operatorname{cond}(J)>200$, recebem margem negativa e ficam fora do espaço de trabalho. A fronteira é a isosuperfície $m=0$; como $m$ é contínua, a fronteira resulta lisa e fechada. Um corte horizontal na altura da trajetória mostra, em cores, quantos milímetros faltam para o fim de curso, e a barra de cores funciona como legenda das margens. O volume obtido foi de aproximadamente 0,18~m$^3$ (17\,856 pontos alcançáveis). Como as trajetórias também giram o disco, elas foram verificadas com as orientações reais de cada instante: em todas as três, as seis pernas ficam dentro do curso, com margem mínima até o fim de curso de 50~mm no plano inclinado, 47~mm no elipsoide e 71~mm na superfície qualquer.
 
-\figura{stewart-workspace.png}{Espaço de trabalho da plataforma calculado antes da trajetória: fronteira ($m=0$), corte colorido pela margem até o fim de curso e trajetória sobreposta.}{fig:stewart-workspace}
+% \figura{stewart-workspace.png}{Espaço de trabalho da plataforma calculado antes da trajetória: fronteira ($m=0$), corte colorido pela margem até o fim de curso e trajetória sobreposta.}{fig:stewart-workspace}
 
 \subsection{Implementação no Simulink}
 
-Todas as equações anteriores são calculadas dentro de blocos \emph{MATLAB Function} do modelo \texttt{stewart\_EL.slx}, organizados conforme o diagrama visto em aula (Figura~\ref{fig:stewart-simulink}). Cada bloco contém o código completo de suas equações; do MATLAB vêm apenas os parâmetros constantes (\texttt{par}) e as condições iniciais dos integradores (\texttt{q0} e \texttt{qd0}). A integração usa o método de Runge--Kutta de quarta ordem (\texttt{ode4}) com passo fixo de 1~ms. A Tabela~\ref{tab:blocos} resume a função de cada bloco.
+Todas as equações anteriores são calculadas dentro de blocos \emph{MATLAB Function} do modelo \texttt{stewart\_EL.slx}, organizados conforme o diagrama visto em aula. Cada bloco contém o código completo de suas equações; do MATLAB vêm apenas os parâmetros constantes (\texttt{par}) e as condições iniciais dos integradores (\texttt{q0} e \texttt{qd0}). A integração usa o método de Runge--Kutta de quarta ordem (\texttt{ode4}) com passo fixo de 1~ms. A Tabela~\ref{tab:blocos} resume a função de cada bloco.
 
 \begin{table}[H]
 \centering
@@ -456,9 +458,9 @@ Os scopes do modelo mostram, lado a lado, o desejado e o obtido para os comprime
 
 O movimento é visualizado dentro do próprio Simulink, no subsistema \emph{Plataforma 3D (Simscape)}. Nele, a plataforma é montada em Simscape Multibody com figuras simples (base, disco, ferramenta e, em cada perna, um cilindro e uma haste) e com a superfície escolhida e a trajetória desejada. As juntas do modelo 3D recebem o movimento imposto pelo vetor $\mathbf{q}$ que sai dos integradores; portanto, a visualização não altera a dinâmica, que continua sendo a de Euler--Lagrange. Ao simular, o Mechanics Explorer mostra a ponta da ferramenta percorrendo a trajetória sobre a superfície, com o disco inclinando para acompanhar a normal.
 
-\figura{stewart-simulink.png}{Diagrama do modelo \texttt{stewart\_EL.slx} no Simulink: relógio, planejamento, cinemática inversa, controlador, dinâmica de Euler--Lagrange e integradores, com a cinemática direta e a dinâmica inversa na linha inferior.}{fig:stewart-simulink}
+% \figura{stewart-simulink.png}{Diagrama do modelo \texttt{stewart\_EL.slx} no Simulink: relógio, planejamento, cinemática inversa, controlador, dinâmica de Euler--Lagrange e integradores, com a cinemática direta e a dinâmica inversa na linha inferior.}{fig:stewart-simulink}
 
-\figura{stewart-mechanics-explorer.png}{Plataforma de Stewart no Mechanics Explorer durante a trajetória sobre a superfície.}{fig:stewart-explorer}
+% \figura{stewart-mechanics-explorer.png}{Plataforma de Stewart no Mechanics Explorer durante a trajetória sobre a superfície.}{fig:stewart-explorer}
 
 \subsection{Verificação do modelo}
 
@@ -505,19 +507,19 @@ Superfície qualquer & $5{,}0\times10^{-9}$ m & 0,250 s & $6{,}8\times10^{-11}$ 
 \fonte{Elaborada pela autora.}
 \end{table}
 
-No Simulink, para o plano inclinado, o erro final das pernas foi de $2{,}1\times10^{-15}$ m, a maior violação das restrições foi $|\Phi|=2{,}2\times10^{-12}$ e a diferença entre a força do controlador e a força calculada pela dinâmica inversa, ao final, foi de $2{,}7\times10^{-13}$ N. O erro inicial de 4~mm é eliminado no tempo de assentamento pedido (Figura~\ref{fig:stewart-erro}), e em seguida o comprimento, a velocidade e a aceleração de cada perna coincidem com os valores desejados (Figuras~\ref{fig:stewart-pernas} e \ref{fig:stewart-vel-acel}). A pose obtida pela cinemática direta acompanha a pose desejada (Figura~\ref{fig:stewart-pose}) e difere da pose integrada pela dinâmica em no máximo $1{,}1\times10^{-11}$, isto é, a cinemática direta reproduz o estado do sistema.
+No Simulink, para o plano inclinado, o erro final das pernas foi de $2{,}1\times10^{-15}$ m, a maior violação das restrições foi $|\Phi|=2{,}2\times10^{-12}$ e a diferença entre a força do controlador e a força calculada pela dinâmica inversa, ao final, foi de $2{,}7\times10^{-13}$ N. O erro inicial de 4~mm é eliminado no tempo de assentamento pedido, e em seguida o comprimento, a velocidade e a aceleração de cada perna coincidem com os valores desejados. A pose obtida pela cinemática direta acompanha a pose desejada e difere da pose integrada pela dinâmica em no máximo $1{,}1\times10^{-11}$, isto é, a cinemática direta reproduz o estado do sistema.
 
-\figura{stewart-pernas.png}{Comprimento das pernas: desejado (tracejado) e obtido (contínuo).}{fig:stewart-pernas}
+% \figura{stewart-pernas.png}{Comprimento das pernas: desejado (tracejado) e obtido (contínuo).}{fig:stewart-pernas}
 
-\figura{stewart-vel-acel.png}{Velocidade e aceleração das pernas: desejadas (tracejado) e obtidas (contínuo).}{fig:stewart-vel-acel}
+% \figura{stewart-vel-acel.png}{Velocidade e aceleração das pernas: desejadas (tracejado) e obtidas (contínuo).}{fig:stewart-vel-acel}
 
-\figura{stewart-erro.png}{Erro de cada perna e tempo de assentamento.}{fig:stewart-erro}
+% \figura{stewart-erro.png}{Erro de cada perna e tempo de assentamento.}{fig:stewart-erro}
 
-\figura{stewart-pose.png}{Posição e orientação do disco: desejadas e obtidas pela cinemática direta.}{fig:stewart-pose}
+% \figura{stewart-pose.png}{Posição e orientação do disco: desejadas e obtidas pela cinemática direta.}{fig:stewart-pose}
 
-\paragraph{Força do Simulink e força calculada.} A força aplicada pelo controlador no Simulink é comparada com a força calculada pela dinâmica inversa na trajetória desejada (Figura~\ref{fig:stewart-forcas}). Durante o transitório inicial as duas diferem, porque o controlador ainda corrige o erro de 4~mm; depois do assentamento elas coincidem, com diferença da ordem de $10^{-6}$ N ou menor, o que confirma que o controlador aplica exatamente a força prevista pelo modelo de Euler--Lagrange.
+\paragraph{Força do Simulink e força calculada.} A força aplicada pelo controlador no Simulink é comparada com a força calculada pela dinâmica inversa na trajetória desejada. Durante o transitório inicial as duas diferem, porque o controlador ainda corrige o erro de 4~mm; depois do assentamento elas coincidem, com diferença da ordem de $10^{-6}$ N ou menor, o que confirma que o controlador aplica exatamente a força prevista pelo modelo de Euler--Lagrange.
 
-\figura{stewart-forcas.png}{Força dos atuadores: saída do controlador no Simulink (contínuo) e força calculada pela dinâmica inversa (tracejado).}{fig:stewart-forcas}
+% \figura{stewart-forcas.png}{Força dos atuadores: saída do controlador no Simulink (contínuo) e força calculada pela dinâmica inversa (tracejado).}{fig:stewart-forcas}
 
 \paragraph{Análise dos termos.} A Tabela~\ref{tab:analise-termos} mostra o maior valor de cada termo ao longo da trajetória, considerando as seis pernas.
 
@@ -539,11 +541,11 @@ Coriolis & 0,0105 N & 0,0219 N & 0,0720 N\\
 \fonte{Elaborada pela autora.}
 \end{table}
 
-O termo gravitacional domina, pois as pernas sustentam continuamente o peso do disco. O termo inercial vem em seguida, já que o disco acelera ao longo do caminho e gira para acompanhar a tangente e a normal. O atrito viscoso fica abaixo de 3~N. Os termos centrífugo e de Coriolis ficam em torno de 0,1~N ou menos e são desprezíveis nesta tarefa: eles crescem com o produto das velocidades ($\dot q_j^2$ e $\dot q_j\dot q_k$), e a velocidade máxima do disco é de apenas 0,12 a 0,16~m/s. Em movimentos mais rápidos esses termos cresceriam com o quadrado da velocidade e deixariam de ser desprezíveis. A Figura~\ref{fig:stewart-termos} mostra a contribuição de cada termo ao longo do tempo, e a Figura~\ref{fig:stewart-lambda} mostra os multiplicadores de Lagrange e as restrições, que permanecem praticamente nulas.
+O termo gravitacional domina, pois as pernas sustentam continuamente o peso do disco. O termo inercial vem em seguida, já que o disco acelera ao longo do caminho e gira para acompanhar a tangente e a normal. O atrito viscoso fica abaixo de 3~N. Os termos centrífugo e de Coriolis ficam em torno de 0,1~N ou menos e são desprezíveis nesta tarefa: eles crescem com o produto das velocidades ($\dot q_j^2$ e $\dot q_j\dot q_k$), e a velocidade máxima do disco é de apenas 0,12 a 0,16~m/s. Em movimentos mais rápidos esses termos cresceriam com o quadrado da velocidade e deixariam de ser desprezíveis. Os multiplicadores de Lagrange variam suavemente ao longo do movimento, e as restrições permanecem praticamente nulas durante toda a simulação.
 
-\figura{stewart-termos.png}{Contribuição dos termos inercial, centrífugo, de Coriolis, de atrito e gravitacional na força das pernas (escala logarítmica).}{fig:stewart-termos}
+% \figura{stewart-termos.png}{Contribuição dos termos inercial, centrífugo, de Coriolis, de atrito e gravitacional na força das pernas (escala logarítmica).}{fig:stewart-termos}
 
-\figura{stewart-lambda-phi.png}{Multiplicadores de Lagrange e valor das seis restrições $\Phi_i$ ao longo da simulação.}{fig:stewart-lambda}
+% \figura{stewart-lambda-phi.png}{Multiplicadores de Lagrange e valor das seis restrições $\Phi_i$ ao longo da simulação.}{fig:stewart-lambda}
 
 \subsection{Descrição dos códigos MATLAB}
 
