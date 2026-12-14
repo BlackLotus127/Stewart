@@ -200,7 +200,7 @@ Elas são resolvidas pelo método de Newton--Raphson, usando o próprio Jacobian
 \mathbf{X}_{k+1}=\mathbf{X}_k-J(\mathbf{X}_k)^{-1}\mathbf{f}(\mathbf{X}_k).
 \end{equation}
 
-A estimativa inicial é a pose de referência, com o disco acima da base, o que seleciona o modo de montagem correto, e o passo é limitado para não saltar para outra solução. A velocidade é obtida por $\dot{\mathbf{X}}=J^{-1}\dot{\mathbf{L}}$. No Simulink, esse cálculo recebe os comprimentos medidos das pernas e devolve a pose, que é comparada com a pose desejada.
+A estimativa inicial é a pose de referência, com o disco acima da base, o que seleciona o modo de montagem correto. São usadas no máximo 30 iterações (número fixo, compatível com o Simulink), com parada quando o resíduo fica abaixo de $10^{-13}$~m, e o passo é limitado a 5~cm na posição e 0,2~rad na orientação para não saltar para outra solução. No Simulink, esse cálculo recebe os comprimentos medidos das pernas e devolve a pose, que é comparada com a pose desejada. Se necessária, a velocidade do disco segue de $\dot{\mathbf{X}}=J^{-1}\dot{\mathbf{L}}$.
 
 \subsection{Coordenadas generalizadas e restrições}
 
@@ -263,11 +263,11 @@ E_d=\tfrac{1}{2}\mu\sum_{i=1}^{6}\dot L_i^2.
 Com o lagrangiano $\mathcal{L}=E_c-E_p$, a equação de Euler--Lagrange com multiplicadores é
 
 \begin{equation}
-\mathbf{Q}_{\mathrm{ext}}+\mathbf{Q}_{\mathrm{dis}}+\boldsymbol{\tau}
+\mathbf{Q}_{\mathrm{ext}}+\boldsymbol{\tau}
 =\frac{d}{dt}\left(\frac{\partial\mathcal{L}}{\partial\dot{\mathbf{q}}}\right)-\frac{\partial\mathcal{L}}{\partial\mathbf{q}}+\frac{\partial E_d}{\partial\dot{\mathbf{q}}}+J_\Phi^T\boldsymbol{\lambda},
 \end{equation}
 
-que, desenvolvida, fornece
+em que o termo $\partial E_d/\partial\dot{\mathbf{q}}$ representa a força dissipativa do atrito viscoso, $\mathbf{Q}_{\mathrm{dis}}=-\partial E_d/\partial\dot{\mathbf{q}}$, e $\mathbf{Q}_{\mathrm{ext}}$ são forças externas aplicadas. Nas simulações deste trabalho não há carga externa, isto é, $\mathbf{Q}_{\mathrm{ext}}=\mathbf{0}$. Desenvolvida, a equação fornece
 
 \begin{equation}
 \mathbf{Q}_{\mathrm{ext}}+\boldsymbol{\tau}=M\ddot{\mathbf{q}}+\mathbf{H}_1+\mathbf{H}_2+\mathbf{D}+\mathbf{G}+J_\Phi^T\boldsymbol{\lambda}.
@@ -409,19 +409,19 @@ com $T=4$ s de movimento e $t_{\mathrm{esp}}=0{,}5$ s de espera antes e depois, 
 \mathbf{y}_f=\mathbf{z}_f\times\mathbf{x}_f,
 \end{equation}
 
-em que $\mathbf{t}=d\mathbf{P}_{\mathrm{TCP}}/du$ e $f_x$, $f_y$ são as derivadas parciais da superfície. A orientação desejada é $R=[\mathbf{x}_f\ \ \mathbf{y}_f\ \ \mathbf{z}_f]$, de onde se extraem os ângulos de Euler, e a posição do disco é $\mathbf{p}=\mathbf{P}_{\mathrm{TCP}}-R\,\mathbf{e}$. Assim, a ferramenta fica sempre normal à superfície e acompanha a direção do caminho; por isso o disco também gira em torno de $z$, com $\psi$ entre $-38^\circ$ e $+38^\circ$. As derivadas $\dot{\mathbf{X}}$ e $\ddot{\mathbf{X}}$ são obtidas pela regra da cadeia, $\dot{\mathbf{X}}=\mathbf{X}'(u)\,\dot u$ e $\ddot{\mathbf{X}}=\mathbf{X}''(u)\,\dot u^2+\mathbf{X}'(u)\,\ddot u$.
+em que $\mathbf{t}=d\mathbf{P}_{\mathrm{TCP}}/du$ e $f_x$, $f_y$ são as derivadas parciais da superfície. A orientação desejada é $R=[\mathbf{x}_f\ \ \mathbf{y}_f\ \ \mathbf{z}_f]$, de onde se extraem os ângulos de Euler, e a posição do disco é $\mathbf{p}=\mathbf{P}_{\mathrm{TCP}}-R\,\mathbf{e}$. Assim, a ferramenta fica sempre normal à superfície e acompanha a direção do caminho; por isso o disco também gira em torno de $z$, com $\psi$ entre $-38^\circ$ e $+38^\circ$. As derivadas $\dot{\mathbf{X}}$ e $\ddot{\mathbf{X}}$ são obtidas pela regra da cadeia, $\dot{\mathbf{X}}=\mathbf{X}'(u)\,\dot u$ e $\ddot{\mathbf{X}}=\mathbf{X}''(u)\,\dot u^2+\mathbf{X}'(u)\,\ddot u$, em que $\mathbf{X}'(u)$ e $\mathbf{X}''(u)$ são calculadas por diferenças finitas centrais em $u$ (passo $10^{-4}$).
 
 \figura{stewart-trajetorias.png}{Trajetórias desejadas do TCP sobre o plano inclinado, o elipsoide e a superfície qualquer, com o referencial da ferramenta (tangente, normal e produto vetorial).}{fig:stewart-trajetorias}
 
 \subsection{Espaço de trabalho}
 
-O espaço de trabalho é calculado antes de definir a trajetória, para uma orientação fixa do disco. Em uma grade de $41\times41\times41$ posições do TCP, calcula-se a margem de curso
+O espaço de trabalho é calculado antes de definir a trajetória, para a orientação fixa $\boldsymbol{\eta}=\mathbf{0}$ (disco horizontal). Em uma grade de $41\times41\times41$ posições do TCP, com $x$ e $y$ entre $-0{,}48$ e $0{,}48$~m e $z$ entre 0,15 e 0,85~m, calcula-se a margem de curso
 
 \begin{equation}
 m=\min_i\ \min\left(L_i-L_{\min},\ L_{\max}-L_i\right).
 \end{equation}
 
-Se $m>0$, todas as pernas estão dentro do curso; se $m=0$, alguma perna chegou ao fim de curso. Pontos próximos de singularidade, com número de condição $\operatorname{cond}(J)>200$, recebem margem negativa e ficam fora do espaço de trabalho. A fronteira é a isosuperfície $m=0$; como $m$ é contínua, a fronteira resulta lisa e fechada. Um corte horizontal na altura da trajetória mostra, em cores, quantos milímetros faltam para o fim de curso, e a barra de cores funciona como legenda das margens. O volume obtido foi de aproximadamente 0,18~m$^3$ (17\,856 pontos alcançáveis), e as três trajetórias ficam inteiramente dentro dele, com margem mínima de cerca de 123~mm até o fim de curso.
+Se $m>0$, todas as pernas estão dentro do curso; se $m=0$, alguma perna chegou ao fim de curso. Pontos próximos de singularidade, com número de condição $\operatorname{cond}(J)>200$, recebem margem negativa e ficam fora do espaço de trabalho. A fronteira é a isosuperfície $m=0$; como $m$ é contínua, a fronteira resulta lisa e fechada. Um corte horizontal na altura da trajetória mostra, em cores, quantos milímetros faltam para o fim de curso, e a barra de cores funciona como legenda das margens. O volume obtido foi de aproximadamente 0,18~m$^3$ (17\,856 pontos alcançáveis). Como as trajetórias também giram o disco, elas foram verificadas com as orientações reais de cada instante: em todas as três, as seis pernas ficam dentro do curso, com margem mínima até o fim de curso de 50~mm no plano inclinado, 47~mm no elipsoide e 71~mm na superfície qualquer.
 
 \figura{stewart-workspace.png}{Espaço de trabalho da plataforma calculado antes da trajetória: fronteira ($m=0$), corte colorido pela margem até o fim de curso e trajetória sobreposta.}{fig:stewart-workspace}
 
@@ -472,14 +472,14 @@ Antes da simulação, as equações foram verificadas numericamente. Os resultad
 \hline
 Verificação & Erro obtido\\
 \hline
-Cinemática direta da cinemática inversa: $\mathbf{X}$ recuperado & $10^{-15}$\\
+Cinemática direta da cinemática inversa: $\mathbf{X}$ recuperado & $7\times10^{-16}$\\
 Jacobiano $J$ comparado a diferenças finitas & $10^{-10}$\\
-$J_\Phi$ e $\dot J_\Phi\dot{\mathbf{q}}$ comparados a diferenças finitas & $10^{-11}$\\
+$J_\Phi$ e $\dot J_\Phi\dot{\mathbf{q}}$ comparados a diferenças finitas & $5\times10^{-11}$\\
 $\mathbf{H}_1+\mathbf{H}_2=\dot M\dot{\mathbf{q}}-\partial E_c/\partial\mathbf{q}$ & $10^{-10}$\\
-Dinâmica direta da dinâmica inversa: $\ddot{\mathbf{q}}$ recuperado & $10^{-14}$\\
+Dinâmica direta da dinâmica inversa: $\ddot{\mathbf{q}}$ recuperado & $10^{-13}$\\
 Conservação de energia ($\mathbf{F}=\mathbf{0}$, $\mu=0$) & $2\times10^{-12}$ J\\
-Equilíbrio estático, $J^T\mathbf{F}=[0\ 0\ m_pg\ 0\ 0\ 0]^T$ & $10^{-14}$ N\\
-Tempo de assentamento obtido com os ganhos automáticos & 0,250 s\\
+Equilíbrio estático, $J^T\mathbf{F}=[0\ 0\ m_pg\ 0\ 0\ 0]^T$ & $8\times10^{-15}$ N\\
+Tempo de assentamento do 2.\textsuperscript{a} ordem com os ganhos automáticos & 0,250 s\\
 \hline
 \end{tabular}
 \fonte{Elaborada pela autora.}
@@ -539,7 +539,7 @@ Coriolis & 0,0105 N & 0,02 N & 0,07 N\\
 \fonte{Elaborada pela autora.}
 \end{table}
 
-O termo gravitacional domina, pois as pernas sustentam continuamente o peso do disco. O termo inercial vem em seguida, já que o disco acelera ao longo do caminho e gira para acompanhar a tangente e a normal. O atrito viscoso fica abaixo de 3~N. Os termos centrífugo e de Coriolis ficam abaixo de 0,1~N e são desprezíveis nesta tarefa: eles crescem com o produto das velocidades ($\dot q_j^2$ e $\dot q_j\dot q_k$), e a velocidade máxima do disco é de apenas 0,12 a 0,16~m/s. Em movimentos mais rápidos esses termos cresceriam com o quadrado da velocidade e deixariam de ser desprezíveis. A Figura~\ref{fig:stewart-termos} mostra a contribuição de cada termo ao longo do tempo, e a Figura~\ref{fig:stewart-lambda} mostra os multiplicadores de Lagrange e as restrições, que permanecem praticamente nulas.
+O termo gravitacional domina, pois as pernas sustentam continuamente o peso do disco. O termo inercial vem em seguida, já que o disco acelera ao longo do caminho e gira para acompanhar a tangente e a normal. O atrito viscoso fica abaixo de 3~N. Os termos centrífugo e de Coriolis ficam em torno de 0,1~N ou menos e são desprezíveis nesta tarefa: eles crescem com o produto das velocidades ($\dot q_j^2$ e $\dot q_j\dot q_k$), e a velocidade máxima do disco é de apenas 0,12 a 0,16~m/s. Em movimentos mais rápidos esses termos cresceriam com o quadrado da velocidade e deixariam de ser desprezíveis. A Figura~\ref{fig:stewart-termos} mostra a contribuição de cada termo ao longo do tempo, e a Figura~\ref{fig:stewart-lambda} mostra os multiplicadores de Lagrange e as restrições, que permanecem praticamente nulas.
 
 \figura{stewart-termos.png}{Contribuição dos termos inercial, centrífugo, de Coriolis, de atrito e gravitacional na força das pernas (escala logarítmica).}{fig:stewart-termos}
 
