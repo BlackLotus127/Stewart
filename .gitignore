@@ -4,3 +4,7 @@ slprj/
 *.mex*
 *.autosave
 stewart.zip
+docs/relatorio/*.aux
+docs/relatorio/*.log
+docs/relatorio/*.pdf
+docs/relatorio/*.out
