@@ -154,14 +154,17 @@ if ~isempty(rot{1})
     lp(sis, F, entrada(t1)); F = saida(t1); x = x + 70;
 end
 blk = [sis '/' nome];
+% (nas versoes novas os nomes tem o prefixo do eixo: PzMotionActuationMode,
+% RzTorqueActuationMode...; setp acha o nome certo pelo final)
 if strcmp(tipo, 'prism')
     add_block('sm_lib/Joints/Prismatic Joint', blk, 'Position', [x y x+40 y+40]);
-    setp(blk, 'ForceActuationMode', 'ComputedForce');
+    setp(blk, 'MotionActuationMode', 'InputMotion');
+    setp(blk, 'ForceActuationMode', 'ComputedForce', true);
 else
     add_block('sm_lib/Joints/Revolute Joint', blk, 'Position', [x y x+40 y+40]);
-    setp(blk, 'TorqueActuationMode', 'ComputedTorque');
+    setp(blk, 'MotionActuationMode', 'InputMotion');
+    setp(blk, 'TorqueActuationMode', 'ComputedTorque', true);
 end
-setp(blk, 'MotionActuationMode', 'InputMotion');
 ph = get_param(blk, 'PortHandles');
 lp(sis, F, ph.LConn(1));                     % B (base)
 Fj = ph.RConn(1);                            % F (seguidor)
@@ -248,13 +251,25 @@ add_line(sis, a, b, 'autorouting', 'on');
 end
 
 function setp(blk, nome, valor, opcional)
-% define um parametro; se o nome nao existir nesta versao, avisa
+% define um parametro do bloco. Se o nome exato nao existir nesta versao
+% do Simscape, procura parametros cujo nome TERMINA com ele (ex.:
+% MotionActuationMode -> PzMotionActuationMode). Se nada servir e nao for
+% opcional, o erro lista os parametros que o bloco tem.
 if nargin < 4, opcional = false; end
 try
     set_param(blk, nome, valor);
+    return;
 catch ME
-    if ~opcional
-        error('stewart:simscape', 'Bloco "%s": parametro %s = %s falhou (%s)', blk, nome, valor, ME.message);
-    end
+end
+nomes = {};
+try, nomes = fieldnames(get_param(blk, 'DialogParameters')); catch, end
+alvo = nomes(cellfun(@(n) numel(n) > numel(nome) && strcmpi(n(end-numel(nome)+1:end), nome), nomes));
+ok = false;
+for k = 1:numel(alvo)
+    try, set_param(blk, alvo{k}, valor); ok = true; catch, end
+end
+if ~ok && ~opcional
+    error('stewart:simscape', 'Bloco "%s": parametro %s = %s falhou (%s)\n   Parametros deste bloco: %s', ...
+        blk, nome, valor, ME.message, strjoin(nomes.', ', '));
 end
 end

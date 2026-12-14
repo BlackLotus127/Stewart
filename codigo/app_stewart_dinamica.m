@@ -127,7 +127,7 @@ end
     end
 
     function espacoTrabalho(~, ~)
-        status('Calculando o espaco de trabalho (grade 31x31x31)...');
+        status('Calculando o espaco de trabalho (grade 41x41x41)...');
         trW = stewart_trajetoria(ddSup.Value, par, struct('dt', 0.01));
         fW = stewart_figura(['Espaco de trabalho - ' ddSup.Value], 1000, 720);
         ws = stewart_workspace(par, [0;0;0], axes('Parent', fW), trW);

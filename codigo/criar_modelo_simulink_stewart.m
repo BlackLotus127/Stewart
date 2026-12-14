@@ -177,7 +177,7 @@ if tem3d
 else
     add_block('simulink/Sinks/Terminator', [mdl '/Sem Simscape'], 'Position', [1220 y2+290 1240 y2+310]);
     liga(mdl, 'q_anim/1', 'Sem Simscape/1');
-    fprintf(2, ['Plataforma 3D NAO montada (precisa do Simscape Multibody). ' ...
+    fprintf(2, ['Plataforma 3D NAO montada (motivo na mensagem acima). ' ...
         'O resto do modelo (dinamica, controle, scopes) funciona normalmente.\n']);
 end
 
