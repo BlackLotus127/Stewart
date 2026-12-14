@@ -102,7 +102,7 @@ A plataforma executa trajetórias sobre um plano inclinado, sobre um elipsoide e
 
 \subsection{Descrição da plataforma}
 
-A plataforma de Stewart é um mecanismo paralelo de cadeia fechada (STEWART, 1965; TSAI, 1999). Ela possui uma base fixa, uma plataforma móvel (disco superior) e seis pernas com atuadores prismáticos. Cada perna tem uma junta universal (U) na base, um atuador prismático (P) e uma junta esférica (S) no disco, daí a designação 6-UPS. Sua pose é representada pelo vetor
+A plataforma de Stewart é um mecanismo paralelo de cadeia fechada. Ela possui uma base fixa, uma plataforma móvel (disco superior) e seis pernas com atuadores prismáticos. Cada perna tem uma junta universal (U) na base, um atuador prismático (P) e uma junta esférica (S) no disco, daí a designação 6-UPS. Sua pose é representada pelo vetor
 
 \begin{equation}
 \mathbf{X}=\begin{bmatrix}x & y & z & \phi & \theta & \psi\end{bmatrix}^{T},
@@ -112,7 +112,7 @@ em que $\mathbf{p}=[x\ y\ z]^T$ é a posição do centro do disco e $\boldsymbol
 
 \subsection{Geometria, referenciais e alinhamento das pernas}
 
-O referencial fixo $\{0\}$ tem origem no centro da base e eixo $z$ para cima, de modo que a gravidade é $\mathbf{g}=[0\ 0\ -9{,}81]^T\,\mathrm{m/s^2}$. O referencial $\{P\}$ está preso ao disco, com origem no seu centro, que coincide com o centro de massa. A orientação do disco é descrita pelos ângulos de Euler ZYX (CRAIG, 2005):
+O referencial fixo $\{0\}$ tem origem no centro da base e eixo $z$ para cima, de modo que a gravidade é $\mathbf{g}=[0\ 0\ -9{,}81]^T\,\mathrm{m/s^2}$. O referencial $\{P\}$ está preso ao disco, com origem no seu centro, que coincide com o centro de massa. A orientação do disco é descrita pelos ângulos de Euler ZYX, conforme o Capítulo~2 do material da disciplina:
 
 \begin{equation}
 R(\boldsymbol{\eta}) = R_z(\psi)\,R_y(\theta)\,R_x(\phi).
@@ -171,7 +171,7 @@ L_i=\lVert\mathbf{s}_i\rVert,\qquad
 \mathbf{u}_i=\frac{\mathbf{s}_i}{L_i}.
 \end{equation}
 
-Derivando $L_i^2=\mathbf{s}_i^T\mathbf{s}_i$ e usando $\mathbf{r}_i=R\mathbf{P}_i$, obtém-se a velocidade de cada perna e o Jacobiano $6\times6$ da plataforma:
+Seguindo o Capítulo~3 do material da disciplina, derivando $L_i^2=\mathbf{s}_i^T\mathbf{s}_i$ e usando $\mathbf{r}_i=R\mathbf{P}_i$, obtém-se a velocidade de cada perna e o Jacobiano $6\times6$ da plataforma:
 
 \begin{equation}
 \dot L_i=\mathbf{u}_i^T\left(\dot{\mathbf{p}}+\boldsymbol{\omega}\times\mathbf{r}_i\right)
@@ -196,7 +196,7 @@ Na cadeia fechada a cinemática direta não tem forma fechada: conhecidos os sei
 f_i(\mathbf{X})=\lVert\mathbf{p}+R(\boldsymbol{\eta})\mathbf{P}_i-\mathbf{B}_i\rVert-L_i=0,\qquad i=1,\dots,6.
 \end{equation}
 
-Elas são resolvidas pelo método de Newton--Raphson (TSAI, 1999), usando o próprio Jacobiano da cinemática inversa:
+Elas são resolvidas pelo método de Newton--Raphson, usando o próprio Jacobiano da cinemática inversa:
 
 \begin{equation}
 \mathbf{X}_{k+1}=\mathbf{X}_k-J(\mathbf{X}_k)^{-1}\mathbf{f}(\mathbf{X}_k).
@@ -262,7 +262,7 @@ E_d=\tfrac{1}{2}\mu\sum_{i=1}^{6}\dot L_i^2.
 
 \subsection{Dinâmica de Euler--Lagrange com multiplicadores de Lagrange}
 
-Com o lagrangiano $\mathcal{L}=E_c-E_p$, a equação de Euler--Lagrange com multiplicadores (SPONG; HUTCHINSON; VIDYASAGAR, 2006) é
+Com o lagrangiano $\mathcal{L}=E_c-E_p$, a equação de Euler--Lagrange com multiplicadores, na forma apresentada no Capítulo~4 do material da disciplina e no quadro das aulas de 09/11 e 11/11, é
 
 \begin{equation}
 \mathbf{Q}_{\mathrm{ext}}+\boldsymbol{\tau}
@@ -324,7 +324,7 @@ Juntando a Equação~\eqref{eq:el} com $J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot
 \label{eq:aumentado}
 \end{equation}
 
-Os termos $2\alpha\dot{\boldsymbol{\Phi}}+\beta^2\boldsymbol{\Phi}$ são a estabilização de Baumgarte (BAUMGARTE, 1972), com $\alpha=\beta=20$. Eles apenas corrigem a deriva numérica das restrições causada pela integração; com $\alpha=\beta=0$ o sistema é exatamente $J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot{\mathbf{q}}$. A aceleração $\ddot{\mathbf{q}}$ passa por dois integradores, $\ddot{\mathbf{q}}\rightarrow\dot{\mathbf{q}}\rightarrow\mathbf{q}$, com condições iniciais $\dot{\mathbf{q}}_0$ e $\mathbf{q}_0$.
+Os termos $2\alpha\dot{\boldsymbol{\Phi}}+\beta^2\boldsymbol{\Phi}$ são uma estabilização numérica (método de Baumgarte), com $\alpha=\beta=20$. Eles apenas corrigem a deriva numérica das restrições causada pela integração; com $\alpha=\beta=0$ o sistema é exatamente $J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot{\mathbf{q}}$. A aceleração $\ddot{\mathbf{q}}$ passa por dois integradores, $\ddot{\mathbf{q}}\rightarrow\dot{\mathbf{q}}\rightarrow\mathbf{q}$, com condições iniciais $\dot{\mathbf{q}}_0$ e $\mathbf{q}_0$.
 
 \subsection{Dinâmica inversa e separação dos termos}
 
@@ -347,7 +347,7 @@ Como verificação estática, na pose de referência com $\dot{\mathbf{q}}=\ddot
 
 \subsection{Controle por torque calculado e ganhos automáticos}
 
-O controlador usa torque calculado (linearização por realimentação) no espaço das pernas (SPONG; HUTCHINSON; VIDYASAGAR, 2006):
+O controlador usa torque calculado (linearização por realimentação) no espaço das pernas, com os ganhos calculados a partir do tempo de assentamento, como pedido no plano de atualização do trabalho (versão~2):
 
 \begin{enumerate}
 \item erro de cada perna: $\mathbf{e}=\mathbf{L}_{\mathrm{ref}}-\mathbf{L}$ e $\dot{\mathbf{e}}=\dot{\mathbf{L}}_{\mathrm{ref}}-\dot{\mathbf{L}}$;
@@ -395,7 +395,7 @@ O caminho do TCP no plano $xy$ tem forma de S, com 20~cm em $x$ e $\pm2{,}5$~cm 
 x(u)=x_0+L_xu,\qquad y(u)=A_y\sin\!\big(2\pi(u-\tfrac{1}{2})\big),\qquad z(u)=f\big(x(u),y(u)\big),\qquad u\in[0,1],
 \end{equation}
 
-com $x_0=-0{,}10$ m, $L_x=0{,}20$ m e $A_y=0{,}025$ m. A lei temporal é um polinômio de quinta ordem, que garante velocidade e aceleração nulas no início e no fim:
+com $x_0=-0{,}10$ m, $L_x=0{,}20$ m e $A_y=0{,}025$ m. A lei temporal, conforme o Capítulo~5 do material da disciplina, é um polinômio de quinta ordem, que garante velocidade e aceleração nulas no início e no fim:
 
 \begin{equation}
 u(\tau)=10\tau^3-15\tau^4+6\tau^5,\qquad \tau=\frac{t-t_{\mathrm{esp}}}{T},
@@ -610,15 +610,11 @@ O controle por torque calculado, com ganhos obtidos automaticamente a partir do 
 
 {\SingleSpacing\raggedright
 \setlength{\parskip}{12pt}
-\noindent BAUMGARTE, J. Stabilization of constraints and integrals of motion in dynamical systems. \textbf{Computer Methods in Applied Mechanics and Engineering}, v.~1, n.~1, p.~1--16, 1972.
+% Complete com o nome do professor (SOBRENOME, Nome) e, se os capítulos
+% forem de um livro, troque a primeira referência pelos dados do livro.
+\noindent SOBRENOME, Nome do professor. \textbf{Robótica}: notas de aula, capítulos 2 a 5 e aulas de 09 e 11 de novembro de 2026. Nova Iguaçu: CEFET/RJ, 2026.
 
-\noindent CRAIG, J. J. \textbf{Introduction to robotics}: mechanics and control. 3.~ed. Upper Saddle River: Pearson Prentice Hall, 2005.
-
-\noindent SPONG, M. W.; HUTCHINSON, S.; VIDYASAGAR, M. \textbf{Robot modeling and control}. Hoboken: John Wiley \& Sons, 2006.
-
-\noindent STEWART, D. A platform with six degrees of freedom. \textbf{Proceedings of the Institution of Mechanical Engineers}, v.~180, n.~1, p.~371--386, 1965.
-
-\noindent TSAI, L.-W. \textbf{Robot analysis}: the mechanics of serial and parallel manipulators. New York: John Wiley \& Sons, 1999.
+\noindent SOBRENOME, Nome do professor. \textbf{Plano de atualização do trabalho de Robótica}: versão 2. Nova Iguaçu: CEFET/RJ, 2026.
 \par}
 
 \end{document}
