@@ -343,13 +343,15 @@ em que o termo $\partial E_d/\partial\dot{\mathbf{q}}$ representa a força dissi
 \label{eq:el}
 \end{equation}
 
-O significado de cada termo está na Tabela~\ref{tab:termos}. Os termos centrífugo e de Coriolis vêm dos símbolos de Christoffel
+O significado de cada termo está na Tabela~\ref{tab:termos}. Desenvolvendo $\frac{d}{dt}(\partial E_c/\partial\dot q_i)-\partial E_c/\partial q_i$ com $E_c=\frac12\dot{\mathbf{q}}^TM\dot{\mathbf{q}}$, aparecem o termo inercial $\sum_j M_{ij}\ddot q_j$ e os termos centrífugo (ou centrípeto) e de Coriolis, escritos com os coeficientes $D_{ijk}$ das orientações do professor:
 
 \begin{equation}
-c_{ijk}=\frac{1}{2}\left(\frac{\partial M_{ij}}{\partial q_k}+\frac{\partial M_{ik}}{\partial q_j}-\frac{\partial M_{jk}}{\partial q_i}\right),\qquad
-H_{1,i}=\sum_j c_{ijj}\dot q_j^2,\qquad
-H_{2,i}=\sum_{j\neq k}c_{ijk}\dot q_j\dot q_k .
+D_{ijk}=\frac{1}{2}\left(\frac{\partial M_{ij}}{\partial q_k}+\frac{\partial M_{ik}}{\partial q_j}-\frac{\partial M_{jk}}{\partial q_i}\right),\qquad
+H_{1,i}=\sum_j D_{ijj}\dot q_j^2,\qquad
+H_{2,i}=\sum_{j<k}2D_{ijk}\dot q_j\dot q_k .
 \end{equation}
+
+Como $D_{ijk}=D_{ikj}$, cada par $j\neq k$ aparece duas vezes na soma completa, daí o fator 2 quando cada par é contado uma vez. Os coeficientes $D_{ijk}$ são conhecidos na literatura como símbolos de Christoffel.
 
 As derivadas de $M$ são calculadas analiticamente. A parte do disco depende só de $\phi$ e $\theta$; a parte das pernas depende da pose do disco, por $A_i$, e do comprimento de cada perna, por $k_i$:
 
@@ -371,7 +373,7 @@ com $\partial A_i/\partial X_k$ obtida derivando $\ell_i=\|\mathbf{s}_i\|$, $\ma
 \end{gathered}
 \end{equation}
 
-em que $\partial G_{s,i}/\partial\mathbf{p}=0$ e $\partial G_{s,i}/\partial\eta_k=\big[\mathbf{0}\ \ -[(E\mathbf{e}_k)\times\mathbf{r}_i]_\times E-[\mathbf{r}_i]_\times\partial E/\partial\eta_k\big]$, pois $\partial\mathbf{r}_i/\partial\eta_k=(E\mathbf{e}_k)\times\mathbf{r}_i$. Os termos centrífugo e de Coriolis passam a ter contribuição do disco e das pernas, inclusive do acoplamento entre $\dot L_i$ e a velocidade do disco. No código, as somas dos símbolos de Christoffel são calculadas pela forma equivalente
+em que $\partial G_{s,i}/\partial\mathbf{p}=0$ e $\partial G_{s,i}/\partial\eta_k=\big[\mathbf{0}\ \ -[(E\mathbf{e}_k)\times\mathbf{r}_i]_\times E-[\mathbf{r}_i]_\times\partial E/\partial\eta_k\big]$, pois $\partial\mathbf{r}_i/\partial\eta_k=(E\mathbf{e}_k)\times\mathbf{r}_i$. Os termos centrífugo e de Coriolis passam a ter contribuição do disco e das pernas, inclusive do acoplamento entre $\dot L_i$ e a velocidade do disco. No código, as somas com $D_{ijk}$ são calculadas pela forma equivalente
 
 \begin{equation}
 \begin{gathered}
@@ -381,7 +383,7 @@ H_{1,i}=\sum_j\Big(\frac{\partial M_{ij}}{\partial q_j}-\frac12\frac{\partial M_
 \end{gathered}
 \end{equation}
 
-que se obtém substituindo $c_{ijk}$ nas somas e usando a simetria de $M$; $\mathbf{H}_2$ é a diferença entre o total e $\mathbf{H}_1$.
+que se obtém substituindo $D_{ijk}$ nas somas e usando a simetria de $M$; $\mathbf{H}_2$ é a diferença entre o total e $\mathbf{H}_1$.
 
 \begin{table}[H]
 \centering
@@ -392,8 +394,8 @@ que se obtém substituindo $c_{ijk}$ nas somas e usando a simetria de $M$; $\mat
 Termo & Expressão & Significado\\
 \hline
 $M\ddot{\mathbf{q}}$ & $M(\mathbf{q})$ acima & inercial\\
-$\mathbf{H}_1$ & $\sum_j c_{ijj}\dot q_j^2$ & centrífugo\\
-$\mathbf{H}_2$ & $\sum_{j\neq k}c_{ijk}\dot q_j\dot q_k$ & Coriolis\\
+$\mathbf{H}_1$ & $\sum_j D_{ijj}\dot q_j^2$ & centrífugo\\
+$\mathbf{H}_2$ & $\sum_{j<k}2D_{ijk}\dot q_j\dot q_k$ & Coriolis\\
 $\mathbf{D}$ & $[\mathbf{0}_6;\ \mu\dot{\mathbf{L}}]$ & atrito viscoso ($\partial E_d/\partial\dot{\mathbf{q}}$)\\
 $\mathbf{G}$ & $\big[[-m_p\mathbf{g};\mathbf{0}_3]-\sum_i w_iA_i^T\mathbf{g};\ -m_a\mathbf{g}^T\mathbf{u}_i\big]$ & gravitacional ($\partial E_p/\partial\mathbf{q}$)\\
 $J_\Phi^T\boldsymbol{\lambda}$ & --- & esforços de restrição da cadeia fechada\\

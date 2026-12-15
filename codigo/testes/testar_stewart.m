@@ -1,7 +1,7 @@
 function testar_stewart()
 % TESTAR_STEWART  Verificacoes numericas das funcoes usadas DENTRO dos
 % blocos do Simulink (pasta blocos/): cinematica direta/inversa,
-% restricoes, Euler-Lagrange (Christoffel), dinamica direta/inversa,
+% restricoes, Euler-Lagrange (coeficientes D_ijk), dinamica direta/inversa,
 % estatica, energia e ganhos automaticos.
 % Rode na pasta codigo:  addpath('testes'); testar_stewart
 % (Funciona em MATLAB e em GNU Octave; nao precisa de Simulink.)
@@ -53,7 +53,7 @@ qa = q + 1e-3*randn_fixo(12,1); qda = randn_fixo(12,2);   % ponto fora da restri
 [~, ~, Jdqd_a] = bl_restricoes(qa, qda, par);
 nf = verifica('4e Jphi_d*q_d (termo do quadro)', norm(Jdqd_a - (Jp - Jm)/(2*h)*qda), 1e-6, nf);
 
-% 5) H1 + H2 = M_d*q_d - dEc/dq  (Christoffel)
+% 5) H1 + H2 = M_d*q_d - dEc/dq  (coeficientes D_ijk)
 [M, H1, H2] = bl_modelo(qa, qda, par, 1);
 Mq = @(qq) bl_modelo(qq, qda, par, 1);
 Md = (Mq(qa + h*qda) - Mq(qa - h*qda))/(2*h);

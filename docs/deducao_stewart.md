@@ -116,7 +116,7 @@ Ep = − gᵀ ( m_p p + Σ [ m_c (B_i + k_c u_i) + m_a (B_i + (L_i − k_h) u_i)
 Ed = ½ μ Σ L̇_i²                              (dissipação: atrito viscoso)
 ```
 
-As derivadas `∂M/∂q` (para os símbolos de Christoffel) são analíticas: disco por `∂E_b/∂φ, ∂E_b/∂θ`; pernas por
+As derivadas `∂M/∂q` (para os coeficientes `D_ijk`) são analíticas: disco por `∂E_b/∂φ, ∂E_b/∂θ`; pernas por
 `∂A_i/∂X_k` e `∂M/∂L_i = 2 m_a (L_i − k_h) A_iᵀA_i`. Assim H₁, H₂ e G têm contribuição das pernas.
 
 ## 6. Equação de Euler-Lagrange com multiplicadores
@@ -136,14 +136,15 @@ Qext + τ = M q̈ + H1(q̇²) + H2(q̇_j q̇_k) + D(q̇) + G(q) + Jφᵀ λ
 | termo | expressão | significado |
 |---|---|---|
 | `M q̈` | `M(q)` acima | inercial |
-| `H1_i` | `Σ_j c_ijj q̇_j²` | centrífugo |
-| `H2_i` | `Σ_{j≠k} c_ijk q̇_j q̇_k` | Coriolis |
+| `H1_i` | `Σ_j D_ijj q̇_j²` | centrífugo |
+| `H2_i` | `Σ_{j<k} 2 D_ijk q̇_j q̇_k` | Coriolis |
 | `D` | `[0₆ ; μ L̇]` | atrito viscoso (`∂Ed/∂q̇`) |
 | `G` | `[ [−m_p g; 0₃] − Σ w_i A_iᵀ g ;  −m_a gᵀu_i ]`, `w_i = m_c k_c + m_a (L_i − k_h)` | gravitacional (`∂Ep/∂q`) |
 | `Jφᵀλ` | — | esforços de restrição (cadeia fechada) |
 | `τ` | `[0₆ ; F]` | os atuadores agem só nas coordenadas `L_i` |
 
-Símbolos de Christoffel: `c_ijk = ½ (∂M_ij/∂q_k + ∂M_ik/∂q_j − ∂M_jk/∂q_i)`, com as derivadas de `M`:
+Coeficientes das orientações do professor (na literatura, símbolos de Christoffel):
+`D_ijk = ½ (∂M_ij/∂q_k + ∂M_ik/∂q_j − ∂M_jk/∂q_i)` (com `D_ijk = D_ikj`, por isso o fator 2 em cada par `j<k`), com as derivadas de `M`:
 
 ```
 ∂M_rot/∂φ = (∂E_b/∂φ)ᵀ I_P E_b + E_bᵀ I_P (∂E_b/∂φ)      (idem para θ;  ∂/∂ψ = 0)
@@ -151,7 +152,7 @@ Símbolos de Christoffel: `c_ijk = ½ (∂M_ij/∂q_k + ∂M_ik/∂q_j − ∂M_
 ∂M_XX/∂L_i = 2 m_a (L_i − k_h) A_iᵀ A_i
 ```
 
-No código, a soma de Christoffel é feita pela forma equivalente (mesmo resultado, um laço só):
+No código, a soma com `D_ijk` é feita pela forma equivalente (mesmo resultado, um laço só):
 `H1 + H2 = Ṁ q̇ − ½ [ q̇ᵀ (∂M/∂q_i) q̇ ]_i`, `H1_i = Σ_j (∂M_ij/∂q_j − ½ ∂M_jj/∂q_i) q̇_j²`, `H2 = total − H1`.
 
 ## 7. Dinâmica direta: "fechar a cadeia" (bloco `Dinamica Euler-Lagrange`, `blocos/bloco_dinamica_EL.m`)
@@ -235,7 +236,7 @@ Pontos perto de singularidade (`cond(J) > 200`) recebem `m < 0`.
 | direta(inversa(X)) = X | 1e−15 |
 | J = ∂L/∂X (diferenças finitas) | 1e−10 |
 | Jφ = ∂Φ/∂q e J̇φ q̇ | 1e−11 |
-| H1 + H2 = Ṁq̇ − ∂Ec/∂q (Christoffel) | 1e−10 |
+| H1 + H2 = Ṁq̇ − ∂Ec/∂q (coeficientes D_ijk) | 1e−10 |
 | dinâmica direta(inversa) = q̈ | 1e−14 |
 | energia conservada (F = 0, μ = 0) | 2e−12 J |
 | equilíbrio estático | 1e−14 N |

@@ -18,8 +18,8 @@ function [M, H1, H2, D, G, Ep] = bl_modelo(q, qd, par, fm)
 %   M_LL = mh*I6 ,  M_XL = 0  (pois u_i'*A_i = 0)
 % Energia potencial  Ep = -g'*(mp*p + sum_i [mc*c_cil + mh*c_haste])
 % Dissipacao         Ed = 1/2*mu*sum(L_i_d^2)
-%   H1_i = sum_j c_ijj*q_dj^2 (centrifugo) ; H2_i = sum_{j~=k} c_ijk*q_dj*q_dk (Coriolis)
-%   c_ijk = 1/2*(dM_ij/dq_k + dM_ik/dq_j - dM_jk/dq_i) ;  D = dEd/dq_d ;  G = dEp/dq
+%   H1_i = sum_j D_ijj*q_dj^2 (centrifugo) ; H2_i = sum_{j<k} 2*D_ijk*q_dj*q_dk (Coriolis)
+%   D_ijk = 1/2*(dM_ij/dq_k + dM_ik/dq_j - dM_jk/dq_i) ;  D = dEd/dq_d ;  G = dEp/dq
 mp = par.mp*fm; Ip = par.Ip*fm;
 mc = par.mc*fm; Ic = par.Ic*fm; mh = par.ma*fm; Ih = par.Ih*fm;
 kc = par.kc; kh = par.kh; g = par.g;
@@ -71,8 +71,8 @@ for i = 1:6
     Ep = Ep - (mc + mh)*(g.'*par.B(:,i)) - w*(g.'*u);
 end
 
-% Christoffel em forma compacta (mesma soma c_ijk*q_dj*q_dk):
-%   sum_jk c_ijk*q_dj*q_dk = (M_d*q_d)_i - 1/2*q_d'*(dM/dq_i)*q_d ,  M_d = sum_k dM/dq_k*q_dk
+% Soma com D_ijk em forma compacta (mesmo resultado de sum_jk D_ijk*q_dj*q_dk):
+%   sum_jk D_ijk*q_dj*q_dk = (M_d*q_d)_i - 1/2*q_d'*(dM/dq_i)*q_d ,  M_d = sum_k dM/dq_k*q_dk
 %   parte j = k (centrifugo): H1_i = sum_j [dM_ij/dq_j - 1/2*dM_jj/dq_i]*q_dj^2
 Md = zeros(12,12); Hq = zeros(12,1); H1 = zeros(12,1);
 for k = 1:12
