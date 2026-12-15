@@ -37,9 +37,19 @@ par.hp = 0.02;                         % espessura do disco [m]
 Ixx = par.mp*(3*par.rp^2 + par.hp^2)/12;
 Izz = par.mp*par.rp^2/2;
 par.Ip = diag([Ixx Ixx Izz]);          % tensor de inercia no CM, eixos {P}
-% Haste movel de cada atuador: massa equivalente axial (so translada ao
-% longo da perna; rotacao da perna e gravidade da perna desprezadas).
-par.ma = 0.30;                         % [kg]
+% Cada perna = 2 corpos (barras finas alinhadas com a perna), com massa,
+% peso e inercia de giro (a perna gira com a junta universal):
+%   cilindro: preso a junta U, comprimento c, CM a kc = c/2 da junta U
+%   haste   : presa a junta esferica, comprimento hr, CM a L - kh da junta U
+% Giro de cada corpo em torno do proprio eixo: desprezado (barra fina).
+c_cil = 0.35; r_cil = 0.022;           % comprimento / raio do cilindro [m]
+c_has = 0.35; r_has = 0.012;           % comprimento / raio da haste [m]
+par.mc = 0.60;                         % massa do cilindro [kg]
+par.ma = 0.30;                         % massa da haste (parte movel do atuador) [kg]
+par.kc = c_cil/2;                      % junta U -> CM do cilindro [m]
+par.kh = c_has/2;                      % CM da haste -> junta esferica [m]
+par.Ic = par.mc*(3*r_cil^2 + c_cil^2)/12;   % inercia transversal no CM [kg m^2]
+par.Ih = par.ma*(3*r_has^2 + c_has^2)/12;
 par.mu = 8.0;                          % atrito viscoso do atuador [N.s/m]
 par.g  = [0;0;-9.81];                  % gravidade em {0} (z para cima)
 
@@ -67,7 +77,7 @@ par.X_home = [0;0;par.z_home;0;0;0];
 % (comprimento r). c + r >= maior L usado e c <= menor L usado.
 s0 = par.X_home(1:3) + par.P - par.B;               % pernas na pose home
 par.vis.alfa0 = atan2(s0(2,:), s0(1,:));            % azimute de cada perna (home)
-par.vis.c = 0.35;  par.vis.r = 0.35;                % cilindro / haste [m]
+par.vis.c = c_cil;  par.vis.r = c_has;              % cilindro / haste [m] (mesmos da dinamica)
 
 %% Trajetoria (parametros constantes do bloco de planejamento)
 par.traj = stewart_param_trajetoria('plano', par);

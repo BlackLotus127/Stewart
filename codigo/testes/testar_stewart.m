@@ -74,12 +74,28 @@ nf = verifica('6c bloco dinamica inversa', norm(F3 - F) + norm(lam3 - lam), 1e-1
 T = bloco_termos(q, qd, qdd, par);
 nf = verifica('6d soma dos termos = F', norm(sum(T,2) - F), 1e-10, nf);
 
-% 7) Equilibrio estatico: J'*F equilibra o peso
+% 5b) G = dEp/dq (diferencas finitas da energia potencial)
+[~, ~, ~, ~, Gq] = bl_modelo(qa, qda, par, 1);
+Gn = zeros(12,1);
+for k = 1:12
+    dq = zeros(12,1); dq(k) = h;
+    [~, ~, ~, ~, ~, Epp] = bl_modelo(qa+dq, qda, par, 1);
+    [~, ~, ~, ~, ~, Epm] = bl_modelo(qa-dq, qda, par, 1);
+    Gn(k) = (Epp - Epm)/(2*h);
+end
+nf = verifica('5b G = dEp/dq', norm(Gq - Gn), 1e-6, nf);
+nf = verifica('5c M simetrica e positiva', norm(M - M.') + (min(eig((M+M.')/2)) <= 0), 1e-12, nf);
+
+% 7) Equilibrio estatico (trabalho virtual): J'*F = G_X + J'*G_L
+%    (sem as pernas seria J'*F = [0 0 mp*g 0 0 0])
 Xh = par.X_home;
 F0 = bloco_dinamica_inversa(Xh, z6, z6, par);
 [~, ~, ~, J0] = bl_ci(Xh, z6, z6, par);
-nf = verifica('7 estatica: J''*F = [0 0 mp*g 0 0 0]', norm(J0.'*F0 - [0;0;par.mp*9.81;0;0;0]), 1e-9, nf);
-fprintf('   F estatico por perna = %s N\n', mat2str(F0.', 4));
+L0 = bl_ci(Xh, z6, z6, par);
+[~, ~, ~, ~, G0] = bl_modelo([Xh; L0], zeros(12,1), par, 1);
+nf = verifica('7 estatica: J''*F = G_X + J''*G_L', norm(J0.'*F0 - (G0(1:6) + J0.'*G0(7:12))), 1e-9, nf);
+fprintf('   F estatico por perna = %s N (peso total %.2f N)\n', mat2str(F0.', 4), ...
+    9.81*(par.mp + 6*(par.mc + par.ma)));
 
 % 8) Conservacao de energia (F = 0, sem atrito)
 p2 = par; p2.mu = 0;
@@ -89,7 +105,8 @@ op = odeset('RelTol', 1e-10, 'AbsTol', 1e-12);
 E = zeros(size(Y,1),1); Pn = E;
 for k = 1:size(Y,1)
     qk = Y(k,1:12).'; qdk = Y(k,13:24).';
-    E(k) = 0.5*qdk.'*bl_modelo(qk, qdk, p2, 1)*qdk - p2.mp*p2.g.'*qk(1:3);
+    [Mk, ~, ~, ~, ~, Epk] = bl_modelo(qk, qdk, p2, 1);
+    E(k) = 0.5*qdk.'*Mk*qdk + Epk;
     Pn(k) = norm(bl_restricoes(qk, qdk, p2));
 end
 nf = verifica('8 energia conservada (F=0, mu=0)', max(abs(E - E(1))), 1e-6, nf);
