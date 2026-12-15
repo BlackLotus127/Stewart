@@ -587,7 +587,7 @@ Os códigos não foram incluídos integralmente neste relatório, pois os aplica
 \begin{description}
     \item[\texttt{app\_stewart.m}] É o aplicativo da parte de cinemática. Recebe a geometria da base e da plataforma móvel, os limites dos seis atuadores, poses inicial e final, excentricidade e tipo de trajetória. Calcula os comprimentos das pernas, Jacobiano, cinemática direta numérica, velocidades, acelerações e indicadores de singularidade. A interface mostra a plataforma em 3D, permite parar, reiniciar, aproximar e salvar os resultados.
 
-    \item[\texttt{app\_stewart\_dinamica.m}] É o painel de atalhos da parte de dinâmica e controle. A tela, que se ajusta à resolução do monitor, tem apenas botões: escolha da superfície, ajuste do controlador (tempo de assentamento, critério de 2\,\% ou 5\,\% e amortecimento), cálculo do espaço de trabalho, abertura e simulação do modelo do Simulink, gráficos do relatório, scopes e testes numéricos.
+    \item[\texttt{app\_stewart\_dinamica.m}] É o painel de atalhos da parte de dinâmica e controle. A tela, que se ajusta à resolução do monitor, tem apenas botões: escolha da superfície, ajuste do controlador (tempo de assentamento, critério de 2\,\% ou 5\,\% e amortecimento), cálculo do espaço de trabalho, abertura e simulação do modelo do Simulink, gráficos do relatório, scopes e testes numéricos. O mesmo arquivo contém o cálculo do espaço de trabalho (fronteira, corte colorido pela margem de curso e trajetória sobreposta) e os gráficos do relatório.
 \end{description}
 
 \subsubsection{Funções de dinâmica, controle e Simulink}
@@ -600,7 +600,7 @@ Os arquivos da pasta \texttt{blocos} contêm as equações executadas dentro dos
 
     \item \textbf{\texttt{bloco\_cinematica\_inversa.m}, \texttt{bl\_ci.m}}: comprimentos, velocidades e acelerações das pernas e Jacobiano $J$.
 
-    \item \textbf{\texttt{bloco\_cinematica\_direta.m}, \texttt{bl\_cd.m}}: cinemática direta por Newton--Raphson.
+    \item \textbf{\texttt{bloco\_cinematica\_direta.m}}: cinemática direta por Newton--Raphson.
 
     \item \textbf{\texttt{bl\_rotacao.m}, \texttt{bl\_restricoes.m}, \texttt{bl\_modelo.m}}: matriz de rotação e matrizes $E$ e $E_b$; as seis restrições $\boldsymbol{\Phi}$, $J_\Phi$ e $\dot J_\Phi\dot{\mathbf{q}}$; matriz de massa $M$ e termos $\mathbf{H}_1$, $\mathbf{H}_2$, $\mathbf{D}$ e $\mathbf{G}$.
 
@@ -616,15 +616,13 @@ Os arquivos da pasta \texttt{blocos} contêm as equações executadas dentro dos
 
     \item \textbf{\texttt{stewart\_param\_trajetoria.m}, \texttt{stewart\_trajetoria.m}}: parâmetros das superfícies e amostragem da trajetória desejada para o espaço de trabalho e os gráficos.
 
-    \item \textbf{\texttt{stewart\_workspace.m}}: espaço de trabalho com fronteira, corte colorido pela margem de curso e trajetória sobreposta.
+    \item \textbf{\texttt{stewart\_codigo\_blocos.m}, \texttt{stewart\_preparar\_modelo.m}}: montagem do modelo \texttt{stewart\_EL.slx} a partir dos arquivos da pasta \texttt{blocos}, abertura do modelo existente e plataforma 3D em Simscape Multibody, com os referenciais da ferramenta e da base.
 
-    \item \textbf{\texttt{criar\_modelo\_simulink\_stewart.m}, \texttt{stewart\_codigo\_blocos.m}, \texttt{stewart\_preparar\_modelo.m}}: montagem do modelo \texttt{stewart\_EL.slx} a partir dos arquivos da pasta \texttt{blocos} e abertura do modelo existente.
+    \item \textbf{\texttt{stewart\_vis\_stl.m}, \texttt{stewart\_init\_modelo.m}}: arquivos 3D da superfície e da trajetória e inicialização do modelo, que permite simular diretamente pelo Simulink.
 
-    \item \textbf{\texttt{criar\_visual\_simscape.m}, \texttt{stewart\_vis\_stl.m}, \texttt{stewart\_init\_modelo.m}}: plataforma 3D em Simscape Multibody, arquivos 3D da superfície e da trajetória e inicialização do modelo, que permite simular diretamente pelo Simulink.
+    \item \textbf{\texttt{stewart\_executar.m}, \texttt{stewart\_figura.m}}: execução de uma simulação completa e leitura dos sinais gravados; janelas ajustadas à resolução do monitor.
 
-    \item \textbf{\texttt{stewart\_executar.m}, \texttt{stewart\_ler\_simulink.m}, \texttt{stewart\_graficos.m}}: execução de uma simulação completa, leitura dos sinais gravados e gráficos do relatório.
-
-    \item \textbf{\texttt{testar\_stewart.m}, \texttt{testar\_ponte\_simulink.m}}: verificações numéricas do modelo e do código de cada bloco do Simulink.
+    \item \textbf{\texttt{testar\_stewart.m}}: verificações numéricas do modelo e do código de cada bloco do Simulink.
 \end{itemize}
 }
 

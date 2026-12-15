@@ -32,8 +32,11 @@ end
 end
 
 function d = dependencias(txt, ja)
+% funcoes bl_* chamadas no texto e que ainda nao estao nele
 d = unique(regexp(txt, 'bl_[A-Za-z0-9_]+', 'match'));
-d = d(~ismember(d, ja));
+locais = regexp(txt, 'function[^\n=]*=\s*(bl_\w+)', 'tokens');
+locais = [locais{:}];
+d = d(~ismember(d, [ja, locais]));
 end
 
 function s = strtrim_final(s)

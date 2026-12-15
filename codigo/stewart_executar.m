@@ -3,7 +3,7 @@ function [res, tr] = stewart_executar(superficie, par, usar_simulink)
 %   trajetoria -> (re)cria o modelo se preciso -> sim('stewart_EL') -> le os sinais
 % Usado pelo app (app_stewart_dinamica).
 %   superficie : 'plano' | 'elipsoide' | 'livre'
-%   usar_simulink = false -> mesmas funcoes dos blocos sem Simulink (testes/)
+%   usar_simulink = false -> mesmas funcoes dos blocos sem Simulink (RK4, ex.: Octave)
 if nargin < 3, usar_simulink = true; end
 pasta = fileparts(mfilename('fullpath'));
 
@@ -25,8 +25,97 @@ if usar_simulink
     out = sim('stewart_EL', 'StopTime', num2str(tr.T));
     res = stewart_ler_simulink(out);
 else
-    addpath(fullfile(pasta, 'testes'));
     res = simular_sem_simulink(tr, par);
 end
 res.superficie = superficie;
+end
+
+%% ======================================================================
+%% Leitura dos sinais do Simulink (antes stewart_ler_simulink.m)
+%% ======================================================================
+function res = stewart_ler_simulink(out)
+% STEWART_LER_SIMULINK  Converte a saida do sim('stewart_EL') para o mesmo
+% formato de simular_sem_simulink, abaixo (campos t, q, qd, qdd, X, L, F, ...).
+v = @(nome) valores(out, nome);
+[res.t, q] = v('sl_q');
+[~, res.qd]     = v('sl_dq');
+[~, res.qdd]    = v('sl_ddq');
+[~, res.F]      = v('sl_F');
+[~, res.Lref]   = v('sl_Lref');
+[~, res.lambda] = v('sl_lambda');
+[~, res.Phi]    = v('sl_Phi');
+[~, res.Fcalc]  = v('sl_Fcalc');          % dinamica inversa (bloco)
+[~, res.Xcd]    = v('sl_Xcd');            % cinematica direta (bloco)
+[~, res.Xref]   = v('sl_Xref');
+[~, T]          = v('sl_termos');           % 6 x 5 x N
+res.q = q; res.X = q(1:6,:); res.L = q(7:12,:);
+nomes = {'inercial','centrifugo','coriolis','atrito','gravitacional'};
+for j = 1:5, res.termos.(nomes{j}) = squeeze(T(:,j,:)); end
+end
+
+function [t, M] = valores(out, nome)
+s = out.get(nome);
+t = s.time(:);
+M = s.signals.values;
+if ndims(M) == 2
+    M = M.';                                 % N x n -> n x N (sinal 1-D)
+elseif size(M, 2) == 1
+    M = reshape(M, size(M,1), []);           % n x 1 x N -> n x N (sinal 2-D coluna)
+end                                          % 6 x 5 x N (termos) fica como esta
+end
+
+%% ======================================================================
+%% Mesma malha sem Simulink (antes testes/simular_sem_simulink.m)
+%% ======================================================================
+function res = simular_sem_simulink(tr, par, opc)
+% SIMULAR_SEM_SIMULINK  Executa as MESMAS funcoes dos blocos do Simulink
+% (pasta blocos/), ligadas como no modelo stewart_EL, com Runge-Kutta 4 de
+% passo fixo (= solver ode4). Nao ha nenhuma conta propria aqui: serve
+% so para rodar sem Simulink (ex.: GNU Octave) e para os testes.
+%
+%   Planejamento -> Cinematica Inversa -> Controlador -> Dinamica EL
+%   -> Integrador (q_dd -> q_d) -> Integrador (q_d -> q)
+%   + Cinematica Direta, Dinamica Inversa (ref), Termos e Phi (registro)
+if nargin < 3, opc = struct(); end
+if ~isfield(opc, 'erro_inicial'), opc.erro_inicial = [0;0;-0.004;0;0;0]; end
+if ~isfield(opc, 'dt'), opc.dt = 1e-3; end
+par.traj = tr.par_traj;
+dt = opc.dt; t = (0:dt:tr.T).'; N = numel(t);
+
+X0 = bloco_planejamento(0, par) + opc.erro_inicial;
+y = [X0; bl_ci(X0, zeros(6,1), zeros(6,1), par); zeros(12,1)];
+
+z = zeros(6,N);
+res.t = t; res.q = zeros(12,N); res.qd = res.q; res.qdd = res.q;
+res.F = z; res.lambda = z; res.Lref = z; res.Phi = z; res.Fcalc = z; res.Xcd = z; res.Xref = z;
+nomes = {'inercial','centrifugo','coriolis','atrito','gravitacional'};
+for j = 1:numel(nomes), res.termos.(nomes{j}) = z; end
+
+for k = 1:N
+    [dy, F, lam, Lr, X, dX, ddX] = passo(t(k), y, par);
+    q = y(1:12); dq = y(13:24); ddq = dy(13:24);
+    res.q(:,k) = q; res.qd(:,k) = dq; res.qdd(:,k) = ddq;
+    res.F(:,k) = F; res.lambda(:,k) = lam; res.Lref(:,k) = Lr; res.Xref(:,k) = X;
+    res.Phi(:,k)   = bloco_restricoes(q, dq, par);
+    res.Fcalc(:,k) = bloco_dinamica_inversa(X, dX, ddX, par);
+    res.Xcd(:,k)   = bloco_cinematica_direta(q(7:12), par);
+    T = bloco_termos(q, dq, ddq, par);
+    for j = 1:numel(nomes), res.termos.(nomes{j})(:,k) = T(:,j); end
+    if k == N, break; end
+    k1 = dy;
+    k2 = passo(t(k)+dt/2, y + dt/2*k1, par);
+    k3 = passo(t(k)+dt/2, y + dt/2*k2, par);
+    k4 = passo(t(k)+dt,   y + dt*k3, par);
+    y = y + dt/6*(k1 + 2*k2 + 2*k3 + k4);
+end
+res.X = res.q(1:6,:); res.L = res.q(7:12,:);
+end
+
+function [dy, F, lam, Lr, X, dX, ddX] = passo(tt, y, par)
+[X, dX, ddX] = bloco_planejamento(tt, par);
+[Lr, dLr, ddLr] = bloco_cinematica_inversa(X, dX, ddX, par);
+q = y(1:12); dq = y(13:24);
+F = bloco_controlador(Lr, dLr, ddLr, q, dq, par);
+[ddq, lam] = bloco_dinamica_EL(F, q, dq, par);
+dy = [dq; ddq];
 end

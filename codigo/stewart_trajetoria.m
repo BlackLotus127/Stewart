@@ -34,7 +34,7 @@ end
 function S = superficie(tp)
 % SUPERFICIE  Superficie z = f(x,y) para DESENHO (vetorizada).
 % As mesmas formulas do bloco de planejamento (blocos/bl_pose_superficie);
-% o teste testar_ponte_simulink confere que o TCP fica sobre esta superficie.
+% o teste testar_stewart (parte dos blocos) confere que o TCP fica sobre esta superficie.
 switch tp.tipo
     case 1
         S.f = @(x,y) tp.zt + tan(tp.a_plano)*x + 0*y;

@@ -39,7 +39,7 @@ scopes = {'Pernas L (ref x obtido)', 'Velocidade pernas (ref x obtido)', 'Aceler
 % trabalho e ajuda abrem em janelas proprias; a plataforma 3D aparece no
 % Simulink (Mechanics Explorer). Le a resolucao do monitor principal:
 % largura fixa pequena, altura ate 90% da tela, rolagem se nao couber.
-T = stewart_tela(); tela = T.pos;
+T = stewart_figura(); tela = T.pos;
 w = min(440, 0.92*tela(3)); h = min(760, 0.90*tela(4));
 fig = uifigure('Name', 'Stewart 6-UPS - painel', ...
     'Position', [tela(1) + (tela(3) - w)/2, tela(2) + (tela(4) - h)/2, w, h], ...
@@ -195,7 +195,7 @@ end
     end
 
     function irAjuda(~, ~)
-        Ta = stewart_tela(); ta = Ta.pos;
+        Ta = stewart_figura(); ta = Ta.pos;
         wa = min(820, 0.8*ta(3)); ha = min(640, 0.8*ta(4));
         fa = uifigure('Name', 'Ajuda - o que falar em cada passo', ...
             'Position', [ta(1) + (ta(3) - wa)/2, ta(2) + (ta(4) - ha)/2, wa, ha]);
@@ -328,4 +328,182 @@ c = {
 ''
 'f) Scopes do Simulink: os mesmos sinais vistos dentro do proprio modelo.'
 };
+end
+
+%% ======================================================================
+%% Espaco de trabalho (antes stewart_workspace.m)
+%% ======================================================================
+function ws = stewart_workspace(par, eta, ax, tr)
+% STEWART_WORKSPACE  Espaco de trabalho translacional do TCP, calculado
+% ANTES da trajetoria (v2 p.3), para uma orientacao fixa eta.
+%
+% Para cada ponto de uma grade 3D calcula-se a MARGEM DE CURSO
+%   m = min_i min(L_i - Lmin, Lmax - L_i)        [m]
+% (m > 0: todas as pernas dentro do curso; m = 0: alguma perna no fim de
+% curso). Pontos perto de singularidade (cond(J) > 200) recebem m < 0.
+% A fronteira do workspace e a superficie m = 0 (isosuperficie da funcao
+% continua m), por isso a borda sai lisa e bem definida.
+%
+%   ws = stewart_workspace(par)                -> so calcula
+%   ws = stewart_workspace(par, eta, ax)       -> calcula e desenha em ax
+%   ws = stewart_workspace(par, eta, ax, tr)   -> desenha tambem a trajetoria
+%                                                 e um corte na altura dela
+if nargin < 2 || isempty(eta), eta = [0;0;0]; end
+R = bl_rotacao(eta);
+z6 = zeros(6,1);
+n = 41;
+xs = linspace(-0.48, 0.48, n); ys = xs; zs = linspace(0.15, 0.85, n);
+[Xg, Yg, Zg] = meshgrid(xs, ys, zs);          % formato do isosurface
+M = -0.05*ones(size(Xg));
+for k = 1:numel(Xg)
+    Xp = [[Xg(k); Yg(k); Zg(k)] - R*par.e; eta(:)];
+    [L, ~, ~, J] = bl_ci(Xp, z6, z6, par);
+    m = min(min(L - par.Lmin, par.Lmax - L));
+    if m > 0 && cond(J) > 200, m = -1e-3; end
+    M(k) = m;
+end
+% borda da grade fora do workspace -> fronteira sempre fechada
+M([1 end],:,:) = -0.05; M(:,[1 end],:) = -0.05; M(:,:,[1 end]) = -0.05;
+ok = M > 0;
+ws.pontos = [Xg(ok) Yg(ok) Zg(ok)].';
+ws.eta = eta;
+ws.grade = struct('x', xs, 'y', ys, 'z', zs, 'margem', M);
+ws.volume = nnz(ok)*(xs(2)-xs(1))*(ys(2)-ys(1))*(zs(2)-zs(1));
+ws.margem_max = max(M(:));
+if nargin >= 4 && ~isempty(tr)
+    ws.margem_trajetoria = min(min(min(tr.L - par.Lmin, par.Lmax - tr.L)));
+end
+
+if nargin < 3 || isempty(ax), return; end
+hold(ax, 'on');
+hs = []; nomes = {};
+
+% 1) fronteira: isosuperficie m = 0
+fv = isosurface(Xg, Yg, Zg, M, 0);
+hs(end+1) = patch(ax, 'Faces', fv.faces, 'Vertices', fv.vertices, ...
+    'FaceColor', [0.30 0.60 0.90], 'EdgeColor', 'none', 'FaceAlpha', 0.18);
+nomes{end+1} = 'Fronteira do workspace (fim de curso / singularidade)';
+
+% 2) corte horizontal na altura da trajetoria, colorido pela margem
+if nargin >= 4 && ~isempty(tr), zc = mean(tr.P_tcp(3,:)); else, zc = par.z_home + par.e(3); end
+[~, kz] = min(abs(zs - zc));
+Mc = M(:,:,kz); Mc(Mc <= 0) = NaN;
+[Xc, Yc] = meshgrid(xs, ys);
+hs(end+1) = surf(ax, Xc, Yc, zs(kz)*ones(size(Xc)), 1e3*Mc, 'EdgeColor', 'none');
+nomes{end+1} = sprintf('Corte em z = %.2f m (cor = margem de curso)', zs(kz));
+colormap(ax, jet(64));
+cb = colorbar(ax);
+ylabel(cb, 'margem ate o fim de curso [mm]');
+caxis(ax, [0 1e3*ws.margem_max]);
+
+% 3) trajetoria e base
+if isfield(ws, 'margem_trajetoria')
+    hs(end+1) = plot3(ax, tr.P_tcp(1,:), tr.P_tcp(2,:), tr.P_tcp(3,:), 'r-', 'LineWidth', 3);
+    nomes{end+1} = 'Trajetoria do TCP';
+end
+hs(end+1) = plot3(ax, par.B(1,[1:6 1]), par.B(2,[1:6 1]), par.B(3,[1:6 1]), 'k-', 'LineWidth', 1.5);
+nomes{end+1} = 'Ancoragens da base';
+
+axis(ax, 'equal'); grid(ax, 'on'); view(ax, 35, 20);
+xlim(ax, xs([1 end])); ylim(ax, ys([1 end])); zlim(ax, [0 zs(end)]);
+xlabel(ax, 'x [m]'); ylabel(ax, 'y [m]'); zlabel(ax, 'z [m]');
+tit = sprintf('Workspace do TCP (orientacao fixa \\eta = [%g %g %g] graus): V = %.4f m^3', rad2deg(eta), ws.volume);
+if isfield(ws, 'margem_trajetoria')
+    tit = sprintf('%s\nmenor margem de curso na trajetoria = %.0f mm', tit, 1e3*ws.margem_trajetoria);
+end
+title(ax, tit);
+legend(ax, hs, nomes, 'Location', 'southoutside');
+end
+
+%% ======================================================================
+%% Graficos do relatorio (antes stewart_graficos.m)
+%% ======================================================================
+function stewart_graficos(res, tr, par, rotulo)
+% STEWART_GRAFICOS  Figuras exigidas no relatorio (v2 p.3):
+%  1) trajetorias desejadas x obtidas (pernas: L, L_d, L_dd; disco: x..psi)
+%  2) erro em cada junta (perna)
+%  3) forca de controle do Simulink x forca calculada pela dinamica inversa
+%     (as duas vem dos blocos do Simulink: Controlador e Dinamica Inversa)
+%  4) analise dos termos: inercial, centrifugo, Coriolis, atrito, gravitacional
+%  5) multiplicadores de Lagrange e restricoes Phi (deriva numerica)
+if nargin < 4, rotulo = ''; end
+t = res.t(:).';
+ref = @(M) interp_linhas(tr.t, M, t);
+Lr = ref(tr.L); Ldr = ref(tr.Ld); Lddr = ref(tr.Ldd); Xr = ref(tr.X);
+Fcalc = res.Fcalc;            % bloco "Dinamica Inversa (ref)"
+
+[~, aba] = stewart_figura(['Resultados - ' rotulo], 1100, 720);
+sp = @(c, m, n, i) subplot(m, n, i, 'Parent', c);
+
+pares = {res.L, Lr, 'L_%d [m]', 'Comprimento das pernas (desejado x obtido)', 'Pernas L';
+         res.qd(7:12,:), Ldr, 'dL_%d/dt [m/s]', 'Velocidade das pernas', 'Velocidades';
+         res.qdd(7:12,:), Lddr, 'd^2L_%d/dt^2 [m/s^2]', 'Aceleracao das pernas', 'Aceleracoes'};
+for f = 1:3
+    c = aba(pares{f,5});
+    for i = 1:6
+        sp(c,3,2,i);
+        plot(t, pares{f,2}(i,:), 'k--', 'LineWidth', 1.6); hold on
+        plot(t, pares{f,1}(i,:), 'Color', [0.85 0.33 0.10], 'LineWidth', 1.2);
+        grid on; ylabel(sprintf(pares{f,3}, i)); xlabel('t [s]');
+        if i == 1, legend('desejado', 'obtido', 'Location', 'best'); title(pares{f,4}); end
+    end
+end
+
+nomesX = {'x [m]','y [m]','z [m]','\phi [graus]','\theta [graus]','\psi [graus]'};
+esc = [1 1 1 180/pi 180/pi 180/pi];
+c = aba('Pose do disco');
+for i = 1:6
+    sp(c,3,2,i);
+    plot(t, esc(i)*Xr(i,:), 'k--', 'LineWidth', 1.6); hold on
+    plot(t, esc(i)*res.Xcd(i,:), 'Color', [0 0.45 0.74], 'LineWidth', 1.2);
+    grid on; ylabel(nomesX{i}); xlabel('t [s]');
+    if i == 1, legend('desejado', 'obtido (cin. direta)', 'Location', 'best'); title('Pose do disco (desejada x cinematica direta)'); end
+end
+fprintf('Cinematica direta (bloco) x pose integrada: max diferenca = %.2e\n', max(max(abs(res.Xcd - res.X))));
+
+c = aba('Erro');
+e = Lr - res.L;
+sp(c,2,1,1); plot(t, 1e3*e, 'LineWidth', 1.2); grid on
+ylabel('erro L_{ref} - L [mm]'); legend(arrayfun(@(i) sprintf('perna %d', i), 1:6, 'UniformOutput', false), 'Location', 'eastoutside');
+title(sprintf('Erro em cada perna  (ts = %.2f s, criterio %g%%, Kp = %.1f, Kd = %.2f)', ...
+    par.ctrl.ts, 100*par.ctrl.criterio, par.ctrl.Kp, par.ctrl.Kd));
+sp(c,2,1,2); semilogy(t, max(abs(e), [], 1) + 1e-15, 'k', 'LineWidth', 1.2); grid on
+hold on; yl = par.ctrl.criterio*max(abs(e(:,1)));
+plot(t([1 end]), [yl yl], 'r--'); plot(par.ctrl.ts*[1 1], [1e-12 1], 'b--');
+ylabel('max_i |e_i| [m]'); xlabel('t [s]'); legend('max |erro|', 'faixa do criterio', 't_s pedido');
+
+c = aba('Forcas');
+for i = 1:6
+    sp(c,3,2,i);
+    plot(t, Fcalc(i,:), 'k--', 'LineWidth', 1.6); hold on
+    plot(t, res.F(i,:), 'Color', [0.47 0.67 0.19], 'LineWidth', 1.2);
+    grid on; ylabel(sprintf('F_%d [N]', i)); xlabel('t [s]');
+    if i == 1, legend('calculada (din. inversa)', 'saida do controlador', 'Location', 'best'); title('Forca nos atuadores'); end
+end
+
+c = aba('Termos da dinamica');
+nomes = {'inercial','centrifugo','coriolis','atrito','gravitacional'};
+cores = [0 0.45 0.74; 0.85 0.33 0.10; 0.93 0.69 0.13; 0.49 0.18 0.56; 0 0 0];
+for i = 1:6
+    sp(c,3,2,i); hold on
+    for j = 1:5
+        plot(t, res.termos.(nomes{j})(i,:), 'Color', cores(j,:), 'LineWidth', 1.2);
+    end
+    grid on; ylabel(sprintf('perna %d [N]', i)); xlabel('t [s]');
+    if i == 1, legend('inercial','centrifugo','Coriolis','atrito viscoso','gravitacional', 'Location', 'best'); title('Contribuicao de cada termo na forca'); end
+end
+fprintf('\nPico de cada termo (max sobre pernas e tempo) - %s\n', rotulo);
+for j = 1:5
+    fprintf('  %-14s %10.4g N\n', nomes{j}, max(abs(res.termos.(nomes{j})(:))));
+end
+
+c = aba('Lambda e Phi');
+sp(c,2,1,1); plot(t, res.lambda, 'LineWidth', 1.1); grid on
+ylabel('\lambda_i [N/m]'); title('Multiplicadores de Lagrange (esforcos de restricao)');
+sp(c,2,1,2); semilogy(t, max(abs(res.Phi), [], 1) + 1e-18, 'k'); grid on
+ylabel('max |\Phi_i| [m^2]'); xlabel('t [s]'); title('Restricoes de fechamento (devem ficar ~0)');
+end
+
+function V = interp_linhas(tt, M, t)
+V = interp1(tt(:), M.', t(:), 'linear', 'extrap').';
 end

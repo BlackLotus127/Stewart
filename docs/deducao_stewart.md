@@ -46,7 +46,7 @@ L̇_i = u_iᵀ (ṗ + ω × r_i)   ⇒   L̇ = J Ẋ ,   J(i,:) = [ u_iᵀ ,  (r
 L_i L̈_i = ṡ_iᵀ ṡ_i + s_iᵀ s̈_i − L̇_i² ,   s̈_i = p̈ + ω̇ × r_i + ω × (ω × r_i) ,   ω̇ = E η̈ + Ė η̇
 ```
 
-## 3. Cinemática direta (bloco `Cinematica Direta`, `blocos/bl_cd.m`)
+## 3. Cinemática direta (bloco `Cinematica Direta`, `blocos/bloco_cinematica_direta.m`)
 
 Na cadeia fechada não existe fórmula fechada. Por isso se resolvem as 6 equações não lineares
 `f_i(X) = ‖p + R(η) P_i − B_i‖ − L_i = 0` pelo método de Newton-Raphson, usando o Jacobiano
@@ -190,7 +190,7 @@ obtido na simulação foi de 0,248 s.
 * A pose do disco é `p = p_TCP − R e`. A lei temporal é um polinômio de 5ª ordem (Cap. 5), com
   velocidade e aceleração nulas no início e no fim.
 
-## 11. Espaço de trabalho (`stewart_workspace.m`)
+## 11. Espaço de trabalho (`stewart_workspace`, em app_stewart_dinamica.m)
 
 O espaço de trabalho é calculado **antes** de definir a trajetória (v2), para uma orientação fixa do disco.
 Numa grade 3D de 41 × 41 × 41 posições do TCP calcula-se a **margem de curso**
@@ -218,7 +218,7 @@ Pontos perto de singularidade (`cond(J) > 200`) recebem `m < 0`.
 | energia conservada (F = 0, μ = 0) | 2e−12 J |
 | equilíbrio estático | 1e−14 N |
 
-## 13. Resultados de referência (simulação MATLAB puro / Octave, `testes/simular_sem_simulink.m`)
+## 13. Resultados de referência (simulação MATLAB puro / Octave, `simular_sem_simulink, em stewart_executar.m`)
 
 A cadeia é a mesma do Simulink, com RK4 de passo 2 ms. A plataforma parte 4 mm abaixo do início da
 trajetória, para mostrar o assentamento do controlador.
@@ -264,7 +264,7 @@ Todas as equações acima rodam **dentro** dos blocos MATLAB Function do modelo 
 | Plataforma 3D (Simscape) (entrada: `q`) | só visual: Simscape Multibody com movimento imposto pelo `q` dos integradores, mais a superfície da tarefa e a trajetória desejada (arquivos STL); aparece no Mechanics Explorer |
 
 Do MATLAB vão apenas parâmetros constantes (`par`) e condições iniciais (`q0`, `qd0`). Cada conta tem uma
-única implementação (`codigo/blocos/`). O teste `testes/testar_ponte_simulink.m` executa o texto de cada
+única implementação (`codigo/blocos/`). O teste `testes/testar_stewart.m` (parte final) executa o texto de cada
 bloco sem a pasta `blocos/` no path e confere, nas três superfícies:
 * que a cinemática direta reproduz a pose integrada (diferença < 3e−9, igual à deriva de Φ);
 * que a força do controlador coincide com a força da dinâmica inversa depois do transitório (≈ 5e−5 N);

@@ -33,7 +33,7 @@ Depois de simular, `res`, `tr` e `par` ficam no Workspace do MATLAB.
 * **Sistema:** Windows, macOS, Linux e MATLAB Online. Os caminhos usam `fullfile`, os nomes de arquivo não
   têm acento nem espaço, e cada chamada usa exatamente o mesmo nome do arquivo (Linux e Mac diferenciam
   maiúsculas de minúsculas).
-* **Tela:** `stewart_tela.m` lê o monitor principal (com vários monitores, usa o principal). A janela do app
+* **Tela:** `stewart_figura()` lê o monitor principal (com vários monitores, usa o principal). A janela do app
   ocupa no máximo 94 % × 88 % da tela, centralizada. Alturas de botões e fontes são recalculadas sempre que
   a janela muda de tamanho, e a coluna de botões ganha barra de rolagem se mesmo assim não couber. As
   janelas de gráficos ficam em no máximo 70 % × 75 % da tela, com fonte proporcional.
@@ -99,7 +99,7 @@ A trajetória não é mais lida de uma tabela. O bloco **Planejamento de Trajet�
 `Clock` e calcula `X`, `Ẋ` e `Ẍ` a cada passo.
 
 O código dos blocos fica em `codigo/blocos/`: `bloco_*.m` são os blocos e `bl_*.m` as funções auxiliares.
-`stewart_codigo_blocos.m` monta o texto de cada bloco, e `criar_modelo_simulink_stewart.m` coloca esse
+`stewart_codigo_blocos.m` monta o texto de cada bloco, e `stewart_preparar_modelo.m` coloca esse
 texto no modelo.
 
 O modelo tem scopes para pernas, velocidade e aceleração das pernas (referência × obtido), erro, forças (controlador × calculada), pose
@@ -118,14 +118,14 @@ cada superfície ficam em **uma janela com abas**.
 ### Sem Simulink
 
 Se o MATLAB não tiver Simulink, o app desmarca **Usar Simulink** sozinho. As **mesmas funções dos blocos** (`blocos/`) passam a
-ser chamadas por `testes/simular_sem_simulink.m` (RK4 de passo fixo, equivalente ao solver `ode4`), sem
+ser chamadas por `simular_sem_simulink` (dentro de `stewart_executar.m`; RK4 de passo fixo, equivalente ao solver `ode4`), sem
 nenhuma conta duplicada. Também roda no GNU Octave.
 
 ### Testes numéricos
 
 ```matlab
-addpath('testes'); testar_stewart          % cinemática, restrições, dinâmica, energia, ganhos
-addpath('testes'); testar_ponte_simulink   % roda o texto exato dos blocos, sem a pasta blocos/ no path
+addpath('testes'); testar_stewart   % cinemática, restrições, dinâmica, energia, ganhos, STL
+                                   % e, no fim, o texto exato de cada bloco do Simulink ligado como no modelo
 ```
 
 ## Arquivos (`codigo/`)
@@ -139,7 +139,7 @@ da pasta principal só preparam os dados, montam o modelo e desenham.
 |---|---|
 | `bloco_planejamento.m` | trajetória: lei quíntica + pose sobre a superfície (`bl_pose_superficie.m`) |
 | `bloco_cinematica_inversa.m` → `bl_ci.m` | `L`, `L̇`, `L̈` e Jacobiano `J` |
-| `bloco_cinematica_direta.m` → `bl_cd.m` | Newton-Raphson nas 6 equações de fechamento |
+| `bloco_cinematica_direta.m` (com `bl_cd` dentro) | Newton-Raphson nas 6 equações de fechamento |
 | `bloco_controlador.m` | torque calculado no espaço das pernas |
 | `bloco_dinamica_EL.m` | dinâmica direta: `[M Jφᵀ; Jφ 0][q̈; λ] = b` |
 | `bloco_dinamica_inversa.m` → `bl_dinamica_inversa.m` | `F` e `λ` na trajetória desejada, separados por termo |
@@ -151,17 +151,15 @@ da pasta principal só preparam os dados, montam o modelo e desenham.
 
 | arquivo | conteúdo |
 |---|---|
-| `app_stewart_dinamica.m` | **interface com botões** (comece por aqui) |
-| `stewart_executar.m` / `stewart_preparar_modelo.m` | trajetória + simulação de uma superfície / abre o `.slx` existente (ou cria, se não houver) |
+| `app_stewart_dinamica.m` | **interface com botões** (comece por aqui); dentro dele também o espaço de trabalho e os gráficos do relatório |
+| `stewart_executar.m` | trajetória + simulação de uma superfície; leitura dos sinais do Simulink; mesma malha sem Simulink (RK4) |
+| `stewart_preparar_modelo.m` | abre o `.slx` existente (ou cria); dentro dele a montagem do modelo e a plataforma 3D em Simscape (com os referenciais) |
 | `parametros_stewart.m` | geometria (ancoragens), massas, cursos, Baumgarte e ganhos automáticos (2 % / 5 %) |
 | `stewart_param_trajetoria.m` | parâmetros constantes da superfície e da trajetória |
 | `stewart_trajetoria.m` | amostra a trajetória do bloco de planejamento (workspace, cursos e gráficos) |
-| `stewart_workspace.m` | espaço de trabalho com fronteira e legenda |
-| `criar_modelo_simulink_stewart.m` / `stewart_codigo_blocos.m` | gera `stewart_EL.slx` / monta o texto de cada bloco |
-| `stewart_ler_simulink.m` | lê os sinais gravados pelo Simulink |
-| `stewart_tela.m` | lê a resolução do monitor (usado pelo app e pelas janelas de gráficos) |
-| `criar_visual_simscape.m` | monta a plataforma 3D, a superfície e a trajetória em Simscape Multibody dentro do modelo |
+| `stewart_codigo_blocos.m` | monta o texto de cada bloco do Simulink a partir de `blocos/` |
 | `stewart_vis_stl.m` / `stewart_init_modelo.m` | arquivos 3D (STL) da superfície e da trajetória / `InitFcn` do modelo (Run direto no Simulink) |
-| `stewart_figura.m` / `stewart_graficos.m` | janelas e figuras do relatório |
+| `stewart_figura.m` | janelas ajustadas à resolução do monitor |
+| `testes/testar_stewart.m` | todas as verificações numéricas |
 
 A dedução completa, pronta para o relatório, está em [`docs/deducao_stewart.md`](docs/deducao_stewart.md).
