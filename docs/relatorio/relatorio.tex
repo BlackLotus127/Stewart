@@ -142,7 +142,8 @@ As ancoragens da base, $\mathbf{B}_i$, ficam sobre um círculo de raio $r_b$, em
 \centering
 \caption{Parâmetros da plataforma de Stewart.}
 \label{tab:stewart-dados}
-\begin{tabular}{lll}
+\small
+\begin{tabular}{p{7.2cm}p{2.6cm}p{4.2cm}}
 \hline
 Grandeza & Símbolo & Valor\\
 \hline
@@ -156,6 +157,9 @@ Espessura do disco & $h_p$ & 0,02 m\\
 Massa do cilindro de cada perna (preso à junta U) & $m_c$ & 0,60 kg\\
 Massa da haste de cada perna (parte móvel do atuador) & $m_a$ & 0,30 kg\\
 Comprimento do cilindro e da haste & $c$, $h$ & 0,35 m\\
+Raio do cilindro e da haste & $r_c$, $r_h$ & 0,022 m; 0,012 m\\
+Posição do CM do cilindro e da haste & $k_c=c/2$, $k_h=h/2$ & 0,175 m\\
+Inércia transversal do cilindro e da haste & $I_c$, $I_h$ & $6{,}20$ e $3{,}07\times10^{-3}$ kg\,m$^2$\\
 Atrito viscoso de cada atuador & $\mu$ & 8,0 N\,s/m\\
 Força máxima do atuador & $F_{\max}$ & 400 N\\
 \hline
@@ -207,7 +211,7 @@ Elas são resolvidas pelo método de Newton--Raphson, usando o próprio Jacobian
 \mathbf{X}_{k+1}=\mathbf{X}_k-J(\mathbf{X}_k)^{-1}\mathbf{f}(\mathbf{X}_k).
 \end{equation}
 
-A estimativa inicial é a pose de referência, com o disco acima da base, o que seleciona o modo de montagem correto. São usadas no máximo 30 iterações (número fixo, compatível com o Simulink), com parada quando o resíduo fica abaixo de $10^{-13}$~m, e o passo é limitado a 5~cm na posição e 0,2~rad na orientação para não saltar para outra solução. No Simulink, esse cálculo recebe os comprimentos medidos das pernas e devolve a pose, que é comparada com a pose desejada. Se necessária, a velocidade do disco segue de $\dot{\mathbf{X}}=J^{-1}\dot{\mathbf{L}}$.
+A estimativa inicial é a pose de referência, com o disco acima da base, o que seleciona o modo de montagem correto. São usadas no máximo 30 iterações (número fixo, compatível com o Simulink), com parada quando o resíduo fica abaixo de $10^{-13}$~m, e o passo é limitado a 5~cm na posição e 0,2~rad na orientação para não saltar para outra solução. No Simulink, esse cálculo recebe os comprimentos medidos das pernas e devolve a pose, que é comparada com a pose desejada.
 
 \subsection{Coordenadas generalizadas e restrições}
 
@@ -284,7 +288,7 @@ I_P=\operatorname{diag}\!\left(\frac{m_p(3r_p^2+h_p^2)}{12},\ \frac{m_p(3r_p^2+h
 =\operatorname{diag}(0{,}0577;\ 0{,}0577;\ 0{,}1152)\ \mathrm{kg\,m^2}.
 \end{equation}
 
-Cada perna é formada por dois corpos, tratados como barras finas alinhadas com a direção da perna, $\mathbf{u}_i=\mathbf{s}_i/\|\mathbf{s}_i\|$: o \emph{cilindro}, preso à junta universal, de massa $m_c$ e centro de massa a $k_c=c/2$ da junta U; e a \emph{haste}, presa à junta esférica, de massa $m_a$ e centro de massa a $L_i-k_h$ da junta U, com $k_h=h/2$. Os dois corpos giram com a perna (junta universal), e a haste também desliza ao longo dela. As inércias transversais no centro de massa são $I_c=m_c(3r_c^2+c^2)/12$ e $I_h=m_a(3r_h^2+h^2)/12$; o giro de cada corpo em torno do próprio eixo é desprezado.
+Cada perna é formada por dois corpos, tratados como barras finas alinhadas com a direção da perna, $\mathbf{u}_i=\mathbf{s}_i/\|\mathbf{s}_i\|$: o \emph{cilindro}, preso à junta universal, de massa $m_c$ e centro de massa a $k_c=c/2$ da junta U; e a \emph{haste}, presa à junta esférica, de massa $m_a$ e centro de massa a $L_i-k_h$ da junta U, com $k_h=h/2$. Os dois corpos giram com a perna (junta universal), e a haste também desliza ao longo dela. As inércias transversais no centro de massa são $I_c=m_c(3r_c^2+c^2)/12$ e $I_h=m_a(3r_h^2+h^2)/12$; a inércia em torno do próprio eixo é desprezada (barra fina), de modo que só a parte da velocidade angular perpendicular à perna, $\mathbf{u}_i\times\dot{\mathbf{u}}_i$, contribui para a energia.
 
 A velocidade da direção da perna vem da derivada de $\mathbf{u}_i$. Como $\dot{\mathbf{s}}_i=\dot{\mathbf{p}}+\boldsymbol{\omega}\times\mathbf{r}_i=G_{s,i}\dot{\mathbf{X}}$, com $G_{s,i}=[I_3\ \ -[\mathbf{r}_i]_\times E]$,
 
@@ -357,7 +361,27 @@ As derivadas de $M$ são calculadas analiticamente. A parte do disco depende só
 \end{gathered}
 \end{equation}
 
-com $\partial A_i/\partial X_k$ obtida derivando $\|\mathbf{s}_i\|$, $\mathbf{u}_i$ e $G_{s,i}$ (em que $\partial\mathbf{r}_i/\partial\eta_k=(E\mathbf{e}_k)\times\mathbf{r}_i$). Os termos centrífugo e de Coriolis passam a ter contribuição do disco e das pernas, inclusive do acoplamento entre $\dot L_i$ e a velocidade do disco.
+com $\partial A_i/\partial X_k$ obtida derivando $\ell_i=\|\mathbf{s}_i\|$, $\mathbf{u}_i$ e $G_{s,i}$. Sendo $\mathbf{g}_k=G_{s,i}\mathbf{e}_k=\partial\mathbf{s}_i/\partial X_k$ e $P_i=I_3-\mathbf{u}_i\mathbf{u}_i^T$,
+
+\begin{equation}
+\begin{gathered}
+\frac{\partial\ell_i}{\partial X_k}=\mathbf{u}_i^T\mathbf{g}_k,\qquad
+\frac{\partial\mathbf{u}_i}{\partial X_k}=\frac{P_i\mathbf{g}_k}{\ell_i},\\
+\frac{\partial A_i}{\partial X_k}=-\frac{1}{\ell_i}\frac{\partial\ell_i}{\partial X_k}A_i+\frac{1}{\ell_i}\left[-\left(\frac{\partial\mathbf{u}_i}{\partial X_k}\mathbf{u}_i^T+\mathbf{u}_i\frac{\partial\mathbf{u}_i}{\partial X_k}^T\right)G_{s,i}+P_i\frac{\partial G_{s,i}}{\partial X_k}\right],
+\end{gathered}
+\end{equation}
+
+em que $\partial G_{s,i}/\partial\mathbf{p}=0$ e $\partial G_{s,i}/\partial\eta_k=\big[\mathbf{0}\ \ -[(E\mathbf{e}_k)\times\mathbf{r}_i]_\times E-[\mathbf{r}_i]_\times\partial E/\partial\eta_k\big]$, pois $\partial\mathbf{r}_i/\partial\eta_k=(E\mathbf{e}_k)\times\mathbf{r}_i$. Os termos centrífugo e de Coriolis passam a ter contribuição do disco e das pernas, inclusive do acoplamento entre $\dot L_i$ e a velocidade do disco. No código, as somas dos símbolos de Christoffel são calculadas pela forma equivalente
+
+\begin{equation}
+\begin{gathered}
+\mathbf{H}_1+\mathbf{H}_2=\dot M\dot{\mathbf{q}}-\tfrac12\Big[\dot{\mathbf{q}}^T\frac{\partial M}{\partial q_i}\dot{\mathbf{q}}\Big]_{i=1..12},\qquad
+\dot M=\sum_k\frac{\partial M}{\partial q_k}\dot q_k,\\
+H_{1,i}=\sum_j\Big(\frac{\partial M_{ij}}{\partial q_j}-\frac12\frac{\partial M_{jj}}{\partial q_i}\Big)\dot q_j^2,
+\end{gathered}
+\end{equation}
+
+que se obtém substituindo $c_{ijk}$ nas somas e usando a simetria de $M$; $\mathbf{H}_2$ é a diferença entre o total e $\mathbf{H}_1$.
 
 \begin{table}[H]
 \centering
@@ -392,7 +416,7 @@ Juntando a Equação~\eqref{eq:el} com $J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot
 \label{eq:aumentado}
 \end{equation}
 
-Os termos $2\alpha\dot{\boldsymbol{\Phi}}+\beta^2\boldsymbol{\Phi}$ são uma estabilização numérica (método de Baumgarte), com $\alpha=\beta=20$. Eles apenas corrigem a deriva numérica das restrições causada pela integração; com $\alpha=\beta=0$ o sistema é exatamente $J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot{\mathbf{q}}$. A aceleração $\ddot{\mathbf{q}}$ passa por dois integradores, $\ddot{\mathbf{q}}\rightarrow\dot{\mathbf{q}}\rightarrow\mathbf{q}$, com condições iniciais $\dot{\mathbf{q}}_0$ e $\mathbf{q}_0$.
+Os termos $2\alpha\dot{\boldsymbol{\Phi}}+\beta^2\boldsymbol{\Phi}$ são uma estabilização numérica (método de Baumgarte), com $\alpha=\beta=20$: o erro de restrição obedece a $\ddot{\boldsymbol{\Phi}}+2\alpha\dot{\boldsymbol{\Phi}}+\beta^2\boldsymbol{\Phi}=\mathbf{0}$, um sistema de segunda ordem com amortecimento crítico e $\omega=20$~rad/s. O sinal de $\boldsymbol{\lambda}$ segue a Equação~\eqref{eq:el} ($+J_\Phi^T\boldsymbol{\lambda}$); a convenção com $-J_\Phi^T\boldsymbol{\lambda}$ apenas inverte o sinal dos multiplicadores. Os termos de Baumgarte apenas corrigem a deriva numérica das restrições causada pela integração; com $\alpha=\beta=0$ o sistema é exatamente $J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot{\mathbf{q}}$. A aceleração $\ddot{\mathbf{q}}$ passa por dois integradores, $\ddot{\mathbf{q}}\rightarrow\dot{\mathbf{q}}\rightarrow\mathbf{q}$, com condições iniciais $\dot{\mathbf{q}}_0$ e $\mathbf{q}_0$.
 
 \subsection{Dinâmica inversa e separação dos termos}
 
@@ -479,7 +503,7 @@ com $T=4$ s de movimento e $t_{\mathrm{esp}}=0{,}5$ s de espera antes e depois, 
 \mathbf{y}_f=\mathbf{z}_f\times\mathbf{x}_f,
 \end{equation}
 
-em que $\mathbf{t}=d\mathbf{P}_{\mathrm{TCP}}/du$ e $f_x$, $f_y$ são as derivadas parciais da superfície. A orientação desejada é $R=[\mathbf{x}_f\ \ \mathbf{y}_f\ \ \mathbf{z}_f]$, de onde se extraem os ângulos de Euler, e a posição do disco é $\mathbf{p}=\mathbf{P}_{\mathrm{TCP}}-R\,\mathbf{e}$. Assim, a ferramenta fica sempre normal à superfície e acompanha a direção do caminho; por isso o disco também gira em torno de $z$, com $\psi$ entre $-38^\circ$ e $+38^\circ$. As derivadas $\dot{\mathbf{X}}$ e $\ddot{\mathbf{X}}$ são obtidas pela regra da cadeia, $\dot{\mathbf{X}}=\mathbf{X}'(u)\,\dot u$ e $\ddot{\mathbf{X}}=\mathbf{X}''(u)\,\dot u^2+\mathbf{X}'(u)\,\ddot u$, em que $\mathbf{X}'(u)$ e $\mathbf{X}''(u)$ são calculadas por diferenças finitas centrais em $u$ (passo $10^{-4}$).
+em que $\mathbf{t}=d\mathbf{P}_{\mathrm{TCP}}/du$ e $f_x$, $f_y$ são as derivadas parciais da superfície. A orientação desejada é $R=[\mathbf{x}_f\ \ \mathbf{y}_f\ \ \mathbf{z}_f]$, de onde se extraem os ângulos de Euler ZYX, $\phi=\operatorname{atan2}(R_{32},R_{33})$, $\theta=-\arcsin R_{31}$ e $\psi=\operatorname{atan2}(R_{21},R_{11})$, e a posição do disco é $\mathbf{p}=\mathbf{P}_{\mathrm{TCP}}-R\,\mathbf{e}$. Assim, a ferramenta fica sempre normal à superfície e acompanha a direção do caminho; por isso o disco também gira em torno de $z$, com $\psi$ entre $-38^\circ$ e $+38^\circ$. As derivadas $\dot{\mathbf{X}}$ e $\ddot{\mathbf{X}}$ são obtidas pela regra da cadeia, $\dot{\mathbf{X}}=\mathbf{X}'(u)\,\dot u$ e $\ddot{\mathbf{X}}=\mathbf{X}''(u)\,\dot u^2+\mathbf{X}'(u)\,\ddot u$, em que $\mathbf{X}'(u)$ e $\mathbf{X}''(u)$ são calculadas por diferenças finitas em $u$ com passo $h=10^{-4}$: centrais no interior, $\mathbf{X}'\approx[\mathbf{X}(u+h)-\mathbf{X}(u-h)]/2h$ e $\mathbf{X}''\approx[\mathbf{X}(u+h)-2\mathbf{X}(u)+\mathbf{X}(u-h)]/h^2$, e laterais de segunda ordem a menos de $h$ das extremidades. As diferenças dos ângulos são reduzidas ao intervalo $(-\pi,\pi]$. Antes e depois do movimento, $\dot u=\ddot u=0$.
 
 % \figura{stewart-trajetorias.png}{Trajetórias desejadas do TCP sobre o plano inclinado, o elipsoide e a superfície qualquer, com o referencial da ferramenta (tangente, normal e produto vetorial).}{fig:stewart-trajetorias}
 
@@ -514,8 +538,8 @@ Controlador & torque calculado com ganhos automáticos: $\mathbf{F}$\\
 Dinâmica Euler--Lagrange & sistema aumentado da Equação~\eqref{eq:aumentado}: $\ddot{\mathbf{q}}$ e $\boldsymbol{\lambda}$\\
 Integradores & $\ddot{\mathbf{q}}\rightarrow\dot{\mathbf{q}}\rightarrow\mathbf{q}$\\
 Cinemática Direta & Newton--Raphson a partir dos comprimentos medidos: pose obtida\\
-Dinâmica Inversa (ref) & força calculada na trajetória desejada, separada por termo\\
-Registro e Análise & termos dinâmicos, restrições $\boldsymbol{\Phi}$ e gravação dos sinais\\
+Dinâmica Inversa (ref) & força e multiplicadores calculados na trajetória desejada, para comparar com a força do controlador\\
+Registro e Análise & separação da força aplicada nos termos inercial, centrífugo, de Coriolis, de atrito e gravitacional (dinâmica inversa com o estado integrado), restrições $\boldsymbol{\Phi}$ e gravação dos sinais\\
 Plataforma 3D (Simscape) & visualização no Mechanics Explorer\\
 \hline
 \end{tabular}
@@ -642,7 +666,7 @@ Os arquivos da pasta \texttt{blocos} contêm as equações executadas dentro dos
 
     \item \textbf{\texttt{bloco\_cinematica\_direta.m}}: cinemática direta por Newton--Raphson.
 
-    \item \textbf{\texttt{bl\_rotacao.m}, \texttt{bl\_restricoes.m}, \texttt{bl\_modelo.m}}: matriz de rotação e matrizes $E$ e $E_b$; as seis restrições $\boldsymbol{\Phi}$, $J_\Phi$ e $\dot J_\Phi\dot{\mathbf{q}}$; matriz de massa $M$ e termos $\mathbf{H}_1$, $\mathbf{H}_2$, $\mathbf{D}$ e $\mathbf{G}$.
+    \item \textbf{\texttt{bl\_rotacao.m}, \texttt{bl\_restricoes.m}, \texttt{bl\_modelo.m}}: matriz de rotação e matrizes $E$ e $E_b$; as seis restrições $\boldsymbol{\Phi}$, $J_\Phi$ e $\dot J_\Phi\dot{\mathbf{q}}$; matriz de massa $M$ do disco e das pernas (cilindro e haste), suas derivadas analíticas e os termos $\mathbf{H}_1$, $\mathbf{H}_2$, $\mathbf{D}$ e $\mathbf{G}$.
 
     \item \textbf{\texttt{bloco\_controlador.m}}: controle por torque calculado no espaço das pernas.
 

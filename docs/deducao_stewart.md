@@ -151,6 +151,9 @@ Símbolos de Christoffel: `c_ijk = ½ (∂M_ij/∂q_k + ∂M_ik/∂q_j − ∂M_
 ∂M_XX/∂L_i = 2 m_a (L_i − k_h) A_iᵀ A_i
 ```
 
+No código, a soma de Christoffel é feita pela forma equivalente (mesmo resultado, um laço só):
+`H1 + H2 = Ṁ q̇ − ½ [ q̇ᵀ (∂M/∂q_i) q̇ ]_i`, `H1_i = Σ_j (∂M_ij/∂q_j − ½ ∂M_jj/∂q_i) q̇_j²`, `H2 = total − H1`.
+
 ## 7. Dinâmica direta: "fechar a cadeia" (bloco `Dinamica Euler-Lagrange`, `blocos/bloco_dinamica_EL.m`)
 
 Juntando a equação de movimento e `Jφ q̈ = −J̇φ q̇`, obtém-se o sistema `A x = b` do quadro, de
