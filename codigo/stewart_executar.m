@@ -8,8 +8,9 @@ if nargin < 3, usar_simulink = true; end
 pasta = fileparts(mfilename('fullpath'));
 
 tr = stewart_trajetoria(superficie, par);
-if ~tr.dentro_dos_cursos
-    error('A trajetoria em "%s" sai dos cursos das pernas. Ajuste a superficie.', superficie);
+if ~tr.dentro_dos_cursos || ~tr.juntas_ok
+    error(['A trajetoria em "%s" sai do espaco de trabalho (cursos, angulos das juntas ' ...
+           'passivas ou interferencia das pernas). Ajuste a superficie.'], superficie);
 end
 X0 = tr.X(:,1) + [0;0;-0.004;0;0;0];          % pequeno erro inicial (4 mm em z)
 q0 = [X0; bl_ci(X0, zeros(6,1), zeros(6,1), par)];
@@ -43,7 +44,8 @@ v = @(nome) valores(out, nome);
 [~, res.F]      = v('sl_F');
 [~, res.Lref]   = v('sl_Lref');
 [~, res.lambda] = v('sl_lambda');
-[~, res.Phi]    = v('sl_Phi');
+[~, r]          = v('sl_Phi');            % residuos [Phi; Jphi*dq; Jphi*ddq + dJphi*dq]
+res.Phi = r(1:6,:); res.rv = r(7:12,:); res.ra = r(13:18,:);
 [~, res.Fcalc]  = v('sl_Fcalc');          % dinamica inversa (bloco)
 [~, res.Xcd]    = v('sl_Xcd');            % cinematica direta (bloco)
 [~, res.Xref]   = v('sl_Xref');
@@ -87,7 +89,7 @@ y = [X0; bl_ci(X0, zeros(6,1), zeros(6,1), par); zeros(12,1)];
 
 z = zeros(6,N);
 res.t = t; res.q = zeros(12,N); res.qd = res.q; res.qdd = res.q;
-res.F = z; res.lambda = z; res.Lref = z; res.Phi = z; res.Fcalc = z; res.Xcd = z; res.Xref = z;
+res.F = z; res.lambda = z; res.Lref = z; res.Phi = z; res.rv = z; res.ra = z; res.Fcalc = z; res.Xcd = z; res.Xref = z;
 nomes = {'inercial','centrifugo','coriolis','gravitacional'};
 for j = 1:numel(nomes), res.termos.(nomes{j}) = z; end
 
@@ -96,7 +98,8 @@ for k = 1:N
     q = y(1:12); dq = y(13:24); ddq = dy(13:24);
     res.q(:,k) = q; res.qd(:,k) = dq; res.qdd(:,k) = ddq;
     res.F(:,k) = F; res.lambda(:,k) = lam; res.Lref(:,k) = Lr; res.Xref(:,k) = X;
-    res.Phi(:,k)   = bloco_restricoes(q, dq, par);
+    r = bloco_restricoes(q, dq, ddq, par);
+    res.Phi(:,k) = r(1:6); res.rv(:,k) = r(7:12); res.ra(:,k) = r(13:18);
     res.Fcalc(:,k) = bloco_dinamica_inversa(X, dX, ddX, par);
     res.Xcd(:,k)   = bloco_cinematica_direta(q(7:12), par);
     T = bloco_termos(q, dq, ddq, par);

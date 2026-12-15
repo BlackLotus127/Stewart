@@ -131,8 +131,10 @@ end
         trW = stewart_trajetoria(ddSup.Value, par, struct('dt', 0.01));
         fW = stewart_figura(['Espaco de trabalho - ' ddSup.Value], 1000, 720);
         ws = stewart_workspace(par, [0;0;0], axes('Parent', fW), trW);
-        status(sprintf('Workspace: %d pontos alcancaveis, volume %.4f m^3. Trajetoria (vermelho) dentro dele: %s.', ...
-            size(ws.pontos, 2), ws.volume, simnao(trW.dentro_dos_cursos)));
+        status(sprintf(['Workspace: %d pontos, volume %.4f m^3. Trajetoria: cursos %s; juntas U %.0f/%.0f graus, ' ...
+            'S %.0f/%.0f graus, distancia entre pernas %.0f/%.0f mm (%s).'], ...
+            size(ws.pontos, 2), ws.volume, simnao(trW.dentro_dos_cursos), rad2deg(trW.angU_max), rad2deg(par.angU_max), ...
+            rad2deg(trW.angS_max), rad2deg(par.angS_max), 1e3*trW.d_min, 1e3*par.d_min, simnao(trW.juntas_ok)));
     end
 
     function abrirSimulink(~, ~)
@@ -337,10 +339,15 @@ function ws = stewart_workspace(par, eta, ax, tr)
 % STEWART_WORKSPACE  Espaco de trabalho translacional do TCP, calculado
 % ANTES da trajetoria (v2 p.3), para uma orientacao fixa eta.
 %
-% Para cada ponto de uma grade 3D calcula-se a MARGEM DE CURSO
-%   m = min_i min(L_i - Lmin, Lmax - L_i)        [m]
-% (m > 0: todas as pernas dentro do curso; m = 0: alguma perna no fim de
-% curso). Pontos perto de singularidade (cond(J) > 200) recebem m < 0.
+% Para cada ponto de uma grade 3D calcula-se a MARGEM (PDF 7.4: interseccao
+% das cascas de curso das pernas + limites de angulo + interferencia):
+%   m = min( min_i min(L_i - Lmin, Lmax - L_i) ,            curso [m]
+%            Lmin*min_i(angU_max - angU_i) ,                 junta universal
+%            Lmin*min_i(angS_max - angS_i) ,                 junta esferica
+%            d_min_pernas - d_min )                          interferencia
+% (angulos convertidos em comprimento de arco com Lmin, para m ficar em metros).
+% m > 0: ponto valido; m = 0: algum limite ativo. Pontos perto de
+% singularidade (cond(J) > 200) recebem m < 0.
 % A fronteira do workspace e a superficie m = 0 (isosuperficie da funcao
 % continua m), por isso a borda sai lisa e bem definida.
 %
@@ -359,6 +366,10 @@ for k = 1:numel(Xg)
     Xp = [[Xg(k); Yg(k); Zg(k)] - R*par.e; eta(:)];
     [L, ~, ~, J] = bl_ci(Xp, z6, z6, par);
     m = min(min(L - par.Lmin, par.Lmax - L));
+    if m > 0
+        [aU, aS, d] = bl_juntas(Xp, par);
+        m = min([m, par.Lmin(1)*(par.angU_max - max(aU)), par.Lmin(1)*(par.angS_max - max(aS)), d - par.d_min]);
+    end
     if m > 0 && cond(J) > 200, m = -1e-3; end
     M(k) = m;
 end
@@ -382,7 +393,7 @@ hs = []; nomes = {};
 fv = isosurface(Xg, Yg, Zg, M, 0);
 hs(end+1) = patch(ax, 'Faces', fv.faces, 'Vertices', fv.vertices, ...
     'FaceColor', [0.30 0.60 0.90], 'EdgeColor', 'none', 'FaceAlpha', 0.18);
-nomes{end+1} = 'Fronteira do workspace (fim de curso / singularidade)';
+nomes{end+1} = 'Fronteira do workspace (curso, juntas passivas, interferencia, singularidade)';
 
 % 2) corte horizontal na altura da trajetoria, colorido pela margem
 if nargin >= 4 && ~isempty(tr), zc = mean(tr.P_tcp(3,:)); else, zc = par.z_home + par.e(3); end
@@ -390,10 +401,10 @@ if nargin >= 4 && ~isempty(tr), zc = mean(tr.P_tcp(3,:)); else, zc = par.z_home 
 Mc = M(:,:,kz); Mc(Mc <= 0) = NaN;
 [Xc, Yc] = meshgrid(xs, ys);
 hs(end+1) = surf(ax, Xc, Yc, zs(kz)*ones(size(Xc)), 1e3*Mc, 'EdgeColor', 'none');
-nomes{end+1} = sprintf('Corte em z = %.2f m (cor = margem de curso)', zs(kz));
+nomes{end+1} = sprintf('Corte em z = %.2f m (cor = margem)', zs(kz));
 colormap(ax, jet(64));
 cb = colorbar(ax);
-ylabel(cb, 'margem ate o fim de curso [mm]');
+ylabel(cb, 'margem ate o limite mais proximo [mm]');
 caxis(ax, [0 1e3*ws.margem_max]);
 
 % 3) trajetoria e base
@@ -499,9 +510,11 @@ end
 
 c = aba('Lambda e Phi');
 sp(c,2,1,1); plot(t, res.lambda, 'LineWidth', 1.1); grid on
-ylabel('\lambda_i [N/m]'); title('Multiplicadores de Lagrange (esforcos de restricao)');
-sp(c,2,1,2); semilogy(t, max(abs(res.Phi), [], 1) + 1e-18, 'k'); grid on
-ylabel('max |\Phi_i| [m^2]'); xlabel('t [s]'); title('Restricoes de fechamento (devem ficar ~0)');
+ylabel('\lambda_i [N]'); title('Multiplicadores de Lagrange (esforcos de restricao)');
+sp(c,2,1,2); semilogy(t, max(abs(res.Phi), [], 1) + 1e-18, 'k', t, max(abs(res.rv), [], 1) + 1e-18, 'b', ...
+    t, max(abs(res.ra), [], 1) + 1e-18, 'r'); grid on
+legend('posicao |\Phi| [m]', 'velocidade |J_\Phi dq| [m/s]', 'aceleracao |J_\Phi ddq + dJ_\Phi dq| [m/s^2]', 'Location', 'best');
+xlabel('t [s]'); title('Residuos de fechamento (devem ficar ~0)');
 end
 
 function V = interp_linhas(tt, M, t)

@@ -114,7 +114,10 @@ nf = verifica('8b deriva das restricoes', max(Pn), 1e-8, nf);
 
 % 9) Ganhos automaticos: 2% e 5%
 c = par.ctrl;
-nf = verifica('9 ganhos 2%: ts obtido = ts pedido', abs(c.ts_obtido - c.ts), 1e-4, nf);
+% erro do 2a ordem com esses ganhos (zeta = 1): e(t)/e(0) = (1 + wn t) exp(-wn t)
+tt = linspace(0, 2*c.ts, 400001); ee = (1 + c.wn*tt).*exp(-c.wn*tt);
+ts_sim = tt(find(ee > c.criterio, 1, 'last') + 1);
+nf = verifica('9 ganhos 2%: ts obtido = ts pedido', abs(ts_sim - c.ts), 1e-5, nf);
 fprintf('   zeta=1, ts=0.25 s, 2%%: wn=%.3f rad/s  Kp=%.1f  Kd=%.2f\n', c.wn, c.Kp, c.Kd);
 p5 = parametros_stewart('criterio', 0.05);
 fprintf('   zeta=1, ts=0.25 s, 5%%: wn=%.3f rad/s\n', p5.ctrl.wn);
@@ -232,13 +235,14 @@ for tipo = {'plano', 'elipsoide', 'livre'}
     end
     ddq = bloco_dinamica_EL(F, y(1:12), y(13:24), par);
     T = bloco_termos(y(1:12), y(13:24), ddq, par);
-    Phi = bloco_restricoes(y(1:12), y(13:24), par);
+    r = bloco_restricoes(y(1:12), y(13:24), ddq, par); Phi = r(1:6);
     % sem estabilizacao (exatamente Jphi*q_dd = -Jphi_d*q_d do quadro) Phi deriva um pouco com a
     % integracao: aqui (T = 1 s, passo 2 ms) fica ~1e-7 m; no Simulink (T = 4 s, 1 ms) ~2e-10 m
     nf = verifica(sprintf('%-9s cin. direta = pose integrada', tipo{1}), errCD, 1e-6, nf);   % difere so pela deriva de Phi
     nf = verifica(sprintf('%-9s F controlador ~ F calculada', tipo{1}), errF, 1e-2, nf);
     nf = verifica(sprintf('%-9s termos = forca aplicada', tipo{1}), norm(sum(T,2) - F), 1e-9, nf);
     nf = verifica(sprintf('%-9s Phi ~ 0 no fim', tipo{1}), norm(Phi), 1e-6, nf);
+    nf = verifica(sprintf('%-9s residuos de vel. e acel.', tipo{1}), norm(r(7:18)), 1e-6, nf);
     fprintf('   %-9s erro final das pernas = %.2e m\n', tipo{1}, norm(bloco_cinematica_inversa(bloco_planejamento(t(end), par), zeros(6,1), zeros(6,1), par) - y(7:12)));
 end
 if nf == 0, fprintf('\nTODOS OS TESTES DOS BLOCOS PASSARAM.\n'); else, error('%d teste(s) falharam.', nf); end

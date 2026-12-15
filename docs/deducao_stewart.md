@@ -43,20 +43,22 @@ L̇_i = u_iᵀ (ṗ + ω × r_i)   ⇒   L̇ = J Ẋ ,   J(i,:) = [ u_iᵀ ,  (r
 **Aceleração.**
 
 ```
-L_i L̈_i = ṡ_iᵀ ṡ_i + s_iᵀ s̈_i − L̇_i² ,   s̈_i = p̈ + ω̇ × r_i + ω × (ω × r_i) ,   ω̇ = E η̈ + Ė η̇
+L̈_i = u_iᵀ s̈_i + ṡ_iᵀ (I − u_i u_iᵀ) ṡ_i / L_i ,   s̈_i = p̈ + ω̇ × r_i + ω × (ω × r_i) ,   ω̇ = E η̈ + Ė η̇
 ```
 
 ## 3. Cinemática direta (bloco `Cinematica Direta`, `blocos/bloco_cinematica_direta.m`)
 
 Na cadeia fechada não existe fórmula fechada. Por isso se resolvem as 6 equações não lineares
-`f_i(X) = ‖p + R(η) P_i − B_i‖ − L_i = 0` pelo método de Newton-Raphson, usando o Jacobiano
-`J` da inversa:
+`f_i(X) = ‖p + R(η) P_i − B_i‖ − L_i = 0` com passos de mínimos quadrados amortecidos (DLS, PDF 6.2/6.3),
+usando o Jacobiano `J` da inversa (`J ΔX ≈ −f`):
 
 ```
-X_{k+1} = X_k − J(X_k)⁻¹ f(X_k)
+(Jᵀ J + μ² I) ΔX = −Jᵀ f(X_k) ,    X_{k+1} = X_k + α ΔX ,   0 < α ≤ 1
+μ = μ_alto (3s² − 2s³) ,  s = sat[0,1]((σ_alto − σ_min)/(σ_alto − σ_baixo)) ,  σ_baixo = 0,01, σ_alto = 0,05, μ_alto = 0,02
 ```
 
-O passo é limitado para não saltar para outro modo de montagem. A estimativa inicial `X_0` (a
+Em boa condição `μ = 0` e o passo é o de Newton-Raphson. A solução só é aceita quando os 6 resíduos
+fecham (< 1e−13 m). O passo `α` é limitado para não saltar para outro modo de montagem. A estimativa inicial `X_0` (a
 pose de referência, com o disco acima da base) escolhe a solução. Para a velocidade, `Ẋ = J⁻¹ L̇`.
 
 ## 4. Coordenadas generalizadas e restrições: **quais e quantas** (`blocos/bl_restricoes.m`)
@@ -194,14 +196,15 @@ Usa-se torque calculado (linearização por realimentação) no espaço das pern
 
 1. `e = L_ref − L`, `ė = L̇_ref − L̇`;
 2. `a = L̈_ref + K_d ė + K_p e` (aceleração comandada das pernas);
-3. pela restrição: `Jφ_X Ẍ = −J̇φ q̇ − Jφ_L a` (acelerações do disco compatíveis);
+3. pela restrição `Jφ q̈ = −J̇φ q̇` com `Jφ = [J −I]`: `J Ẍ = a − J̇φ q̇` (acelerações do disco compatíveis);
 4. `F` = dinâmica inversa EL de `(q, q̇, [Ẍ ; a])`.
 
 Com modelo perfeito, cada perna obedece a `ë + K_d ė + K_p e = 0`.
 
-**Ganhos automáticos.** Dados o tempo de assentamento `t_s`, o critério (2 % ou 5 %) e o
-amortecimento `ζ`, mede-se o tempo de assentamento do degrau de 2ª ordem para `ω_n = 1`. Como esse
-tempo escala com `1/ω_n`, `ω_n = t_s(ω_n=1)/t_s`, `K_p = ω_n²` e `K_d = 2ζω_n`. Por exemplo,
+**Ganhos automáticos.** Com `ζ = 1`, `e(t)/e(0) = (1 + ω_n t) e^(−ω_n t)`; o assentamento no critério `ε`
+(2 % ou 5 %) dá `(1 + z) e^(−z) = ε`, `ω_n = z/t_s` (PDF 7.1), com `z ≈ 5,834` (2 %) e `4,744` (5 %),
+resolvido por Newton. Para `ζ ≠ 1`, mede-se o tempo de assentamento do degrau para `ω_n = 1` e usa-se
+`ω_n = t_s(ω_n=1)/t_s`. Em ambos `K_p = ω_n²` e `K_d = 2ζω_n`. Por exemplo,
 `t_s = 0,25 s`, 2 % e `ζ = 1` dão `ω_n = 23,3 rad/s`, `K_p = 544,6` e `K_d = 46,7`. O assentamento
 obtido na simulação foi de 0,248 s.
 
@@ -220,17 +223,22 @@ obtido na simulação foi de 0,248 s.
 ## 11. Espaço de trabalho (`stewart_workspace`, em app_stewart_dinamica.m)
 
 O espaço de trabalho é calculado **antes** de definir a trajetória (v2), para uma orientação fixa do disco.
-Numa grade 3D de 41 × 41 × 41 posições do TCP calcula-se a **margem de curso**
+Para orientação fixa, cada perna limita `p` a uma casca esférica (`L_min ≤ L_i ≤ L_max`); intersectam-se as
+seis cascas e aplicam-se os limites de ângulo das juntas passivas e de interferência (PDF 7.4). Numa grade
+3D de 41 × 41 × 41 posições do TCP calcula-se a **margem**
 
-`m = min_i min(L_i − L_min, L_max − L_i)`.
+`m = min( min_i min(L_i − L_min, L_max − L_i), L_min(γU_max − max γU_i), L_min(γS_max − max γS_i), d_pernas − d_min )`
 
-`m > 0` significa que todas as pernas estão dentro do curso, e `m = 0` que alguma chegou ao fim de curso.
+com `γU_i` = ângulo perna × normal da base (U, máx 60°), `γS_i` = ângulo perna × normal do disco (S, máx 75°)
+e `d_pernas` = menor distância entre os eixos de duas pernas (mín 5 cm), em `blocos/bl_juntas.m`.
+`m > 0` significa ponto válido, e `m = 0` que algum limite está ativo. Volume: 0,116 m³ (0,180 m³ só com os cursos).
+Ao longo das trajetórias: U ≤ 50°, S ≤ 70°, distância ≥ 68 mm.
 Pontos perto de singularidade (`cond(J) > 200`) recebem `m < 0`.
 
 * A **fronteira** é a isosuperfície `m = 0`. Como `m` é uma função contínua, a borda sai lisa e fechada.
-* Um **corte** na altura da trajetória mostra, em cores, quantos milímetros faltam para o fim de curso. A
+* Um **corte** na altura da trajetória mostra, em cores, quantos milímetros faltam para o limite mais próximo. A
   barra de cores é a legenda das margens.
-* A trajetória é sobreposta. O título mostra o volume (≈ 0,18 m³) e a menor margem de curso ao longo da
+* A trajetória é sobreposta. O título mostra o volume (≈ 0,116 m³) e a menor margem de curso ao longo da
   trajetória (≈ 123 mm, no elipsoide).
 
 ## 12. Verificações numéricas (`codigo/testes/testar_stewart.m`)
@@ -283,7 +291,7 @@ Todas as equações acima rodam **dentro** dos blocos MATLAB Function do modelo 
 | Controlador | §9, que usa §4, §5 e §8 |
 | Dinâmica Euler-Lagrange | §7: sistema `[M Jφᵀ; Jφ 0]` |
 | Integrador q̇ / Integrador q | `q̈ → q̇ → q` (diagrama do quadro) |
-| Cinemática Direta (entrada: `L` medido) | §3: Newton-Raphson, chute inicial na pose home |
+| Cinemática Direta (entrada: `L` medido) | §3: DLS (Newton-Raphson em boa condição), chute inicial na pose home |
 | Dinâmica Inversa (ref) (entrada: `X`, `Ẋ`, `Ẍ` desejados) | §8: força calculada, comparada com a do controlador |
 | Registro e Análise | §8 (decomposição dos termos) e Φ |
 | Plataforma 3D (Simscape) (entrada: `q`) | só visual: Simscape Multibody com movimento imposto pelo `q` dos integradores, mais a superfície da tarefa e a trajetória desejada (arquivos STL); aparece no Mechanics Explorer |

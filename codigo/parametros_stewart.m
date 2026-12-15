@@ -28,6 +28,10 @@ par.ap = deg2rad(10);     % meia abertura de cada par na plataforma
 par.e  = [0;0;0.06];      % ferramenta (TCP) em {P}: 6 cm acima do disco
 par.Lmin = 0.28*ones(6,1);  % curso minimo de cada perna [m]
 par.Lmax = 0.72*ones(6,1);  % curso maximo [m]
+% Juntas passivas e interferencia (espaco de trabalho, PDF 7.4)
+par.angU_max = 60*pi/180;   % maior angulo perna x normal da base (junta universal)
+par.angS_max = 75*pi/180;   % maior angulo perna x normal do disco (junta esferica)
+par.d_min    = 0.05;        % menor distancia entre os eixos de duas pernas [m] (cilindro: diametro 44 mm)
 par.z_home = 0.42;        % altura do disco na pose de referencia [m]
 
 %% Massas (modelo de figuras simples, v2 p.1)
@@ -103,9 +107,19 @@ function [Kp, Kd, wn, ts_obtido] = ganhos(ts, criterio, zeta)
 % wn e calculado pela resposta ao degrau do 2a ordem: o tempo de
 % assentamento escala com 1/wn, entao mede-se t_s para wn = 1 e
 % wn = t_s(wn=1)/ts. Vale para zeta < 1, = 1 ou > 1.
-% (Aproximacoes de livro: 2% -> wn = 4/(zeta*ts); 5% -> wn = 3/(zeta*ts).)
+% Para zeta = 1 (padrao) o erro e e(t)/e(0) = (1 + wn*t)*exp(-wn*t), e o
+% assentamento e dado por (1 + z)*exp(-z) = criterio, wn = z/ts (PDF 7.1):
+% z ~ 5,83 para 2 % e 4,74 para 5 %. Resolve-se essa equacao por Newton.
 if nargin < 2 || isempty(criterio), criterio = 0.02; end
 if nargin < 3 || isempty(zeta), zeta = 1; end
+if abs(zeta - 1) < 1e-12
+    z = 6;
+    for k = 1:50
+        z = z - ((1 + z)*exp(-z) - criterio)/(-z*exp(-z));
+    end
+    wn = z/ts; Kp = wn^2; Kd = 2*wn; ts_obtido = ts;
+    return
+end
 t = linspace(0, 60/max(zeta,0.05), 200001);
 y = degrau_2a_ordem(t, zeta);              % wn = 1
 fora = find(abs(y - 1) > criterio, 1, 'last');

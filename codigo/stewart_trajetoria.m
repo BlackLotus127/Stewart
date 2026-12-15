@@ -28,6 +28,13 @@ tr.tipo = tipo; tr.t = t; tr.T = t(end);
 tr.par_traj = par.traj;
 tr.superficie = superficie(par.traj);
 tr.dentro_dos_cursos = all(all(tr.L >= par.Lmin - 1e-12)) && all(all(tr.L <= par.Lmax + 1e-12));
+% juntas passivas e interferencia ao longo do caminho (PDF 7.4)
+tr.angU_max = 0; tr.angS_max = 0; tr.d_min = inf;
+for k = 1:N
+    [aU, aS, d] = bl_juntas(tr.X(:,k), par);
+    tr.angU_max = max(tr.angU_max, max(aU)); tr.angS_max = max(tr.angS_max, max(aS)); tr.d_min = min(tr.d_min, d);
+end
+tr.juntas_ok = tr.angU_max <= par.angU_max && tr.angS_max <= par.angS_max && tr.d_min >= par.d_min;
 end
 
 %% ---------------- funcao local ----------------

@@ -150,6 +150,8 @@ Grandeza & Símbolo & Valor\\
 Raio das ancoragens na base & $r_b$ & 0,40 m\\
 Raio das ancoragens no disco & $r_p$ & 0,24 m\\
 Curso de cada perna & $L_i$ & 0,28 a 0,72 m\\
+Limite de ângulo das juntas universal e esférica & $\gamma_{U,\max}$, $\gamma_{S,\max}$ & $60^\circ$; $75^\circ$\\
+Menor distância entre os eixos de duas pernas & $d_{\min}$ & 0,05 m\\
 Altura do disco na pose de referência & $z_{\mathrm{home}}$ & 0,42 m\\
 Ferramenta (TCP) em $\{P\}$ & $\mathbf{e}$ & $[0\ 0\ 0{,}06]^T$ m\\
 Massa do disco (com ferramenta) & $m_p$ & 4,0 kg\\
@@ -191,7 +193,7 @@ J_{(i,:)}=\begin{bmatrix}\mathbf{u}_i^T & (\mathbf{r}_i\times\mathbf{u}_i)^T E\e
 Derivando mais uma vez, a aceleração das pernas é
 
 \begin{equation}
-L_i\ddot L_i=\dot{\mathbf{s}}_i^T\dot{\mathbf{s}}_i+\mathbf{s}_i^T\ddot{\mathbf{s}}_i-\dot L_i^2,\qquad
+\ddot L_i=\mathbf{u}_i^T\ddot{\mathbf{s}}_i+\frac{\dot{\mathbf{s}}_i^T(I_3-\mathbf{u}_i\mathbf{u}_i^T)\dot{\mathbf{s}}_i}{L_i},\qquad
 \ddot{\mathbf{s}}_i=\ddot{\mathbf{p}}+\dot{\boldsymbol{\omega}}\times\mathbf{r}_i+\boldsymbol{\omega}\times(\boldsymbol{\omega}\times\mathbf{r}_i),\qquad
 \dot{\boldsymbol{\omega}}=E\ddot{\boldsymbol{\eta}}+\dot E\dot{\boldsymbol{\eta}}.
 \end{equation}
@@ -204,13 +206,14 @@ Na cadeia fechada a cinemática direta não tem forma fechada: conhecidos os sei
 f_i(\mathbf{X})=\lVert\mathbf{p}+R(\boldsymbol{\eta})\mathbf{P}_i-\mathbf{B}_i\rVert-L_i=0,\qquad i=1,\dots,6.
 \end{equation}
 
-Elas são resolvidas pelo método de Newton--Raphson, usando o próprio Jacobiano da cinemática inversa:
+Elas são resolvidas iterativamente, linearizando o fechamento com o próprio Jacobiano da cinemática inversa, $J\,\Delta\mathbf{X}\simeq-\mathbf{f}$, por mínimos quadrados amortecidos (DLS):
 
 \begin{equation}
-\mathbf{X}_{k+1}=\mathbf{X}_k-J(\mathbf{X}_k)^{-1}\mathbf{f}(\mathbf{X}_k).
+\left(J^TJ+\mu^2I_6\right)\Delta\mathbf{X}=-J^T\mathbf{f}(\mathbf{X}_k),\qquad
+\mathbf{X}_{k+1}=\mathbf{X}_k+\alpha\,\Delta\mathbf{X},\quad 0<\alpha\le1 .
 \end{equation}
 
-A estimativa inicial é a pose de referência, com o disco acima da base, o que seleciona o modo de montagem correto. São usadas no máximo 30 iterações (número fixo, compatível com o Simulink), com parada quando o resíduo fica abaixo de $10^{-13}$~m, e o passo é limitado a 5~cm na posição e 0,2~rad na orientação para não saltar para outra solução. No Simulink, esse cálculo recebe os comprimentos medidos das pernas e devolve a pose, que é comparada com a pose desejada.
+O amortecimento é nulo em boa condição, caso em que o passo é o de Newton--Raphson, $\Delta\mathbf{X}=-J^{-1}\mathbf{f}$, e cresce suavemente perto de singularidade: com $\sigma_{\min}$ o menor valor singular de $J$ e $s=\operatorname{sat}_{[0,1]}\big((\sigma_{\mathrm{alto}}-\sigma_{\min})/(\sigma_{\mathrm{alto}}-\sigma_{\mathrm{baixo}})\big)$, usa-se $\mu=\mu_{\mathrm{alto}}(3s^2-2s^3)$, com $\sigma_{\mathrm{baixo}}=0{,}01$, $\sigma_{\mathrm{alto}}=0{,}05$ e $\mu_{\mathrm{alto}}=0{,}02$. A estimativa inicial é a pose de referência, com o disco acima da base, o que seleciona o modo de montagem correto. São usadas no máximo 30 iterações (número fixo, compatível com o Simulink), e a solução é aceita quando os seis resíduos $|f_i|$ ficam abaixo de $10^{-13}$~m; o fator $\alpha$ limita o passo a 5~cm na posição e 0,2~rad na orientação para não saltar para outra solução. Como $J=J_g\operatorname{diag}(I_3,E)$, em que $J_g$ tem linhas $[\mathbf{u}_i^T\ \ (\mathbf{r}_i\times\mathbf{u}_i)^T]$, o passo em $\boldsymbol{\eta}$ corresponde à rotação $\delta\boldsymbol{\omega}=E\,\Delta\boldsymbol{\eta}$. No Simulink, esse cálculo recebe os comprimentos medidos das pernas e devolve a pose, que é comparada com a pose desejada.
 
 \subsection{Coordenadas generalizadas e restrições}
 
@@ -419,7 +422,7 @@ Juntando a Equação~\eqref{eq:el} com $J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot
 \label{eq:aumentado}
 \end{equation}
 
-Esse é exatamente o sistema $A\mathbf{x}=\mathbf{b}$ do quadro: a segunda linha é $J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot{\mathbf{q}}$, sem nenhum termo adicional de correção. O sinal de $\boldsymbol{\lambda}$ segue o quadro ($+J_\Phi^T\boldsymbol{\lambda}$ no lado do movimento); a convenção com $-J_\Phi^T\boldsymbol{\lambda}$ apenas inverte o sinal dos multiplicadores. Como a integração numérica impõe $\ddot{\boldsymbol{\Phi}}=\mathbf{0}$ e não $\boldsymbol{\Phi}=\mathbf{0}$, as restrições $\boldsymbol{\Phi}$ são calculadas e registradas durante toda a simulação, para verificar que o mecanismo continua fechado: o estado inicial satisfaz $\boldsymbol{\Phi}=\mathbf{0}$ e $J_\Phi\dot{\mathbf{q}}=\mathbf{0}$ e, com passo de 1~ms, a maior violação ao longo das trajetórias fica abaixo de $2\times10^{-10}$~m (Tabela~\ref{tab:desempenho}), de modo que não é necessária estabilização adicional. A aceleração $\ddot{\mathbf{q}}$ passa por dois integradores, $\ddot{\mathbf{q}}\rightarrow\dot{\mathbf{q}}\rightarrow\mathbf{q}$, com condições iniciais $\dot{\mathbf{q}}_0$ e $\mathbf{q}_0$.
+Esse é exatamente o sistema $A\mathbf{x}=\mathbf{b}$ do quadro: a segunda linha é $J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot{\mathbf{q}}$, sem nenhum termo adicional de correção. O sinal de $\boldsymbol{\lambda}$ segue o quadro ($+J_\Phi^T\boldsymbol{\lambda}$ no lado do movimento); a convenção com $-J_\Phi^T\boldsymbol{\lambda}$ apenas inverte o sinal dos multiplicadores. Como a integração numérica impõe $\ddot{\boldsymbol{\Phi}}=\mathbf{0}$ e não $\boldsymbol{\Phi}=\mathbf{0}$, as restrições $\boldsymbol{\Phi}$ são calculadas e registradas durante toda a simulação, para verificar que o mecanismo continua fechado: o estado inicial satisfaz $\boldsymbol{\Phi}=\mathbf{0}$ e $J_\Phi\dot{\mathbf{q}}=\mathbf{0}$ e, com passo de 1~ms, a maior violação ao longo das trajetórias fica abaixo de $2\times10^{-10}$~m (Tabela~\ref{tab:desempenho}), de modo que não é necessária estabilização adicional. Junto com $\boldsymbol{\Phi}$ (posição, em m), são registrados os resíduos de velocidade, $J_\Phi\dot{\mathbf{q}}$ (m/s), e de aceleração, $J_\Phi\ddot{\mathbf{q}}+\dot J_\Phi\dot{\mathbf{q}}$ (m/s$^2$). A aceleração $\ddot{\mathbf{q}}$ passa por dois integradores, $\ddot{\mathbf{q}}\rightarrow\dot{\mathbf{q}}\rightarrow\mathbf{q}$, com condições iniciais $\dot{\mathbf{q}}_0$ e $\mathbf{q}_0$.
 
 \subsection{Dinâmica inversa e separação dos termos}
 
@@ -447,17 +450,17 @@ O controlador usa torque calculado (linearização por realimentação) no espa�
 \begin{enumerate}
 \item erro de cada perna: $\mathbf{e}=\mathbf{L}_{\mathrm{ref}}-\mathbf{L}$ e $\dot{\mathbf{e}}=\dot{\mathbf{L}}_{\mathrm{ref}}-\dot{\mathbf{L}}$;
 \item aceleração comandada: $\mathbf{a}=\ddot{\mathbf{L}}_{\mathrm{ref}}+K_d\dot{\mathbf{e}}+K_p\mathbf{e}$;
-\item acelerações do disco compatíveis com as restrições: $J_{\Phi,X}\ddot{\mathbf{X}}=-\dot J_\Phi\dot{\mathbf{q}}-J_{\Phi,L}\,\mathbf{a}$;
+\item acelerações do disco compatíveis com as restrições: de $J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot{\mathbf{q}}$ com $J_\Phi=[J\ \ -I_6]$, $J\ddot{\mathbf{X}}=\mathbf{a}-\dot J_\Phi\dot{\mathbf{q}}$;
 \item força dos atuadores: $\mathbf{F}$ obtida pela dinâmica inversa de Euler--Lagrange com $\ddot{\mathbf{q}}=[\ddot{\mathbf{X}};\ \mathbf{a}]$, limitada a $\pm F_{\max}$.
 \end{enumerate}
 
-Com o modelo exato, o erro de cada perna obedece a $\ddot{e}+K_d\dot e+K_pe=0$, um sistema de segunda ordem com $K_p=\omega_n^2$ e $K_d=2\zeta\omega_n$. Os ganhos são calculados automaticamente: dados o tempo de assentamento desejado $t_s$, o critério (2\,\% ou 5\,\%) e o amortecimento $\zeta$, mede-se numericamente o tempo de assentamento da resposta ao degrau para $\omega_n=1$. Como esse tempo é inversamente proporcional a $\omega_n$,
+Com o modelo exato, o erro de cada perna obedece a $\ddot{e}+K_d\dot e+K_pe=0$, um sistema de segunda ordem com $K_p=\omega_n^2$ e $K_d=2\zeta\omega_n$. Os ganhos são calculados automaticamente, dados o tempo de assentamento desejado $t_s$, o critério $\epsilon$ (2\,\% ou 5\,\%) e o amortecimento $\zeta$. Com $\zeta=1$ (amortecimento crítico, usado neste trabalho) e erro inicial de velocidade nulo, o erro é $e(t)/e(0)=(1+\omega_nt)\,e^{-\omega_nt}$; o assentamento ocorre quando esse valor cai a $\epsilon$, logo
 
 \begin{equation}
-\omega_n=\frac{t_s(\omega_n=1)}{t_s},\qquad K_p=\omega_n^2,\qquad K_d=2\zeta\omega_n.
+(1+z)\,e^{-z}=\epsilon,\qquad \omega_n=\frac{z}{t_s},\qquad K_p=\omega_n^2,\qquad K_d=2\omega_n,
 \end{equation}
 
-O procedimento vale para $\zeta<1$, $\zeta=1$ e $\zeta>1$. Para $t_s=0{,}25$~s e $\zeta=1$, a Tabela~\ref{tab:ganhos} apresenta os ganhos obtidos.
+com $z\approx5{,}834$ para 2\,\% e $z\approx4{,}744$ para 5\,\%; a equação em $z$ é resolvida pelo método de Newton. Para $\zeta\neq1$, o código mede numericamente o tempo de assentamento da resposta ao degrau para $\omega_n=1$ e usa $\omega_n=t_s(\omega_n=1)/t_s$, pois esse tempo é inversamente proporcional a $\omega_n$. Para $t_s=0{,}25$~s e $\zeta=1$, a Tabela~\ref{tab:ganhos} apresenta os ganhos obtidos.
 
 \begin{table}[H]
 \centering
@@ -512,13 +515,18 @@ em que $\mathbf{t}=d\mathbf{P}_{\mathrm{TCP}}/du$ e $f_x$, $f_y$ são as derivad
 
 \subsection{Espaço de trabalho}
 
-O espaço de trabalho é calculado antes de definir a trajetória, para a orientação fixa $\boldsymbol{\eta}=\mathbf{0}$ (disco horizontal). Em uma grade de $41\times41\times41$ posições do TCP, com $x$ e $y$ entre $-0{,}48$ e $0{,}48$~m e $z$ entre 0,15 e 0,85~m, calcula-se a margem de curso
+O espaço de trabalho é calculado antes de definir a trajetória, para a orientação fixa $\boldsymbol{\eta}=\mathbf{0}$ (disco horizontal). Para uma orientação fixa, cada perna limita a posição a uma casca esférica entre os raios $L_{\min}$ e $L_{\max}$; o espaço de trabalho é a interseção das seis cascas, reduzida pelos limites de ângulo das juntas passivas e pela interferência entre as pernas. Em uma grade de $41\times41\times41$ posições do TCP, com $x$ e $y$ entre $-0{,}48$ e $0{,}48$~m e $z$ entre 0,15 e 0,85~m, calcula-se a margem
 
 \begin{equation}
-m=\min_i\ \min\left(L_i-L_{\min},\ L_{\max}-L_i\right).
+\begin{split}
+m=\min\Big(&\min_i\min\left(L_i-L_{\min},\ L_{\max}-L_i\right),\ 
+L_{\min}\big(\gamma_{U,\max}-\max_i\gamma_{U,i}\big),\\
+&L_{\min}\big(\gamma_{S,\max}-\max_i\gamma_{S,i}\big),\ 
+d_{\min,\text{pernas}}-d_{\min}\Big),
+\end{split}
 \end{equation}
 
-Se $m>0$, todas as pernas estão dentro do curso; se $m=0$, alguma perna chegou ao fim de curso. Pontos próximos de singularidade, com número de condição $\operatorname{cond}(J)>200$, recebem margem negativa e ficam fora do espaço de trabalho. A fronteira é a isosuperfície $m=0$; como $m$ é contínua, a fronteira resulta lisa e fechada. Um corte horizontal na altura da trajetória mostra, em cores, quantos milímetros faltam para o fim de curso, e a barra de cores funciona como legenda das margens. O volume obtido foi de aproximadamente 0,18~m$^3$ (17\,856 pontos alcançáveis). Como as trajetórias também giram o disco, elas foram verificadas com as orientações reais de cada instante: em todas as três, as seis pernas ficam dentro do curso, com margem mínima até o fim de curso de 50~mm no plano inclinado, 47~mm no elipsoide e 71~mm na superfície qualquer.
+em que $\gamma_{U,i}=\arccos(\mathbf{u}_i^T\mathbf{z}_0)$ é o ângulo da perna com a normal da base (junta universal), $\gamma_{S,i}=\arccos(\mathbf{u}_i^TR\,\mathbf{z}_0)$ é o ângulo da perna com a normal do disco (junta esférica) e $d_{\min,\text{pernas}}$ é a menor distância entre os eixos de duas pernas (segmentos $\mathbf{B}_i\mathbf{A}_i$). Os ângulos são multiplicados por $L_{\min}$ para que todos os termos fiquem em metros. Os limites adotados são $\gamma_{U,\max}=60^\circ$, $\gamma_{S,\max}=75^\circ$ e $d_{\min}=5$~cm (o diâmetro do cilindro é 44~mm). Se $m>0$, o ponto é válido; se $m=0$, algum limite está ativo. Pontos próximos de singularidade, com número de condição $\operatorname{cond}(J)>200$, recebem margem negativa e ficam fora do espaço de trabalho. A fronteira é a isosuperfície $m=0$; como $m$ é contínua, a fronteira resulta lisa e fechada. Um corte horizontal na altura da trajetória mostra, em cores, quantos milímetros faltam para o limite mais próximo, e a barra de cores funciona como legenda das margens. O volume obtido foi de aproximadamente 0,116~m$^3$ (11\,490 pontos válidos; sem os limites das juntas passivas e da interferência seriam 0,180~m$^3$). Como as trajetórias também giram o disco, elas foram verificadas com as orientações reais de cada instante. Em todas as três, as seis pernas ficam dentro do curso, com margem mínima até o fim de curso de 50~mm no plano inclinado, 47~mm no elipsoide e 71~mm na superfície qualquer; o maior ângulo da junta universal é de 49, 49 e $50^\circ$, o da junta esférica de 54, 64 e $70^\circ$, e a menor distância entre pernas é de 80, 72 e 68~mm, respectivamente.
 
 % \figura{stewart-workspace.png}{Espaço de trabalho da plataforma calculado antes da trajetória: fronteira ($m=0$), corte colorido pela margem até o fim de curso e trajetória sobreposta.}{fig:stewart-workspace}
 
@@ -542,7 +550,7 @@ Dinâmica Euler--Lagrange & sistema aumentado da Equação~\eqref{eq:aumentado}:
 Integradores & $\ddot{\mathbf{q}}\rightarrow\dot{\mathbf{q}}\rightarrow\mathbf{q}$\\
 Cinemática Direta & Newton--Raphson a partir dos comprimentos medidos: pose obtida\\
 Dinâmica Inversa (ref) & força e multiplicadores calculados na trajetória desejada, para comparar com a força do controlador\\
-Registro e Análise & separação da força aplicada nos termos inercial, centrífugo, de Coriolis e gravitacional (dinâmica inversa com o estado integrado), restrições $\boldsymbol{\Phi}$ e gravação dos sinais\\
+Registro e Análise & separação da força aplicada nos termos inercial, centrífugo, de Coriolis e gravitacional (dinâmica inversa com o estado integrado), resíduos de fechamento em posição, velocidade e aceleração ($\boldsymbol{\Phi}$, $J_\Phi\dot{\mathbf{q}}$ e $J_\Phi\ddot{\mathbf{q}}+\dot J_\Phi\dot{\mathbf{q}}$) e gravação dos sinais\\
 Plataforma 3D (Simscape) & visualização no Mechanics Explorer\\
 \hline
 \end{tabular}
@@ -629,7 +637,7 @@ Para o plano inclinado, o erro final das pernas foi de $5\times10^{-12}$ m e a m
 Termo & Plano inclinado & Elipsoide & Superfície qualquer\\
 \hline
 Gravitacional & 36,77 N & 40,49 N & 37,00 N\\
-Inercial & 6,846 N & 7,373 N & 7,255 N\\
+Inercial & 6,846 N & 7,372 N & 7,254 N\\
 Centrífugo & 0,295 N & 0,230 N & 0,261 N\\
 Coriolis & 0,103 N & 0,115 N & 0,094 N\\
 Força máxima da perna & 41,8 N & 45,0 N & 44,3 N\\
@@ -666,7 +674,8 @@ Os arquivos da pasta \texttt{blocos} contêm as equações executadas dentro dos
 
     \item \textbf{\texttt{bloco\_cinematica\_inversa.m}, \texttt{bl\_ci.m}}: comprimentos, velocidades e acelerações das pernas e Jacobiano $J$.
 
-    \item \textbf{\texttt{bloco\_cinematica\_direta.m}}: cinemática direta por Newton--Raphson.
+    \item \textbf{\texttt{bloco\_cinematica\_direta.m}}: cinemática direta por mínimos quadrados amortecidos (Newton--Raphson em boa condição).
+    \item \textbf{\texttt{bl\_juntas.m}}: ângulos das juntas universal e esférica e menor distância entre as pernas, usados no espaço de trabalho e na verificação das trajetórias.
 
     \item \textbf{\texttt{bl\_rotacao.m}, \texttt{bl\_restricoes.m}, \texttt{bl\_modelo.m}}: matriz de rotação e matrizes $E$ e $E_b$; as seis restrições $\boldsymbol{\Phi}$, $J_\Phi$ e $\dot J_\Phi\dot{\mathbf{q}}$; matriz de massa $M$ do disco e das pernas (cilindro e haste), suas derivadas analíticas e os termos $\mathbf{H}_1$, $\mathbf{H}_2$ e $\mathbf{G}$.
 
@@ -676,7 +685,7 @@ Os arquivos da pasta \texttt{blocos} contêm as equações executadas dentro dos
 
     \item \textbf{\texttt{bloco\_dinamica\_inversa.m}, \texttt{bl\_dinamica\_inversa.m}, \texttt{bloco\_termos.m}}: força e multiplicadores na trajetória desejada e separação nos termos inercial, centrífugo, de Coriolis e gravitacional.
 
-    \item \textbf{\texttt{bloco\_restricoes.m}, \texttt{bloco\_pernas\_3d.m}}: valor das restrições durante a simulação e ângulos das pernas usados no modelo 3D.
+    \item \textbf{\texttt{bloco\_restricoes.m}, \texttt{bloco\_pernas\_3d.m}}: resíduos de fechamento em posição, velocidade e aceleração durante a simulação e ângulos das pernas usados no modelo 3D.
 
     \item \textbf{\texttt{parametros\_stewart.m}}: geometria, massas, cursos e cálculo automático dos ganhos.
 

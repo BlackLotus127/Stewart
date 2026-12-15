@@ -10,7 +10,7 @@ persistent tentou3d
 if nargin < 1, recriar = false; end
 % versao do diagrama: se o .slx foi gerado por uma versao anterior do
 % gerador (ex.: sem a superficie no 3D), ele e atualizado uma unica vez
-versao = 'stewart_EL v12 (restricao ||s||-L e dinamica do quadro, sem Baumgarte e sem atrito)';
+versao = 'stewart_EL v13 (dinamica do quadro; cin. direta DLS; residuos de fechamento r_p, r_v, r_a)';
 if ischar(recriar) && strcmp(recriar, 'versao'), msg = versao; return; end   % usado pelo InitFcn
 pasta = fileparts(mfilename('fullpath'));
 arq = fullfile(pasta, 'stewart_EL.slx');
@@ -218,11 +218,11 @@ end
 bloco_fcn(reg, 'Termos Dinamicos', [220 60 360 160], cod.termos);
 bloco_fcn(reg, 'Restricoes Phi', [220 230 360 300], cod.restricoes);
 liga(reg, 'q/1', 'Termos Dinamicos/1'); liga(reg, 'dq/1', 'Termos Dinamicos/2'); liga(reg, 'ddq/1', 'Termos Dinamicos/3');
-liga(reg, 'q/1', 'Restricoes Phi/1');   liga(reg, 'dq/1', 'Restricoes Phi/2');
+liga(reg, 'q/1', 'Restricoes Phi/1');   liga(reg, 'dq/1', 'Restricoes Phi/2');   liga(reg, 'ddq/1', 'Restricoes Phi/3');
 grava(reg, 'sl_termos', [460 100 540 120], 'Termos Dinamicos/1');
 grava(reg, 'sl_Phi',    [460 250 540 270], 'Restricoes Phi/1');
-scope(reg, 'Phi (deve ficar ~0)', 1, [460 300 500 330]);
-liga(reg, 'Restricoes Phi/1', 'Phi (deve ficar ~0)/1');
+scope(reg, 'Residuos de fechamento (~0)', 1, [460 300 500 330]);
+liga(reg, 'Restricoes Phi/1', 'Residuos de fechamento (~0)/1');
 vars = {'sl_q', 'sl_dq', 'sl_ddq', 'sl_F', 'sl_Lref', 'sl_lambda', 'sl_Fcalc', 'sl_Xcd', 'sl_Xref'};
 for k = 1:numel(vars)
     grava(reg, vars{k}, [620 40+60*(k-1) 700 60+60*(k-1)], [entradas{k} '/1']);

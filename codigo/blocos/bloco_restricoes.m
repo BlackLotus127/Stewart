@@ -1,4 +1,8 @@
-function Phi = bloco_restricoes(q, dq, par)
-% RESTRICOES: Phi_i = ||s_i|| - L_i, i = 1..6 (devem ficar ~0)
-Phi = bl_restricoes(q(:), dq(:), par);
+function r = bloco_restricoes(q, dq, ddq, par)
+% RESIDUOS DE FECHAMENTO (devem ficar ~0), r = [r_p ; r_v ; r_a] (18 x 1):
+%   posicao     r_p = Phi,  Phi_i = ||s_i|| - L_i            [m]
+%   velocidade  r_v = Jphi*q_d                               [m/s]
+%   aceleracao  r_a = Jphi*q_dd + Jphi_d*q_d                 [m/s^2]
+[Phi, Jphi, Jphid_qd] = bl_restricoes(q(:), dq(:), par);
+r = [Phi; Jphi*dq(:); Jphi*ddq(:) + Jphid_qd];
 end

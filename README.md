@@ -63,7 +63,7 @@ Clock → Planejamento de Trajetória → Cinemática Inversa → Controlador (t
    → ∫ (q̈ → q̇, CI q̇₀) → ∫ (q̇ → q, CI q₀) ─┐
         ↑______________ realimentação q, q̇ ┘
 
-linha de baixo:  L medido → Cinemática Direta (Newton-Raphson) → pose      (scope Pose ref × cin. direta)
+linha de baixo:  L medido → Cinemática Direta (DLS / Newton-Raphson) → pose      (scope Pose ref × cin. direta)
                  X, Ẋ, Ẍ desejados → Dinâmica Inversa → F calculada        (scope Forças controlador × calculada)
 ```
 
@@ -139,12 +139,13 @@ da pasta principal só preparam os dados, montam o modelo e desenham.
 |---|---|
 | `bloco_planejamento.m` | trajetória: lei quíntica + pose sobre a superfície (`bl_pose_superficie.m`) |
 | `bloco_cinematica_inversa.m` → `bl_ci.m` | `L`, `L̇`, `L̈` e Jacobiano `J` |
-| `bloco_cinematica_direta.m` (com `bl_cd` dentro) | Newton-Raphson nas 6 equações de fechamento |
+| `bloco_cinematica_direta.m` (com `bl_cd` dentro) | DLS (Newton-Raphson em boa condição) nas 6 equações de fechamento |
+| `bl_juntas.m` | ângulos das juntas U e S e distância entre pernas (espaço de trabalho) |
 | `bloco_controlador.m` | torque calculado no espaço das pernas |
 | `bloco_dinamica_EL.m` | dinâmica direta: `[M Jφᵀ; Jφ 0][q̈; λ] = b` |
 | `bloco_dinamica_inversa.m` → `bl_dinamica_inversa.m` | `F` e `λ` na trajetória desejada, separados por termo |
 | `bloco_pernas_3d.m` | ângulos de cada perna para o desenho 3D no Simscape |
-| `bloco_termos.m`, `bloco_restricoes.m` | termos inercial/centrífugo/Coriolis/gravitacional e `Φ` |
+| `bloco_termos.m`, `bloco_restricoes.m` | termos inercial/centrífugo/Coriolis/gravitacional e resíduos de fechamento `Φ`, `Jφq̇`, `Jφq̈ + J̇φq̇` |
 | `bl_rotacao.m`, `bl_restricoes.m`, `bl_modelo.m` | `R`, `E`, `E_b`; **6 restrições** `Φ_i`, `Jφ`, `J̇φq̇`; `M`, `H1`, `H2`, `D`, `G` |
 
 **Preparação, modelo e figuras: pasta principal**
