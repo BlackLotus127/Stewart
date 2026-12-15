@@ -487,13 +487,32 @@ O caminho do TCP no plano $xy$ tem forma de S, com 20~cm em $x$ e $\pm2{,}5$~cm 
 x(u)=x_0+L_xu,\qquad y(u)=A_y\sin\!\big(2\pi(u-\tfrac{1}{2})\big),\qquad z(u)=f\big(x(u),y(u)\big),\qquad u\in[0,1],
 \end{equation}
 
-com $x_0=-0{,}10$ m, $L_x=0{,}20$ m e $A_y=0{,}025$ m. A lei temporal, conforme o Capítulo~5 do material da disciplina, é um polinômio de quinta ordem, que garante velocidade e aceleração nulas no início e no fim:
+com $x_0=-0{,}10$ m, $L_x=0{,}20$ m e $A_y=0{,}025$ m.
 
+\paragraph{Lei temporal: polinômio de quinta ordem.} O parâmetro $u$ do caminho varia de 0 a 1 segundo uma lei temporal do Capítulo~5. Com o tempo normalizado $\tau=(t-t_{\mathrm{esp}})/T\in[0,1]$, em que $T=4$~s é a duração do movimento e $t_{\mathrm{esp}}=0{,}5$~s é a espera parada antes e depois (5~s no total), escreve-se
 \begin{equation}
-u(\tau)=10\tau^3-15\tau^4+6\tau^5,\qquad \tau=\frac{t-t_{\mathrm{esp}}}{T},
+u(\tau)=a_0+a_1\tau+a_2\tau^2+a_3\tau^3+a_4\tau^4+a_5\tau^5 .
 \end{equation}
+A plataforma parte do repouso e chega em repouso, e a força dos atuadores não deve dar saltos. Por isso são impostas seis condições de contorno: posição, velocidade e aceleração nos dois extremos,
+\begin{equation}
+u(0)=0,\quad u'(0)=0,\quad u''(0)=0,\qquad u(1)=1,\quad u'(1)=0,\quad u''(1)=0 .
+\end{equation}
+As três condições em $\tau=0$ dão $a_0=a_1=a_2=0$. As três condições em $\tau=1$ formam o sistema linear
+\begin{equation}
+\begin{bmatrix}1&1&1\\3&4&5\\6&12&20\end{bmatrix}
+\begin{bmatrix}a_3\\a_4\\a_5\end{bmatrix}=
+\begin{bmatrix}1\\0\\0\end{bmatrix}
+\quad\Longrightarrow\quad a_3=10,\quad a_4=-15,\quad a_5=6,
+\end{equation}
+e, portanto,
+\begin{equation}
+u=10\tau^3-15\tau^4+6\tau^5,\qquad
+\dot u=\frac{30\tau^2-60\tau^3+30\tau^4}{T},\qquad
+\ddot u=\frac{60\tau-180\tau^2+120\tau^3}{T^2}.
+\end{equation}
+A velocidade máxima ocorre no meio do movimento, $\dot u_{\max}=\dot u(\tau=\tfrac12)=\tfrac{15}{8T}$, e a aceleração máxima em $\tau=\tfrac{3-\sqrt3}{6}\approx0{,}211$ (raiz de $\dddot u=0$), com $\ddot u_{\max}=\tfrac{10}{\sqrt3\,T^2}\approx\tfrac{5{,}77}{T^2}$. Para $T=4$~s, $\dot u_{\max}=0{,}469$~s$^{-1}$ e $\ddot u_{\max}=0{,}361$~s$^{-2}$. Antes e depois do movimento, $u$ fica constante e $\dot u=\ddot u=0$.
 
-com $T=4$ s de movimento e $t_{\mathrm{esp}}=0{,}5$ s de espera antes e depois, totalizando 5 s.
+\paragraph{Por que quinta ordem.} São seis condições de contorno, e o polinômio de menor grau com seis coeficientes livres é o de quinta ordem. Um polinômio de terceira ordem tem só quatro coeficientes e atende apenas posição e velocidade: $u=3\tau^2-2\tau^3$, com $\ddot u=(6-12\tau)/T^2$. Nesse caso a aceleração salta de 0 para $6/T^2$ na partida e de $-6/T^2$ para 0 na chegada. Na dinâmica, a força dos atuadores depende de $M\ddot{\mathbf q}$, e no controle por torque calculado $\ddot{\mathbf L}_{\mathrm{ref}}$ entra diretamente na aceleração comandada. Um salto em $\ddot u$ produziria, então, um degrau de força nos atuadores e choques na estrutura. Com a quinta ordem, $\ddot u$ é contínua e nula nos extremos, a força varia suavemente desde o peso estático, e as junções com as esperas antes e depois do movimento são suaves. Pelo mesmo motivo não se usou o perfil trapezoidal de velocidade, que também tem saltos de aceleração. O custo é uma velocidade de pico maior ($15/8$ contra $3/2$ da terceira ordem), sem problema para os cursos e forças da tarefa.
 
 \paragraph{Referencial da ferramenta.} Em cada ponto do caminho, o referencial da ferramenta é montado com três vetores ortonormais. O eixo $z_f$ é a normal à superfície, o eixo $x_f$ é a tangente à trajetória projetada no plano normal a $z_f$, e o eixo $y_f$ é obtido pelo produto vetorial:
 
@@ -581,6 +600,9 @@ $M$ simétrica e positiva definida & ---\\
 Equilíbrio estático, $J^T\mathbf{F}=\mathbf{G}_X+J^T\mathbf{G}_L$ & $2\times10^{-15}$ N\\
 $\mathbf{G}=\partial E_p/\partial\mathbf{q}$ comparado a diferenças finitas & $9\times10^{-9}$\\
 Tempo de assentamento do 2.\textsuperscript{a} ordem com os ganhos automáticos & 0,250 s\\
+Polinômio de 5.\textsuperscript{a} ordem: condições de contorno e picos $15/8$ e $10/\sqrt3$ & $<10^{-14}$\\
+$\dot{\mathbf X}$ e $\ddot{\mathbf X}$ do planejamento comparados à derivada de $\mathbf X(t)$ & $3\times10^{-7}$ e $1\times10^{-6}$\\
+TCP sobre a superfície e referencial da ferramenta ortonormal & $5\times10^{-16}$\\
 \hline
 \end{tabular}
 \fonte{Elaborada pela autora.}

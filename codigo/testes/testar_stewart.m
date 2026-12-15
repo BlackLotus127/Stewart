@@ -142,6 +142,29 @@ for tipo = {'plano', 'elipsoide', 'livre'}
         abertas(FS) + abertas(FT) + (dist > 0.005), 0, nf);
 end
 
+% 10b) Planejamento (Cap. 5): polinomio de 5a ordem e derivadas da pose
+%   s(0)=0, s(1)=1, s_d = s_dd = 0 nas pontas; X_d e X_dd do bloco comparados
+%   com a derivada numerica (no tempo) da pose X(t) do proprio bloco
+s5   = @(u) 10*u.^3 - 15*u.^4 + 6*u.^5;
+s5d  = @(u) 30*u.^2 - 60*u.^3 + 30*u.^4;
+s5dd = @(u) 60*u - 180*u.^2 + 120*u.^3;
+nf = verifica('10b polinomio 5a ordem: condicoes de contorno', ...
+    abs(s5(0)) + abs(s5(1) - 1) + abs(s5d(0)) + abs(s5d(1)) + abs(s5dd(0)) + abs(s5dd(1)), 1e-14, nf);
+nf = verifica('10c picos: s_d max = 15/8, s_dd max = 10/sqrt(3)', ...
+    abs(s5d(0.5) - 15/8) + abs(s5dd((3 - sqrt(3))/6) - 10/sqrt(3)), 1e-12, nf);
+for tipo = {'plano', 'elipsoide', 'livre'}
+    p3 = par; p3.traj = stewart_param_trajetoria(tipo{1}, par);
+    tt = linspace(0.05, p3.traj.Ttotal - 0.05, 97); ht = 1e-4; e1 = 0; e2 = 0;
+    for k = 1:numel(tt)
+        [X0, Xd0, Xdd0] = bloco_planejamento(tt(k), p3);
+        Xp = bloco_planejamento(tt(k) + ht, p3); Xm = bloco_planejamento(tt(k) - ht, p3);
+        e1 = max(e1, norm(Xd0  - (Xp - Xm)/(2*ht)));
+        e2 = max(e2, norm(Xdd0 - (Xp - 2*X0 + Xm)/ht^2));
+    end
+    nf = verifica(sprintf('10d %-9s X_d = dX/dt', tipo{1}), e1, 1e-5, nf);
+    nf = verifica(sprintf('10e %-9s X_dd = d2X/dt2', tipo{1}), e2, 1e-4, nf);
+end
+
 if nf == 0, fprintf('\nTODOS OS TESTES PASSARAM.\n'); else, fprintf('\n%d TESTE(S) FALHARAM.\n', nf); end
 
 % 11) Texto exato de cada bloco do Simulink, ligado como no modelo

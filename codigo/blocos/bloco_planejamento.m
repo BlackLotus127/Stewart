@@ -11,6 +11,10 @@ function [X, dX, ddX] = bloco_planejamento(t, par)
 %          tempo (posicao, velocidade e aceleracao nulas nos extremos) aplicado
 %          ao parametro do caminho; pose pelo referencial da ferramenta.
 % METODO : regra da cadeia; X'(s) e X''(s) por diferencas finitas centrais.
+% POR QUE 5a ORDEM: 6 condicoes (s, s_d, s_dd = 0 em tau=0; s=1, s_d=s_dd=0 em
+%   tau=1) -> 6 coeficientes. a0=a1=a2=0 e [1 1 1; 3 4 5; 6 12 20]*[a3;a4;a5]
+%   = [1;0;0] -> a3=10, a4=-15, a5=6. A 3a ordem nao zera s_dd nas pontas
+%   (salto de 6/T^2 -> degrau de forca no torque calculado).
 % ---------------------------------------------------------
 tp = par.traj;
 tau = min(max((t - tp.espera)/tp.T, 0), 1);
