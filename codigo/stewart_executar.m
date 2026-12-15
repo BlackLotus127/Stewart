@@ -47,10 +47,10 @@ v = @(nome) valores(out, nome);
 [~, res.Fcalc]  = v('sl_Fcalc');          % dinamica inversa (bloco)
 [~, res.Xcd]    = v('sl_Xcd');            % cinematica direta (bloco)
 [~, res.Xref]   = v('sl_Xref');
-[~, T]          = v('sl_termos');           % 6 x 5 x N
+[~, T]          = v('sl_termos');           % 6 x 4 x N
 res.q = q; res.X = q(1:6,:); res.L = q(7:12,:);
-nomes = {'inercial','centrifugo','coriolis','atrito','gravitacional'};
-for j = 1:5, res.termos.(nomes{j}) = squeeze(T(:,j,:)); end
+nomes = {'inercial','centrifugo','coriolis','gravitacional'};
+for j = 1:4, res.termos.(nomes{j}) = squeeze(T(:,j,:)); end
 end
 
 function [t, M] = valores(out, nome)
@@ -61,7 +61,7 @@ if ndims(M) == 2
     M = M.';                                 % N x n -> n x N (sinal 1-D)
 elseif size(M, 2) == 1
     M = reshape(M, size(M,1), []);           % n x 1 x N -> n x N (sinal 2-D coluna)
-end                                          % 6 x 5 x N (termos) fica como esta
+end                                          % 6 x 4 x N (termos) fica como esta
 end
 
 %% ======================================================================
@@ -88,7 +88,7 @@ y = [X0; bl_ci(X0, zeros(6,1), zeros(6,1), par); zeros(12,1)];
 z = zeros(6,N);
 res.t = t; res.q = zeros(12,N); res.qd = res.q; res.qdd = res.q;
 res.F = z; res.lambda = z; res.Lref = z; res.Phi = z; res.Fcalc = z; res.Xcd = z; res.Xref = z;
-nomes = {'inercial','centrifugo','coriolis','atrito','gravitacional'};
+nomes = {'inercial','centrifugo','coriolis','gravitacional'};
 for j = 1:numel(nomes), res.termos.(nomes{j}) = z; end
 
 for k = 1:N

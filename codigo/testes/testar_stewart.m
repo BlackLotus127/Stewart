@@ -75,12 +75,12 @@ T = bloco_termos(q, qd, qdd, par);
 nf = verifica('6d soma dos termos = F', norm(sum(T,2) - F), 1e-10, nf);
 
 % 5b) G = dEp/dq (diferencas finitas da energia potencial)
-[~, ~, ~, ~, Gq] = bl_modelo(qa, qda, par, 1);
+[~, ~, ~, Gq] = bl_modelo(qa, qda, par, 1);
 Gn = zeros(12,1);
 for k = 1:12
     dq = zeros(12,1); dq(k) = h;
-    [~, ~, ~, ~, ~, Epp] = bl_modelo(qa+dq, qda, par, 1);
-    [~, ~, ~, ~, ~, Epm] = bl_modelo(qa-dq, qda, par, 1);
+    [~, ~, ~, ~, Epp] = bl_modelo(qa+dq, qda, par, 1);
+    [~, ~, ~, ~, Epm] = bl_modelo(qa-dq, qda, par, 1);
     Gn(k) = (Epp - Epm)/(2*h);
 end
 nf = verifica('5b G = dEp/dq', norm(Gq - Gn), 1e-6, nf);
@@ -92,24 +92,24 @@ Xh = par.X_home;
 F0 = bloco_dinamica_inversa(Xh, z6, z6, par);
 [~, ~, ~, J0] = bl_ci(Xh, z6, z6, par);
 L0 = bl_ci(Xh, z6, z6, par);
-[~, ~, ~, ~, G0] = bl_modelo([Xh; L0], zeros(12,1), par, 1);
+[~, ~, ~, G0] = bl_modelo([Xh; L0], zeros(12,1), par, 1);
 nf = verifica('7 estatica: J''*F = G_X + J''*G_L', norm(J0.'*F0 - (G0(1:6) + J0.'*G0(7:12))), 1e-9, nf);
 fprintf('   F estatico por perna = %s N (peso total %.2f N)\n', mat2str(F0.', 4), ...
     9.81*(par.mp + 6*(par.mc + par.ma)));
 
-% 8) Conservacao de energia (F = 0, sem atrito)
-p2 = par; p2.mu = 0;
+% 8) Conservacao de energia (F = 0; o modelo nao tem atrito)
+p2 = par;
 f = @(t, y) [y(13:24); bloco_dinamica_EL(z6, y(1:12), y(13:24), p2)];
 op = odeset('RelTol', 1e-10, 'AbsTol', 1e-12);
 [~, Y] = ode45(f, [0 0.15], [q; qd], op);
 E = zeros(size(Y,1),1); Pn = E;
 for k = 1:size(Y,1)
     qk = Y(k,1:12).'; qdk = Y(k,13:24).';
-    [Mk, ~, ~, ~, ~, Epk] = bl_modelo(qk, qdk, p2, 1);
+    [Mk, ~, ~, ~, Epk] = bl_modelo(qk, qdk, p2, 1);
     E(k) = 0.5*qdk.'*Mk*qdk + Epk;
     Pn(k) = norm(bl_restricoes(qk, qdk, p2));
 end
-nf = verifica('8 energia conservada (F=0, mu=0)', max(abs(E - E(1))), 1e-6, nf);
+nf = verifica('8 energia conservada (F=0)', max(abs(E - E(1))), 1e-6, nf);
 nf = verifica('8b deriva das restricoes', max(Pn), 1e-8, nf);
 
 % 9) Ganhos automaticos: 2% e 5%
@@ -233,10 +233,12 @@ for tipo = {'plano', 'elipsoide', 'livre'}
     ddq = bloco_dinamica_EL(F, y(1:12), y(13:24), par);
     T = bloco_termos(y(1:12), y(13:24), ddq, par);
     Phi = bloco_restricoes(y(1:12), y(13:24), par);
-    nf = verifica(sprintf('%-9s cin. direta = pose integrada', tipo{1}), errCD, 1e-7, nf);   % difere so pela deriva de Phi
+    % sem estabilizacao (exatamente Jphi*q_dd = -Jphi_d*q_d do quadro) Phi deriva um pouco com a
+    % integracao: aqui (T = 1 s, passo 2 ms) fica ~1e-7 m; no Simulink (T = 4 s, 1 ms) ~2e-10 m
+    nf = verifica(sprintf('%-9s cin. direta = pose integrada', tipo{1}), errCD, 1e-6, nf);   % difere so pela deriva de Phi
     nf = verifica(sprintf('%-9s F controlador ~ F calculada', tipo{1}), errF, 1e-2, nf);
     nf = verifica(sprintf('%-9s termos = forca aplicada', tipo{1}), norm(sum(T,2) - F), 1e-9, nf);
-    nf = verifica(sprintf('%-9s Phi ~ 0 no fim', tipo{1}), norm(Phi), 1e-9, nf);
+    nf = verifica(sprintf('%-9s Phi ~ 0 no fim', tipo{1}), norm(Phi), 1e-6, nf);
     fprintf('   %-9s erro final das pernas = %.2e m\n', tipo{1}, norm(bloco_cinematica_inversa(bloco_planejamento(t(end), par), zeros(6,1), zeros(6,1), par) - y(7:12)));
 end
 if nf == 0, fprintf('\nTODOS OS TESTES DOS BLOCOS PASSARAM.\n'); else, error('%d teste(s) falharam.', nf); end

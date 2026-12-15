@@ -307,10 +307,10 @@ c = {
 '   TODAS as contas estao dentro dos blocos MATLAB Function; do MATLAB vem so "par", q0 e qd0.'
 ''
 '   Coordenadas: q = [x y z phi theta psi L1..L6] (12).'
-'   Restricoes: 6 (uma por perna)  Phi_i = 1/2 (s_i''s_i - L_i^2) = 0,  s_i = p + R P_i - B_i.'
+'   Restricoes: 6 (uma por perna)  Phi_i = ||s_i|| - L_i = 0,  s_i = p + R P_i - B_i.'
 '   GDL = 12 - 6 = 6.'
-'   Dinamica: [M Jphi''; Jphi 0][q_dd; lambda] = [tau - H1 - H2 - D - G; -Jphi_d q_d]'
-'   H1 = centrifugo, H2 = Coriolis, D = atrito viscoso, G = gravidade, tau = [0; F].'
+'   Dinamica: [M Jphi''; Jphi 0][q_dd; lambda] = [tau - H1 - H2 - G; -Jphi_d q_d]'
+'   H1 = centrifugo, H2 = Coriolis, G = gravidade, tau = [0; F].'
 ''
 'c) SIMULAR: roda o modelo; o controlador (torque calculado) segue a trajetoria.'
 '   Ganhos automaticos: wn tal que o 2a ordem assente em ts (criterio 2% ou 5%),'
@@ -324,7 +324,7 @@ c = {
 ''
 'e) Graficos: desejado x obtido (posicao, velocidade, aceleracao), erro,'
 '   forca do controlador x forca calculada, termos (inercial, centrifugo, Coriolis,'
-'   atrito, gravitacional), lambda e Phi.'
+'   gravitacional), lambda e Phi.'
 ''
 'f) Scopes do Simulink: os mesmos sinais vistos dentro do proprio modelo.'
 };
@@ -424,7 +424,7 @@ function stewart_graficos(res, tr, par, rotulo)
 %  2) erro em cada junta (perna)
 %  3) forca de controle do Simulink x forca calculada pela dinamica inversa
 %     (as duas vem dos blocos do Simulink: Controlador e Dinamica Inversa)
-%  4) analise dos termos: inercial, centrifugo, Coriolis, atrito, gravitacional
+%  4) analise dos termos: inercial, centrifugo, Coriolis, gravitacional
 %  5) multiplicadores de Lagrange e restricoes Phi (deriva numerica)
 if nargin < 4, rotulo = ''; end
 t = res.t(:).';
@@ -482,18 +482,18 @@ for i = 1:6
 end
 
 c = aba('Termos da dinamica');
-nomes = {'inercial','centrifugo','coriolis','atrito','gravitacional'};
-cores = [0 0.45 0.74; 0.85 0.33 0.10; 0.93 0.69 0.13; 0.49 0.18 0.56; 0 0 0];
+nomes = {'inercial','centrifugo','coriolis','gravitacional'};
+cores = [0 0.45 0.74; 0.85 0.33 0.10; 0.93 0.69 0.13; 0 0 0];
 for i = 1:6
     sp(c,3,2,i); hold on
-    for j = 1:5
+    for j = 1:4
         plot(t, res.termos.(nomes{j})(i,:), 'Color', cores(j,:), 'LineWidth', 1.2);
     end
     grid on; ylabel(sprintf('perna %d [N]', i)); xlabel('t [s]');
-    if i == 1, legend('inercial','centrifugo','Coriolis','atrito viscoso','gravitacional', 'Location', 'best'); title('Contribuicao de cada termo na forca'); end
+    if i == 1, legend('inercial','centrifugo','Coriolis','gravitacional', 'Location', 'best'); title('Contribuicao de cada termo na forca'); end
 end
 fprintf('\nPico de cada termo (max sobre pernas e tempo) - %s\n', rotulo);
-for j = 1:5
+for j = 1:4
     fprintf('  %-14s %10.4g N\n', nomes{j}, max(abs(res.termos.(nomes{j})(:))));
 end
 

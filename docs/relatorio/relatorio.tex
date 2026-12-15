@@ -98,7 +98,7 @@ Este trabalho apresenta a modelagem, o controle e a simulação de uma plataform
 
 Inicialmente são obtidas a cinemática inversa, a cinemática direta e o Jacobiano da plataforma. Em seguida, a dinâmica é obtida pelo método de Euler--Lagrange com multiplicadores de Lagrange, adequado a cadeias fechadas, indicando quais e quantas restrições são utilizadas. O modelo foi implementado no Simulink conforme o diagrama visto em aula: relógio, planejamento de trajetória, cinemática inversa, controlador, dinâmica de Euler--Lagrange e integradores.
 
-A plataforma executa trajetórias sobre um plano inclinado, sobre um elipsoide e sobre uma superfície qualquer, com a ferramenta sempre normal à superfície. O espaço de trabalho é calculado antes da trajetória, os ganhos do controlador são calculados automaticamente a partir do tempo de assentamento desejado e a força obtida no Simulink é comparada com a força calculada pela dinâmica inversa, separada nos termos inercial, centrífugo, de Coriolis, de atrito e gravitacional.
+A plataforma executa trajetórias sobre um plano inclinado, sobre um elipsoide e sobre uma superfície qualquer, com a ferramenta sempre normal à superfície. O espaço de trabalho é calculado antes da trajetória, os ganhos do controlador são calculados automaticamente a partir do tempo de assentamento desejado e a força obtida no Simulink é comparada com a força calculada pela dinâmica inversa, separada nos termos inercial, centrífugo, de Coriolis e gravitacional.
 
 \section{Desenvolvimento}
 
@@ -160,7 +160,6 @@ Comprimento do cilindro e da haste & $c$, $h$ & 0,35 m\\
 Raio do cilindro e da haste & $r_c$, $r_h$ & 0,022 m; 0,012 m\\
 Posição do CM do cilindro e da haste & $k_c=c/2$, $k_h=h/2$ & 0,175 m\\
 Inércia transversal do cilindro e da haste & $I_c$, $I_h$ & $6{,}20$ e $3{,}07\times10^{-3}$ kg\,m$^2$\\
-Atrito viscoso de cada atuador & $\mu$ & 8,0 N\,s/m\\
 Força máxima do atuador & $F_{\max}$ & 400 N\\
 \hline
 \end{tabular}
@@ -238,10 +237,10 @@ em que $\mathbf{u}_i$ é o vetor unitário na direção da perna. Igualando os d
 \mathbf{s}_i=\mathbf{p}+R\,\mathbf{P}_i-\mathbf{B}_i=L_i\,\mathbf{u}_i .
 \end{equation}
 
-A direção $\mathbf{u}_i$ depende dos dois ângulos da junta universal, que não fazem parte de $\mathbf{q}$. Como $\|\mathbf{u}_i\|=1$, ela é eliminada tomando a norma dos dois lados, $\mathbf{s}_i^T\mathbf{s}_i=L_i^2$. Escrevendo na forma $\Phi_i=0$, com o fator $\tfrac12$ para simplificar a derivada, obtêm-se as \textbf{seis equações de restrição}, uma por perna:
+A direção $\mathbf{u}_i$ depende dos dois ângulos da junta universal, que não fazem parte de $\mathbf{q}$. Como $\|\mathbf{u}_i\|=1$, ela é eliminada tomando a norma dos dois lados, $\|\mathbf{s}_i\|=L_i$. Escrevendo o fechamento na forma $\Phi_i=0$, como no quadro (equação de fechamento menos o comprimento da perna), obtêm-se as \textbf{seis equações de restrição}, uma por perna:
 
 \begin{equation}
-\Phi_i(\mathbf{q})=\tfrac{1}{2}\left(\mathbf{s}_i^T\mathbf{s}_i-L_i^2\right)=0,\qquad i=1,\dots,6.
+\Phi_i(\mathbf{q})=\|\mathbf{s}_i\|-L_i=0,\qquad \mathbf{u}_i=\frac{\mathbf{s}_i}{\|\mathbf{s}_i\|},\qquad i=1,\dots,6.
 \end{equation}
 
 O número de graus de liberdade é, portanto, $12-6=6$, que corresponde aos seis atuadores. O critério de Grübler confirma esse valor: com $n=14$ corpos (base, disco, seis cilindros e seis hastes) e $j=18$ juntas (seis U com 2 GDL, seis P com 1 GDL e seis S com 3 GDL, $\sum f_i=36$),
@@ -250,21 +249,20 @@ O número de graus de liberdade é, portanto, $12-6=6$, que corresponde aos seis
 \text{GDL}=6(n-1-j)+\sum f_i=6(14-1-18)+36=6 .
 \end{equation}
 
-Derivando $\Phi_i$ no tempo, com $\dot{\mathbf{s}}_i=\dot{\mathbf{p}}+\boldsymbol{\omega}\times\mathbf{r}_i$, $\mathbf{s}_i^T(\boldsymbol{\omega}\times\mathbf{r}_i)=(\mathbf{r}_i\times\mathbf{s}_i)^T\boldsymbol{\omega}$ e $\boldsymbol{\omega}=E\dot{\boldsymbol{\eta}}$,
+Derivando $\Phi_i$ no tempo, com $d\|\mathbf{s}_i\|/dt=\mathbf{u}_i^T\dot{\mathbf{s}}_i$, $\dot{\mathbf{s}}_i=\mathbf{v}_i=\dot{\mathbf{p}}+\boldsymbol{\omega}\times\mathbf{r}_i$, $\mathbf{u}_i^T(\boldsymbol{\omega}\times\mathbf{r}_i)=(\mathbf{r}_i\times\mathbf{u}_i)^T\boldsymbol{\omega}$ e $\boldsymbol{\omega}=E\dot{\boldsymbol{\eta}}$,
 
 \begin{equation}
-\dot\Phi_i=\mathbf{s}_i^T\dot{\mathbf{p}}+(\mathbf{r}_i\times\mathbf{s}_i)^TE\,\dot{\boldsymbol{\eta}}-L_i\dot L_i .
+\dot\Phi_i=\mathbf{u}_i^T\dot{\mathbf{p}}+(\mathbf{r}_i\times\mathbf{u}_i)^TE\,\dot{\boldsymbol{\eta}}-\dot L_i=J_{(i,:)}\dot{\mathbf{X}}-\dot L_i ,
 \end{equation}
 
-Como $\mathbf{s}_i=L_i\mathbf{u}_i$, a Equação acima é $\dot\Phi_i=L_i\,(J_{(i,:)}\dot{\mathbf{X}}-\dot L_i)$, com $J$ o Jacobiano da Equação~\eqref{eq:jac}. Logo, $J_\Phi=\operatorname{diag}(L_i)\,[J\ \ -I_6]$. O bloco de $J_\Phi$ em relação aos comprimentos é $-\operatorname{diag}(L_i)$, invertível para $L_i>0$: as seis restrições são \emph{sempre independentes}, inclusive em singularidades da plataforma. Já a possibilidade de comandar todos os movimentos do disco pelas pernas depende de $J$ ter posto 6, o que é verificado no espaço de trabalho pelo número de condição. A forma $\Phi_i=\tfrac12(\mathbf{s}_i^T\mathbf{s}_i-L_i^2)$ impõe o mesmo fechamento que $\|\mathbf{s}_i\|-L_i=0$, pois as duas diferem pelo fator $\tfrac12(\|\mathbf{s}_i\|+L_i)>0$; ela foi escolhida por não ter raiz quadrada.
-
-Assim, $\dot{\boldsymbol{\Phi}}=J_\Phi\dot{\mathbf{q}}$, em que a matriz das restrições $J_\Phi=\partial\boldsymbol{\Phi}/\partial\mathbf{q}$, de dimensão $6\times12$, tem linhas
+com $J$ o Jacobiano da Equação~\eqref{eq:jac}. Assim, $\dot{\boldsymbol{\Phi}}=J_\Phi\dot{\mathbf{q}}$, em que a matriz das restrições $J_\Phi=\partial\boldsymbol{\Phi}/\partial\mathbf{q}$, de dimensão $6\times12$, é
 
 \begin{equation}
-J_{\Phi(i,:)}=\begin{bmatrix}\mathbf{s}_i^T & (\mathbf{r}_i\times\mathbf{s}_i)^TE & -L_i\,\mathbf{e}_i^T\end{bmatrix},
+J_\Phi=\begin{bmatrix}J & -I_6\end{bmatrix},\qquad
+J_{\Phi(i,:)}=\begin{bmatrix}\mathbf{u}_i^T & (\mathbf{r}_i\times\mathbf{u}_i)^TE & -\mathbf{e}_i^T\end{bmatrix},
 \end{equation}
 
-em que $\mathbf{e}_i$ é o $i$-ésimo vetor da base canônica de $\mathbb{R}^6$. Como as restrições valem durante todo o movimento,
+em que $\mathbf{e}_i$ é o $i$-ésimo vetor da base canônica de $\mathbb{R}^6$. O bloco de $J_\Phi$ em relação aos comprimentos é $-I_6$: as seis restrições são \emph{sempre independentes}, inclusive em singularidades da plataforma. Já a possibilidade de comandar todos os movimentos do disco pelas pernas depende de $J$ ter posto 6, o que é verificado no espaço de trabalho pelo número de condição. Também é preciso evitar $\cos\theta=0$, singularidade da representação por ângulos de Euler ZYX (a matriz $E$ perde posto), que é diferente da singularidade mecânica de $J$; nas trajetórias deste trabalho $|\theta|$ fica longe de $90^\circ$. Como as restrições valem durante todo o movimento,
 
 \begin{equation}
 \dot{\boldsymbol{\Phi}}=J_\Phi\dot{\mathbf{q}}=\mathbf{0},\qquad
@@ -276,8 +274,10 @@ J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot{\mathbf{q}},
 com
 
 \begin{equation}
-(\dot J_\Phi\dot{\mathbf{q}})_i=\dot{\mathbf{s}}_i^T\dot{\mathbf{s}}_i+\mathbf{s}_i^T\left[(\dot E\dot{\boldsymbol{\eta}})\times\mathbf{r}_i+\boldsymbol{\omega}\times(\boldsymbol{\omega}\times\mathbf{r}_i)\right]-\dot L_i^2.
+(\dot J_\Phi\dot{\mathbf{q}})_i=\mathbf{u}_i^T\left[(\dot E\dot{\boldsymbol{\eta}})\times\mathbf{r}_i+\boldsymbol{\omega}\times(\boldsymbol{\omega}\times\mathbf{r}_i)\right]+\frac{\mathbf{v}_i^T(I_3-\mathbf{u}_i\mathbf{u}_i^T)\,\mathbf{v}_i}{\|\mathbf{s}_i\|},
 \end{equation}
+
+que reúne os termos de $\ddot\Phi_i$ que não multiplicam $\ddot{\mathbf{q}}$: o primeiro vem de $\ddot{\mathbf{s}}_i$ (aceleração centrípeta da ancoragem no disco) e o segundo de $\dot{\mathbf{u}}_i=(I_3-\mathbf{u}_i\mathbf{u}_i^T)\mathbf{v}_i/\|\mathbf{s}_i\|$. Como $\partial\Phi_i/\partial L_i=-1$ é constante, $\ddot L_i$ só aparece em $J_\Phi\ddot{\mathbf{q}}$.
 
 \subsection{Modelo de figuras simples e energias}
 
@@ -296,50 +296,52 @@ A velocidade da direção da perna vem da derivada de $\mathbf{u}_i$. Como $\dot
 \dot{\mathbf{u}}_i=A_i\dot{\mathbf{X}},\qquad A_i=\frac{(I_3-\mathbf{u}_i\mathbf{u}_i^T)\,G_{s,i}}{\|\mathbf{s}_i\|},
 \end{equation}
 
-e as velocidades dos centros de massa e a velocidade angular da perna são
+Como no quadro, a energia de cada corpo $b$ é escrita com a velocidade do seu centro de massa e a sua velocidade angular, ambas lineares em $\dot{\mathbf{q}}$ por meio dos Jacobianos $J_{L,b}$ (linear) e $J_{A,b}$ (angular):
 
 \begin{equation}
-\mathbf{v}_{c,i}=k_c\,\dot{\mathbf{u}}_i,\qquad
-\mathbf{v}_{h,i}=(L_i-k_h)\,\dot{\mathbf{u}}_i+\dot L_i\,\mathbf{u}_i,\qquad
-\boldsymbol{\omega}_i=\mathbf{u}_i\times\dot{\mathbf{u}}_i .
+\begin{gathered}
+E_{c,b}=\tfrac{1}{2}m_b\,\dot{\mathbf{p}}_{CM,b}^T\dot{\mathbf{p}}_{CM,b}+\tfrac{1}{2}\boldsymbol{\omega}_b^T\,{}^0I_b\,\boldsymbol{\omega}_b,\qquad
+E_{p,b}=-m_b\,\mathbf{g}^T\mathbf{p}_{CM,b},\\
+\dot{\mathbf{p}}_{CM,b}=J_{L,b}\dot{\mathbf{q}},\qquad \boldsymbol{\omega}_b=J_{A,b}\dot{\mathbf{q}},
+\end{gathered}
 \end{equation}
 
-Como $\mathbf{u}_i^T\dot{\mathbf{u}}_i=0$, a energia de cada perna se separa em uma parte de giro e outra de deslizamento. As energias cinética, potencial e de dissipação são
+de modo que $E_c=\sum_bE_{c,b}=\tfrac12\dot{\mathbf{q}}^TM\dot{\mathbf{q}}$ com $M=\sum_b\big(m_bJ_{L,b}^TJ_{L,b}+J_{A,b}^T\,{}^0I_b\,J_{A,b}\big)$ e $E_p=\sum_bE_{p,b}$. Os Jacobianos de cada corpo são:
 
-\begin{equation}
-\begin{split}
-E_c&=\tfrac{1}{2}m_p\dot{\mathbf{p}}^T\dot{\mathbf{p}}+\tfrac{1}{2}\boldsymbol{\omega}_P^TI_P\boldsymbol{\omega}_P+\sum_{i=1}^{6}\left[\tfrac{1}{2}k_i\,\|\dot{\mathbf{u}}_i\|^2+\tfrac{1}{2}m_a\dot L_i^2\right]=\tfrac{1}{2}\dot{\mathbf{q}}^TM(\mathbf{q})\dot{\mathbf{q}},\\
-k_i&=m_ck_c^2+I_c+m_a(L_i-k_h)^2+I_h,
-\end{split}
-\end{equation}
+\begin{itemize}
+\item disco: $\mathbf{p}_{CM}=\mathbf{p}$, $J_L=[I_3\ \ \mathbf{0}\ \ \mathbf{0}]$, $J_A=[\mathbf{0}\ \ E\ \ \mathbf{0}]$ e ${}^0I=R\,I_PR^T$, o que dá $J_A^T\,{}^0I\,J_A=E^TRI_PR^TE=E_b^TI_PE_b$, com $E_b=R^TE$;
+\item cilindro da perna $i$: $\mathbf{p}_{CM}=\mathbf{B}_i+k_c\mathbf{u}_i$, $J_L=[k_cA_i\ \ \mathbf{0}]$ e $J_A=[[\mathbf{u}_i]_\times A_i\ \ \mathbf{0}]$, pois $\boldsymbol{\omega}_i=\mathbf{u}_i\times\dot{\mathbf{u}}_i$;
+\item haste da perna $i$: $\mathbf{p}_{CM}=\mathbf{B}_i+(L_i-k_h)\mathbf{u}_i$, $J_L=[(L_i-k_h)A_i\ \ \mathbf{u}_i\mathbf{e}_i^T]$ e o mesmo $J_A$ do cilindro.
+\end{itemize}
+
+Como $\mathbf{u}_i^TA_i=\mathbf{0}$, o deslizamento $\dot L_i\mathbf{u}_i$ é perpendicular ao giro, e como $[\mathbf{u}_i]_\times A_i\dot{\mathbf{X}}$ é perpendicular à perna, a inércia transversal entra como $I_cA_i^TA_i$ (e $I_hA_i^TA_i$). Somando os corpos,
 
 \begin{equation}
 M(\mathbf{q})=\begin{bmatrix}
 \operatorname{blkdiag}(m_pI_3,\ E_b^TI_PE_b)+\sum_i k_i\,A_i^TA_i & \mathbf{0}\\
 \mathbf{0} & m_aI_6
-\end{bmatrix},
+\end{bmatrix},\qquad k_i=m_ck_c^2+I_c+m_a(L_i-k_h)^2+I_h,
 \end{equation}
 
 \begin{equation}
-E_p=-\mathbf{g}^T\Big(m_p\mathbf{p}+\sum_{i=1}^{6}\big[m_c(\mathbf{B}_i+k_c\mathbf{u}_i)+m_a(\mathbf{B}_i+(L_i-k_h)\mathbf{u}_i)\big]\Big),\qquad
-E_d=\tfrac{1}{2}\mu\sum_{i=1}^{6}\dot L_i^2.
+E_p=-\mathbf{g}^T\Big(m_p\mathbf{p}+\sum_{i=1}^{6}\big[m_c(\mathbf{B}_i+k_c\mathbf{u}_i)+m_a(\mathbf{B}_i+(L_i-k_h)\mathbf{u}_i)\big]\Big).
 \end{equation}
 
 Assim, a massa das pernas acopla a translação e a rotação do disco, e $M$ passa a depender da pose do disco e dos comprimentos das pernas.
 
 \subsection{Dinâmica de Euler--Lagrange com multiplicadores de Lagrange}
 
-Com o lagrangiano $\mathcal{L}=E_c-E_p$, a equação de Euler--Lagrange com multiplicadores, na forma apresentada no Capítulo~4 do material da disciplina e no quadro das aulas de 09/11 e 11/11, é
+Com o lagrangiano $\mathcal{L}=E_c-E_p$, a equação de Euler--Lagrange com multiplicadores é escrita como no quadro das aulas de 09/11 e 11/11, com os esforços externos levados às coordenadas generalizadas pelos Jacobianos transpostos:
 
 \begin{equation}
 \mathbf{Q}_{\mathrm{ext}}+\boldsymbol{\tau}
-=\frac{d}{dt}\left(\frac{\partial\mathcal{L}}{\partial\dot{\mathbf{q}}}\right)-\frac{\partial\mathcal{L}}{\partial\mathbf{q}}+\frac{\partial E_d}{\partial\dot{\mathbf{q}}}+J_\Phi^T\boldsymbol{\lambda},
+=\frac{d}{dt}\left(\frac{\partial E_c}{\partial\dot{\mathbf{q}}}\right)-\frac{\partial E_c}{\partial\mathbf{q}}+\frac{\partial E_p}{\partial\mathbf{q}}+J_\Phi^T\boldsymbol{\lambda},
 \end{equation}
 
-em que o termo $\partial E_d/\partial\dot{\mathbf{q}}$ representa a força dissipativa do atrito viscoso, $\mathbf{Q}_{\mathrm{dis}}=-\partial E_d/\partial\dot{\mathbf{q}}$, e $\mathbf{Q}_{\mathrm{ext}}$ são forças externas aplicadas. Nas simulações deste trabalho não há carga externa, isto é, $\mathbf{Q}_{\mathrm{ext}}=\mathbf{0}$. Desenvolvida, a equação fornece
+em que $\mathbf{Q}_{\mathrm{ext}}=\sum_b\big(J_{L,b}^T\mathbf{F}_b+J_{A,b}^T\mathbf{M}_b\big)$ reúne forças e momentos externos aplicados aos corpos. Nas simulações deste trabalho não há carga externa, isto é, $\mathbf{Q}_{\mathrm{ext}}=\mathbf{0}$. Desenvolvida, a equação fornece, como no Capítulo~4 do material da disciplina,
 
 \begin{equation}
-\mathbf{Q}_{\mathrm{ext}}+\boldsymbol{\tau}=M\ddot{\mathbf{q}}+\mathbf{H}_1+\mathbf{H}_2+\mathbf{D}+\mathbf{G}+J_\Phi^T\boldsymbol{\lambda}.
+\mathbf{Q}_{\mathrm{ext}}+\boldsymbol{\tau}=M\ddot{\mathbf{q}}+\mathbf{H}_1+\mathbf{H}_2+\mathbf{G}+J_\Phi^T\boldsymbol{\lambda}.
 \label{eq:el}
 \end{equation}
 
@@ -396,7 +398,6 @@ Termo & Expressão & Significado\\
 $M\ddot{\mathbf{q}}$ & $M(\mathbf{q})$ acima & inercial\\
 $\mathbf{H}_1$ & $\sum_j D_{ijj}\dot q_j^2$ & centrífugo\\
 $\mathbf{H}_2$ & $\sum_{j<k}2D_{ijk}\dot q_j\dot q_k$ & Coriolis\\
-$\mathbf{D}$ & $[\mathbf{0}_6;\ \mu\dot{\mathbf{L}}]$ & atrito viscoso ($\partial E_d/\partial\dot{\mathbf{q}}$)\\
 $\mathbf{G}$ & $\big[[-m_p\mathbf{g};\mathbf{0}_3]-\sum_i w_iA_i^T\mathbf{g};\ -m_a\mathbf{g}^T\mathbf{u}_i\big]$ & gravitacional ($\partial E_p/\partial\mathbf{q}$)\\
 $J_\Phi^T\boldsymbol{\lambda}$ & --- & esforços de restrição da cadeia fechada\\
 $\boldsymbol{\tau}$ & $[\mathbf{0}_6;\ \mathbf{F}]$ & forças dos atuadores, só nas coordenadas $L_i$\\
@@ -413,12 +414,12 @@ Juntando a Equação~\eqref{eq:el} com $J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot
 \begin{bmatrix}M & J_\Phi^T\\ J_\Phi & 0\end{bmatrix}
 \begin{bmatrix}\ddot{\mathbf{q}}\\ \boldsymbol{\lambda}\end{bmatrix}
 =
-\begin{bmatrix}\boldsymbol{\tau}-\mathbf{H}_1-\mathbf{H}_2-\mathbf{D}-\mathbf{G}+\mathbf{Q}_{\mathrm{ext}}\\
--\dot J_\Phi\dot{\mathbf{q}}-2\alpha\dot{\boldsymbol{\Phi}}-\beta^2\boldsymbol{\Phi}\end{bmatrix}.
+\begin{bmatrix}\boldsymbol{\tau}-\mathbf{H}_1-\mathbf{H}_2-\mathbf{G}+\mathbf{Q}_{\mathrm{ext}}\\
+-\dot J_\Phi\dot{\mathbf{q}}\end{bmatrix}.
 \label{eq:aumentado}
 \end{equation}
 
-Os termos $2\alpha\dot{\boldsymbol{\Phi}}+\beta^2\boldsymbol{\Phi}$ são uma estabilização numérica (método de Baumgarte), com $\alpha=\beta=20$: o erro de restrição obedece a $\ddot{\boldsymbol{\Phi}}+2\alpha\dot{\boldsymbol{\Phi}}+\beta^2\boldsymbol{\Phi}=\mathbf{0}$, um sistema de segunda ordem com amortecimento crítico e $\omega=20$~rad/s. O sinal de $\boldsymbol{\lambda}$ segue a Equação~\eqref{eq:el} ($+J_\Phi^T\boldsymbol{\lambda}$); a convenção com $-J_\Phi^T\boldsymbol{\lambda}$ apenas inverte o sinal dos multiplicadores. Os termos de Baumgarte apenas corrigem a deriva numérica das restrições causada pela integração; com $\alpha=\beta=0$ o sistema é exatamente $J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot{\mathbf{q}}$. A aceleração $\ddot{\mathbf{q}}$ passa por dois integradores, $\ddot{\mathbf{q}}\rightarrow\dot{\mathbf{q}}\rightarrow\mathbf{q}$, com condições iniciais $\dot{\mathbf{q}}_0$ e $\mathbf{q}_0$.
+Esse é exatamente o sistema $A\mathbf{x}=\mathbf{b}$ do quadro: a segunda linha é $J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot{\mathbf{q}}$, sem nenhum termo adicional de correção. O sinal de $\boldsymbol{\lambda}$ segue o quadro ($+J_\Phi^T\boldsymbol{\lambda}$ no lado do movimento); a convenção com $-J_\Phi^T\boldsymbol{\lambda}$ apenas inverte o sinal dos multiplicadores. Como a integração numérica impõe $\ddot{\boldsymbol{\Phi}}=\mathbf{0}$ e não $\boldsymbol{\Phi}=\mathbf{0}$, as restrições $\boldsymbol{\Phi}$ são calculadas e registradas durante toda a simulação, para verificar que o mecanismo continua fechado: o estado inicial satisfaz $\boldsymbol{\Phi}=\mathbf{0}$ e $J_\Phi\dot{\mathbf{q}}=\mathbf{0}$ e, com passo de 1~ms, a maior violação ao longo das trajetórias fica abaixo de $2\times10^{-10}$~m (Tabela~\ref{tab:desempenho}), de modo que não é necessária estabilização adicional. A aceleração $\ddot{\mathbf{q}}$ passa por dois integradores, $\ddot{\mathbf{q}}\rightarrow\dot{\mathbf{q}}\rightarrow\mathbf{q}$, com condições iniciais $\dot{\mathbf{q}}_0$ e $\mathbf{q}_0$.
 
 \subsection{Dinâmica inversa e separação dos termos}
 
@@ -427,14 +428,14 @@ Dado um movimento compatível com as restrições, $(\mathbf{q},\dot{\mathbf{q}}
 \begin{equation}
 \begin{bmatrix}S & -J_\Phi^T\end{bmatrix}
 \begin{bmatrix}\mathbf{F}\\ \boldsymbol{\lambda}\end{bmatrix}
-=M\ddot{\mathbf{q}}+\mathbf{H}_1+\mathbf{H}_2+\mathbf{D}+\mathbf{G}-\mathbf{Q}_{\mathrm{ext}},\qquad
+=M\ddot{\mathbf{q}}+\mathbf{H}_1+\mathbf{H}_2+\mathbf{G}-\mathbf{Q}_{\mathrm{ext}},\qquad
 S=\begin{bmatrix}\mathbf{0}_{6\times6}\\ I_6\end{bmatrix}.
 \end{equation}
 
 Como o lado direito é uma soma, e o sistema é linear, a força de cada perna se separa na contribuição de cada termo:
 
 \begin{equation}
-\mathbf{F}=\mathbf{F}_{\mathrm{inercial}}+\mathbf{F}_{\text{centrífugo}}+\mathbf{F}_{\mathrm{Coriolis}}+\mathbf{F}_{\mathrm{atrito}}+\mathbf{F}_{\mathrm{gravitacional}}.
+\mathbf{F}=\mathbf{F}_{\mathrm{inercial}}+\mathbf{F}_{\text{centrífugo}}+\mathbf{F}_{\mathrm{Coriolis}}+\mathbf{F}_{\mathrm{gravitacional}}.
 \end{equation}
 
 Como verificação estática, na pose de referência com $\dot{\mathbf{q}}=\ddot{\mathbf{q}}=\mathbf{0}$, o trabalho virtual dá $J^T\mathbf{F}=\mathbf{G}_X+J^T\mathbf{G}_L$, em que $\mathbf{G}=[\mathbf{G}_X;\mathbf{G}_L]$; sem a massa das pernas isso se reduz a $J^T\mathbf{F}=[0\ 0\ m_pg\ 0\ 0\ 0]^T$. Cada perna faz $F_i=11{,}05$~N: ela sustenta a sua parte dos 39,2~N do disco e parte do peso da própria perna, enquanto o restante do peso das pernas vai direto para as juntas universais da base.
@@ -541,7 +542,7 @@ Dinâmica Euler--Lagrange & sistema aumentado da Equação~\eqref{eq:aumentado}:
 Integradores & $\ddot{\mathbf{q}}\rightarrow\dot{\mathbf{q}}\rightarrow\mathbf{q}$\\
 Cinemática Direta & Newton--Raphson a partir dos comprimentos medidos: pose obtida\\
 Dinâmica Inversa (ref) & força e multiplicadores calculados na trajetória desejada, para comparar com a força do controlador\\
-Registro e Análise & separação da força aplicada nos termos inercial, centrífugo, de Coriolis, de atrito e gravitacional (dinâmica inversa com o estado integrado), restrições $\boldsymbol{\Phi}$ e gravação dos sinais\\
+Registro e Análise & separação da força aplicada nos termos inercial, centrífugo, de Coriolis e gravitacional (dinâmica inversa com o estado integrado), restrições $\boldsymbol{\Phi}$ e gravação dos sinais\\
 Plataforma 3D (Simscape) & visualização no Mechanics Explorer\\
 \hline
 \end{tabular}
@@ -570,10 +571,10 @@ Verificação & Erro obtido\\
 \hline
 Cinemática direta da cinemática inversa: $\mathbf{X}$ recuperado & $7\times10^{-16}$\\
 Jacobiano $J$ comparado a diferenças finitas & $10^{-10}$\\
-$J_\Phi$ e $\dot J_\Phi\dot{\mathbf{q}}$ comparados a diferenças finitas & $5\times10^{-11}$\\
+$J_\Phi$ e $\dot J_\Phi\dot{\mathbf{q}}$ comparados a diferenças finitas & $2\times10^{-10}$\\
 $\mathbf{H}_1+\mathbf{H}_2=\dot M\dot{\mathbf{q}}-\partial E_c/\partial\mathbf{q}$ & $8\times10^{-10}$\\
-Dinâmica direta da dinâmica inversa: $\ddot{\mathbf{q}}$ recuperado & $4\times10^{-14}$\\
-Conservação de energia ($\mathbf{F}=\mathbf{0}$, $\mu=0$) & $7\times10^{-12}$ J\\
+Dinâmica direta da dinâmica inversa: $\ddot{\mathbf{q}}$ recuperado & $1\times10^{-14}$\\
+Conservação de energia ($\mathbf{F}=\mathbf{0}$) & $2\times10^{-10}$ J\\
 $M$ simétrica e positiva definida & ---\\
 Equilíbrio estático, $J^T\mathbf{F}=\mathbf{G}_X+J^T\mathbf{G}_L$ & $2\times10^{-15}$ N\\
 $\mathbf{G}=\partial E_p/\partial\mathbf{q}$ comparado a diferenças finitas & $9\times10^{-9}$\\
@@ -595,15 +596,15 @@ A plataforma parte 4~mm abaixo do início da trajetória, para evidenciar o asse
 \hline
 Superfície & \begin{tabular}[c]{@{}c@{}}Erro máx. das\\ pernas ($t>1$ s)\end{tabular} & \begin{tabular}[c]{@{}c@{}}Assentamento\\ (2\,\%)\end{tabular} & $\max\lVert\boldsymbol{\Phi}\rVert$ & \begin{tabular}[c]{@{}c@{}}$\max|\mathbf{F}-\mathbf{F}_{\mathrm{calc}}|$\\ ($t>1$ s)\end{tabular}\\
 \hline
-Plano inclinado & $3{,}7\times10^{-9}$ m & 0,250 s & $2{,}2\times10^{-12}$ & $1{,}3\times10^{-6}$ N\\
-Elipsoide & $3{,}6\times10^{-9}$ m & 0,250 s & $2{,}2\times10^{-12}$ & $1{,}2\times10^{-6}$ N\\
-Superfície qualquer & $5{,}1\times10^{-9}$ m & 0,250 s & $2{,}4\times10^{-12}$ & $1{,}5\times10^{-6}$ N\\
+Plano inclinado & $3{,}7\times10^{-9}$ m & 0,250 s & $1{,}4\times10^{-10}$ m & $0{,}9\times10^{-6}$ N\\
+Elipsoide & $3{,}6\times10^{-9}$ m & 0,250 s & $1{,}5\times10^{-10}$ m & $0{,}9\times10^{-6}$ N\\
+Superfície qualquer & $5{,}1\times10^{-9}$ m & 0,250 s & $1{,}9\times10^{-10}$ m & $1{,}1\times10^{-6}$ N\\
 \hline
 \end{tabular}
 \fonte{Elaborada pela autora.}
 \end{table}
 
-Para o plano inclinado, o erro final das pernas foi de $5\times10^{-12}$ m e a maior violação das restrições foi $|\Phi|=2{,}2\times10^{-12}$. O erro inicial de 4~mm é eliminado no tempo de assentamento pedido, e em seguida o comprimento, a velocidade e a aceleração de cada perna coincidem com os valores desejados. A pose obtida pela cinemática direta acompanha a pose desejada e coincide com a pose integrada pela dinâmica, isto é, a cinemática direta reproduz o estado do sistema.
+Para o plano inclinado, o erro final das pernas foi de $5\times10^{-12}$ m e a maior violação das restrições foi $|\Phi|=1{,}4\times10^{-10}$~m, sem nenhuma estabilização além da equação do quadro. O erro inicial de 4~mm é eliminado no tempo de assentamento pedido, e em seguida o comprimento, a velocidade e a aceleração de cada perna coincidem com os valores desejados. A pose obtida pela cinemática direta acompanha a pose desejada e coincide com a pose integrada pela dinâmica, isto é, a cinemática direta reproduz o estado do sistema.
 
 % \figura{stewart-pernas.png}{Comprimento das pernas: desejado (tracejado) e obtido (contínuo).}{fig:stewart-pernas}
 
@@ -629,7 +630,6 @@ Termo & Plano inclinado & Elipsoide & Superfície qualquer\\
 \hline
 Gravitacional & 36,77 N & 40,49 N & 37,00 N\\
 Inercial & 6,846 N & 7,373 N & 7,255 N\\
-Atrito viscoso & 2,772 N & 2,728 N & 2,477 N\\
 Centrífugo & 0,295 N & 0,230 N & 0,261 N\\
 Coriolis & 0,103 N & 0,115 N & 0,094 N\\
 Força máxima da perna & 41,8 N & 45,0 N & 44,3 N\\
@@ -638,9 +638,9 @@ Força máxima da perna & 41,8 N & 45,0 N & 44,3 N\\
 \fonte{Elaborada pela autora.}
 \end{table}
 
-O termo gravitacional domina, pois as pernas sustentam continuamente o peso do disco e parte do próprio peso; ele varia com a inclinação das pernas, que muda ao longo do caminho. O termo inercial vem em seguida, já que o disco e as pernas aceleram ao longo do caminho e giram para acompanhar a tangente e a normal. O atrito viscoso fica abaixo de 3~N. Com a massa e o giro das pernas, os termos centrífugo e de Coriolis passam a ter contribuição das pernas (rotação das pernas e acoplamento entre $\dot L_i$ e a velocidade do disco), mas continuam pequenos, de 0,1 a 0,3~N: eles crescem com o produto das velocidades ($\dot q_j^2$ e $\dot q_j\dot q_k$), e a velocidade máxima do disco é de apenas 0,12 a 0,16~m/s. Em movimentos mais rápidos esses termos cresceriam com o quadrado da velocidade e deixariam de ser desprezíveis. Os multiplicadores de Lagrange variam suavemente ao longo do movimento, e as restrições permanecem praticamente nulas durante toda a simulação.
+O termo gravitacional domina, pois as pernas sustentam continuamente o peso do disco e parte do próprio peso; ele varia com a inclinação das pernas, que muda ao longo do caminho. O termo inercial vem em seguida, já que o disco e as pernas aceleram ao longo do caminho e giram para acompanhar a tangente e a normal. Com a massa e o giro das pernas, os termos centrífugo e de Coriolis passam a ter contribuição das pernas (rotação das pernas e acoplamento entre $\dot L_i$ e a velocidade do disco), mas continuam pequenos, de 0,1 a 0,3~N: eles crescem com o produto das velocidades ($\dot q_j^2$ e $\dot q_j\dot q_k$), e a velocidade máxima do disco é de apenas 0,12 a 0,16~m/s. Em movimentos mais rápidos esses termos cresceriam com o quadrado da velocidade e deixariam de ser desprezíveis. Os multiplicadores de Lagrange variam suavemente ao longo do movimento, e as restrições permanecem praticamente nulas durante toda a simulação.
 
-% \figura{stewart-termos.png}{Contribuição dos termos inercial, centrífugo, de Coriolis, de atrito e gravitacional na força das pernas (escala logarítmica).}{fig:stewart-termos}
+% \figura{stewart-termos.png}{Contribuição dos termos inercial, centrífugo, de Coriolis e gravitacional na força das pernas (escala logarítmica).}{fig:stewart-termos}
 
 % \figura{stewart-lambda-phi.png}{Multiplicadores de Lagrange e valor das seis restrições $\Phi_i$ ao longo da simulação.}{fig:stewart-lambda}
 
@@ -668,17 +668,17 @@ Os arquivos da pasta \texttt{blocos} contêm as equações executadas dentro dos
 
     \item \textbf{\texttt{bloco\_cinematica\_direta.m}}: cinemática direta por Newton--Raphson.
 
-    \item \textbf{\texttt{bl\_rotacao.m}, \texttt{bl\_restricoes.m}, \texttt{bl\_modelo.m}}: matriz de rotação e matrizes $E$ e $E_b$; as seis restrições $\boldsymbol{\Phi}$, $J_\Phi$ e $\dot J_\Phi\dot{\mathbf{q}}$; matriz de massa $M$ do disco e das pernas (cilindro e haste), suas derivadas analíticas e os termos $\mathbf{H}_1$, $\mathbf{H}_2$, $\mathbf{D}$ e $\mathbf{G}$.
+    \item \textbf{\texttt{bl\_rotacao.m}, \texttt{bl\_restricoes.m}, \texttt{bl\_modelo.m}}: matriz de rotação e matrizes $E$ e $E_b$; as seis restrições $\boldsymbol{\Phi}$, $J_\Phi$ e $\dot J_\Phi\dot{\mathbf{q}}$; matriz de massa $M$ do disco e das pernas (cilindro e haste), suas derivadas analíticas e os termos $\mathbf{H}_1$, $\mathbf{H}_2$ e $\mathbf{G}$.
 
     \item \textbf{\texttt{bloco\_controlador.m}}: controle por torque calculado no espaço das pernas.
 
     \item \textbf{\texttt{bloco\_dinamica\_EL.m}}: dinâmica direta pelo sistema aumentado com multiplicadores de Lagrange.
 
-    \item \textbf{\texttt{bloco\_dinamica\_inversa.m}, \texttt{bl\_dinamica\_inversa.m}, \texttt{bloco\_termos.m}}: força e multiplicadores na trajetória desejada e separação nos termos inercial, centrífugo, de Coriolis, de atrito e gravitacional.
+    \item \textbf{\texttt{bloco\_dinamica\_inversa.m}, \texttt{bl\_dinamica\_inversa.m}, \texttt{bloco\_termos.m}}: força e multiplicadores na trajetória desejada e separação nos termos inercial, centrífugo, de Coriolis e gravitacional.
 
     \item \textbf{\texttt{bloco\_restricoes.m}, \texttt{bloco\_pernas\_3d.m}}: valor das restrições durante a simulação e ângulos das pernas usados no modelo 3D.
 
-    \item \textbf{\texttt{parametros\_stewart.m}}: geometria, massas, cursos, estabilização de Baumgarte e cálculo automático dos ganhos.
+    \item \textbf{\texttt{parametros\_stewart.m}}: geometria, massas, cursos e cálculo automático dos ganhos.
 
     \item \textbf{\texttt{stewart\_param\_trajetoria.m}, \texttt{stewart\_trajetoria.m}}: parâmetros das superfícies e amostragem da trajetória desejada para o espaço de trabalho e os gráficos.
 

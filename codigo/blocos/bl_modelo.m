@@ -1,4 +1,4 @@
-function [M, H1, H2, D, G, Ep] = bl_modelo(q, qd, par, fm)
+function [M, H1, H2, G, Ep] = bl_modelo(q, qd, par, fm)
 % Termos de Euler-Lagrange (Cap. 4) com o disco E as pernas.  fm = fator de
 % massa (1 = modelo exato; o controlador pode usar outro valor).
 %
@@ -17,9 +17,8 @@ function [M, H1, H2, D, G, Ep] = bl_modelo(q, qd, par, fm)
 %          k_i = mc*kc^2 + Ic + mh*(L_i - kh)^2 + Ih
 %   M_LL = mh*I6 ,  M_XL = 0  (pois u_i'*A_i = 0)
 % Energia potencial  Ep = -g'*(mp*p + sum_i [mc*c_cil + mh*c_haste])
-% Dissipacao         Ed = 1/2*mu*sum(L_i_d^2)
 %   H1_i = sum_j D_ijj*q_dj^2 (centrifugo) ; H2_i = sum_{j<k} 2*D_ijk*q_dj*q_dk (Coriolis)
-%   D_ijk = 1/2*(dM_ij/dq_k + dM_ik/dq_j - dM_jk/dq_i) ;  D = dEd/dq_d ;  G = dEp/dq
+%   D_ijk = 1/2*(dM_ij/dq_k + dM_ik/dq_j - dM_jk/dq_i) ;  G = dEp/dq
 mp = par.mp*fm; Ip = par.Ip*fm;
 mc = par.mc*fm; Ic = par.Ic*fm; mh = par.ma*fm; Ih = par.Ih*fm;
 kc = par.kc; kh = par.kh; g = par.g;
@@ -83,7 +82,6 @@ for k = 1:12
     H1(k) = H1(k) - 0.5*(diag(Dk).'*(qd.^2));
 end
 H2 = Md*qd - 0.5*Hq - H1;
-D = [zeros(6,1); par.mu*qd(7:12)];
 end
 
 function S = cruz(v)

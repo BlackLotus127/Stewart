@@ -72,26 +72,26 @@ q = [ x  y  z  φ  θ  ψ  L1  L2  L3  L4  L5  L6 ]ᵀ        (12 coordenadas)
 a perna 1 também ganha uma equação (ancora a pose) e as outras cinco fecham os cinco ciclos.
 
 **São 6 equações de restrição**, uma por perna; cada uma compara o caminho pela perna (`B_i + L_i u_i`) com o
-caminho pelo disco (`p + R P_i`) e elimina a direção `u_i` tomando a norma:
+caminho pelo disco (`p + R P_i`) e elimina a direção `u_i` tomando a norma (forma do quadro e do PDF de referência):
 
 ```
-Φ_i(q) = ½ ( s_iᵀ s_i − L_i² ) = 0 ,    i = 1, …, 6
+Φ_i(q) = ‖s_i‖ − L_i = 0 ,    u_i = s_i/‖s_i‖ ,    i = 1, …, 6
 ```
 
 Graus de liberdade: `12 − 6 = 6` (Grübler: 14 corpos, 18 juntas U/P/S → 6). Matriz das restrições (6 × 12):
 
 ```
-Jφ(i,:) = [ s_iᵀ ,  (r_i × s_i)ᵀ E ,  −L_i e_iᵀ ]          Φ̇ = Jφ q̇ = 0
+Jφ(i,:) = [ u_iᵀ ,  (r_i × u_i)ᵀ E ,  −e_iᵀ ]   →   Jφ = [ J  −I₆ ]          Φ̇ = Jφ q̇ = 0
 ```
 
-Como `s_i = L_i u_i`, vale `Jφ = diag(L_i) [ J  −I₆ ]`: o bloco das pernas `−diag(L_i)` é invertível, então as
-6 restrições são **sempre independentes** (mesmo em singularidade da plataforma, que é `posto J < 6`).
-`½(sᵀs − L²)` e `‖s‖ − L` impõem o mesmo fechamento (diferem pelo fator `½(‖s‖ + L) > 0`).
+O bloco das pernas é `−I₆`, então as 6 restrições são **sempre independentes** (mesmo em singularidade
+da plataforma, que é `posto J < 6`). A singularidade dos ângulos de Euler (`cos θ = 0`) é outra coisa
+e não ocorre nas trajetórias.
 
 Derivando mais uma vez, como no quadro: `Φ̈ = Jφ q̈ + J̇φ q̇ = 0  ⇒  Jφ q̈ = −J̇φ q̇`, com
 
 ```
-(J̇φ q̇)_i = ṡ_iᵀ ṡ_i + s_iᵀ [ (Ė η̇) × r_i + ω × (ω × r_i) ] − L̇_i²
+(J̇φ q̇)_i = u_iᵀ [ (Ė η̇) × r_i + ω × (ω × r_i) ] + v_iᵀ (I − u_i u_iᵀ) v_i / ‖s_i‖ ,   v_i = ṗ + ω × r_i
 ```
 
 ## 5. Energias (`blocos/bl_modelo.m`)
@@ -107,13 +107,18 @@ Modelo de "figuras simples" (v2 p. 1):
 u̇_i = A_i Ẋ ,   A_i = (I − u_i u_iᵀ) G_s,i / ‖s_i‖ ,   G_s,i = [ I₃  −[r_i]× E ]
 v_cil = k_c u̇_i ,   v_haste = (L_i − k_h) u̇_i + L̇_i u_i ,   ω_perna = u_i × u̇_i
 
+Por corpo, como no quadro: Ec_b = ½ m_b ṗ_CMᵀ ṗ_CM + ½ ω_bᵀ I_b ω_b ,  Ep_b = −m_b gᵀ p_CM ,
+ṗ_CM = J_L q̇ ,  ω_b = J_A q̇  →  M = Σ_b ( m_b J_Lᵀ J_L + J_Aᵀ I_b J_A )
+  disco:    J_L = [I₃ 0 0] ,               J_A = [0 E 0]
+  cilindro: J_L = [k_c A_i  0] ,           J_A = [[u_i]× A_i  0]
+  haste:    J_L = [(L_i−k_h) A_i  u_i e_iᵀ] , J_A = [[u_i]× A_i  0]
+
 Ec = ½ m_p ṗᵀṗ + ½ ω_Pᵀ I_P ω_P + Σ [ ½ k_i ‖u̇_i‖² + ½ m_a L̇_i² ] = ½ q̇ᵀ M(q) q̇
 k_i = m_c k_c² + I_c + m_a (L_i − k_h)² + I_h
 M(q) = [ blkdiag(m_p I₃, E_bᵀ I_P E_b) + Σ k_i A_iᵀA_i      0
                           0                             m_a I₆ ]
 
 Ep = − gᵀ ( m_p p + Σ [ m_c (B_i + k_c u_i) + m_a (B_i + (L_i − k_h) u_i) ] )
-Ed = ½ μ Σ L̇_i²                              (dissipação: atrito viscoso)
 ```
 
 As derivadas `∂M/∂q` (para os coeficientes `D_ijk`) são analíticas: disco por `∂E_b/∂φ, ∂E_b/∂θ`; pernas por
@@ -124,13 +129,13 @@ As derivadas `∂M/∂q` (para os coeficientes `D_ijk`) são analíticas: disco 
 Conforme o quadro, com `L = Ec − Ep`:
 
 ```
-Qext + Qdis + τ = d/dt(∂L/∂q̇) − ∂L/∂q + ∂Ed/∂q̇ + Jφᵀ λ
+Qext + τ = d/dt(∂Ec/∂q̇) − ∂Ec/∂q + ∂Ep/∂q + Jφᵀ λ        (Qext = Σ J_Lᵀ F + J_Aᵀ M externos)
 ```
 
-Desenvolvendo (como `∂Ep/∂q̇ = 0`):
+Desenvolvendo (Cap. 4):
 
 ```
-Qext + τ = M q̈ + H1(q̇²) + H2(q̇_j q̇_k) + D(q̇) + G(q) + Jφᵀ λ
+Qext + τ = M q̈ + H1(q̇²) + H2(q̇_j q̇_k) + G(q) + Jφᵀ λ
 ```
 
 | termo | expressão | significado |
@@ -138,7 +143,6 @@ Qext + τ = M q̈ + H1(q̇²) + H2(q̇_j q̇_k) + D(q̇) + G(q) + Jφᵀ λ
 | `M q̈` | `M(q)` acima | inercial |
 | `H1_i` | `Σ_j D_ijj q̇_j²` | centrífugo |
 | `H2_i` | `Σ_{j<k} 2 D_ijk q̇_j q̇_k` | Coriolis |
-| `D` | `[0₆ ; μ L̇]` | atrito viscoso (`∂Ed/∂q̇`) |
 | `G` | `[ [−m_p g; 0₃] − Σ w_i A_iᵀ g ;  −m_a gᵀu_i ]`, `w_i = m_c k_c + m_a (L_i − k_h)` | gravitacional (`∂Ep/∂q`) |
 | `Jφᵀλ` | — | esforços de restrição (cadeia fechada) |
 | `τ` | `[0₆ ; F]` | os atuadores agem só nas coordenadas `L_i` |
@@ -161,12 +165,12 @@ Juntando a equação de movimento e `Jφ q̈ = −J̇φ q̇`, obtém-se o sistem
 dimensão 18 × 18 aqui:
 
 ```
-[ M     Jφᵀ ] [ q̈ ]   [ τ − H1 − H2 − D − G + Qext ]
-[ Jφ    0   ] [ λ  ] = [ −J̇φ q̇ − 2α Φ̇ − β² Φ        ]
+[ M     Jφᵀ ] [ q̈ ]   [ τ − H1 − H2 − G + Qext ]
+[ Jφ    0   ] [ λ  ] = [ −J̇φ q̇                  ]
 ```
 
-Os termos `2αΦ̇ + β²Φ` (estabilização de Baumgarte, `α = β = 20`) só corrigem a deriva numérica
-da integração. Com `α = β = 0`, o sistema é exatamente o do quadro. Em seguida vêm os dois
+Exatamente o quadro (`Jφ q̈ = −J̇φ q̇`), sem termo de correção. `Φ` é registrado durante a simulação:
+partindo de `Φ = 0` e `Jφ q̇ = 0`, com passo de 1 ms, a violação máxima fica abaixo de 2e−10 m. Em seguida vêm os dois
 integradores do diagrama: `q̈ → ∫ → q̇ → ∫ → q`, com as condições iniciais `q̇₀` e `q₀`.
 
 ## 8. Dinâmica inversa (bloco `Dinamica Inversa (ref)`, `blocos/bl_dinamica_inversa.m`)
@@ -174,11 +178,11 @@ integradores do diagrama: `q̈ → ∫ → q̇ → ∫ → q`, com as condiçõe
 Dado um movimento compatível `(q, q̇, q̈)`, há 12 equações e 12 incógnitas (`F` e `λ`):
 
 ```
-[ S   −Jφᵀ ] [ F ; λ ] = M q̈ + H1 + H2 + D + G − Qext ,       S = [0₆ ; I₆]
+[ S   −Jφᵀ ] [ F ; λ ] = M q̈ + H1 + H2 + G − Qext ,       S = [0₆ ; I₆]
 ```
 
 Como o sistema é linear no lado direito, a força de cada perna se separa em
-`F = F_inercial + F_centrífugo + F_Coriolis + F_atrito + F_gravitacional`. Essa decomposição
+`F = F_inercial + F_centrífugo + F_Coriolis + F_gravitacional`. Essa decomposição
 é usada na análise dos termos pedida no v2.
 
 **Verificação estática** (pose de referência, `q̇ = q̈ = 0`), por trabalho virtual: `Jᵀ F = G_X + Jᵀ G_L`
@@ -238,7 +242,7 @@ Pontos perto de singularidade (`cond(J) > 200`) recebem `m < 0`.
 | Jφ = ∂Φ/∂q e J̇φ q̇ | 1e−11 |
 | H1 + H2 = Ṁq̇ − ∂Ec/∂q (coeficientes D_ijk) | 1e−10 |
 | dinâmica direta(inversa) = q̈ | 1e−14 |
-| energia conservada (F = 0, μ = 0) | 2e−12 J |
+| energia conservada (F = 0) | 2e−10 J |
 | equilíbrio estático | 1e−14 N |
 
 ## 13. Resultados de referência (simulação MATLAB puro / Octave, `simular_sem_simulink, em stewart_executar.m`)
@@ -248,9 +252,9 @@ trajetória, para mostrar o assentamento do controlador.
 
 | superfície | erro máx. das pernas (t > 1 s) | assentamento 2 % | máx. \|Φ\| | máx. \|F − F_calc\| (t > 1 s) |
 |---|---|---|---|---|
-| plano inclinado | 3,7e−9 m | 0,250 s (pedido 0,25 s) | 2,2e−12 | 1,3e−6 N |
-| elipsoide | 3,6e−9 m | 0,250 s | 2,2e−12 | 1,2e−6 N |
-| superfície qualquer | 5,1e−9 m | 0,250 s | 2,4e−12 | 1,5e−6 N |
+| plano inclinado | 3,7e−9 m | 0,250 s (pedido 0,25 s) | 1,4e−10 m | 0,9e−6 N |
+| elipsoide | 3,6e−9 m | 0,250 s | 1,5e−10 m | 0,9e−6 N |
+| superfície qualquer | 5,1e−9 m | 0,250 s | 1,9e−10 m | 1,1e−6 N |
 
 **Análise dos termos** (pico sobre as 6 pernas e o tempo; modelo com massa, giro e peso das pernas):
 
@@ -258,13 +262,11 @@ trajetória, para mostrar o assentamento do controlador.
 |---|---|---|---|
 | gravitacional | 36,8 N | 40,5 N | 37,0 N |
 | inercial | 6,8 N | 7,4 N | 7,3 N |
-| atrito viscoso | 2,8 N | 2,7 N | 2,5 N |
 | centrífugo | 0,30 N | 0,23 N | 0,26 N |
 | Coriolis | 0,10 N | 0,11 N | 0,09 N |
 
 Na trajetória (20 cm em 4 s, velocidade máxima do disco ≈ 0,12–0,16 m/s, giro de ±38° em ψ), o termo
-**gravitacional domina**. O **inercial** vem em seguida, porque o disco acelera e gira. O **atrito** fica
-abaixo de 3 N. O **centrífugo** e o de **Coriolis** ficam entre 0,1 e 0,3 N (agora com a parte das pernas): são pequenos, como esperado
+**gravitacional domina**. O **inercial** vem em seguida, porque o disco acelera e gira. O **centrífugo** e o de **Coriolis** ficam entre 0,1 e 0,3 N (agora com a parte das pernas): são pequenos, como esperado
 em baixas velocidades, porque crescem com o produto das velocidades (q̇²). A força do controlador coincide com a força calculada
 pela dinâmica inversa assim que o erro inicial de 4 mm é corrigido. As figuras de `docs/figuras_octave/` são
 da trajetória anterior (menor) e servem só de referência visual; os gráficos do relatório devem sair do

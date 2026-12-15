@@ -144,7 +144,7 @@ da pasta principal só preparam os dados, montam o modelo e desenham.
 | `bloco_dinamica_EL.m` | dinâmica direta: `[M Jφᵀ; Jφ 0][q̈; λ] = b` |
 | `bloco_dinamica_inversa.m` → `bl_dinamica_inversa.m` | `F` e `λ` na trajetória desejada, separados por termo |
 | `bloco_pernas_3d.m` | ângulos de cada perna para o desenho 3D no Simscape |
-| `bloco_termos.m`, `bloco_restricoes.m` | termos inercial/centrífugo/Coriolis/atrito/gravitacional e `Φ` |
+| `bloco_termos.m`, `bloco_restricoes.m` | termos inercial/centrífugo/Coriolis/gravitacional e `Φ` |
 | `bl_rotacao.m`, `bl_restricoes.m`, `bl_modelo.m` | `R`, `E`, `E_b`; **6 restrições** `Φ_i`, `Jφ`, `J̇φq̇`; `M`, `H1`, `H2`, `D`, `G` |
 
 **Preparação, modelo e figuras: pasta principal**
@@ -154,7 +154,7 @@ da pasta principal só preparam os dados, montam o modelo e desenham.
 | `app_stewart_dinamica.m` | **interface com botões** (comece por aqui); dentro dele também o espaço de trabalho e os gráficos do relatório |
 | `stewart_executar.m` | trajetória + simulação de uma superfície; leitura dos sinais do Simulink; mesma malha sem Simulink (RK4) |
 | `stewart_preparar_modelo.m` | abre o `.slx` existente (ou cria); dentro dele a montagem do modelo e a plataforma 3D em Simscape (com os referenciais) |
-| `parametros_stewart.m` | geometria (ancoragens), massas, cursos, Baumgarte e ganhos automáticos (2 % / 5 %) |
+| `parametros_stewart.m` | geometria (ancoragens), massas, cursos e ganhos automáticos (2 % / 5 %) |
 | `stewart_param_trajetoria.m` | parâmetros constantes da superfície e da trajetória |
 | `stewart_trajetoria.m` | amostra a trajetória do bloco de planejamento (workspace, cursos e gráficos) |
 | `stewart_codigo_blocos.m` | monta o texto de cada bloco do Simulink a partir de `blocos/` |

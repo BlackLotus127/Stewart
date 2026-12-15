@@ -50,14 +50,7 @@ par.kc = c_cil/2;                      % junta U -> CM do cilindro [m]
 par.kh = c_has/2;                      % CM da haste -> junta esferica [m]
 par.Ic = par.mc*(3*r_cil^2 + c_cil^2)/12;   % inercia transversal no CM [kg m^2]
 par.Ih = par.ma*(3*r_has^2 + c_has^2)/12;
-par.mu = 8.0;                          % atrito viscoso do atuador [N.s/m]
 par.g  = [0;0;-9.81];                  % gravidade em {0} (z para cima)
-
-%% Estabilizacao de Baumgarte (evita deriva numerica de Phi)
-% Phi_dd + 2*alfa*Phi_d + beta^2*Phi = 0. Com alfa=beta=0 fica
-% exatamente o quadro: Jphi*q_dd = -Jphi_d*q_d.
-par.baum_alfa = 20;
-par.baum_beta = 20;
 
 %% Controle (torque calculado no espaco das pernas)
 par.ctrl.ts       = o.ts;        % tempo de assentamento desejado [s]
