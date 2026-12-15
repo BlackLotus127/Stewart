@@ -5,6 +5,12 @@ function tp = stewart_param_trajetoria(tipo, par, opc)
 %   opc.T (duracao do movimento, s), opc.espera (parado antes/depois, s)
 % Todos os campos existem para os tres tipos (exigencia do Simulink:
 % a struct de parametros tem formato fixo).
+%
+% ---------------- TEORIA E METODO USADOS ----------------
+% TEORIA : parametros das superficies da tarefa (plano inclinado, elipsoide,
+%          superficie qualquer) e da lei temporal de 5a ordem (Cap. 5).
+% METODO : so constantes (struct de formato fixo para o Simulink).
+% ---------------------------------------------------------
 if nargin < 3, opc = struct(); end
 tp.T = 4.0; tp.espera = 0.5;
 if isfield(opc, 'T'), tp.T = opc.T; end

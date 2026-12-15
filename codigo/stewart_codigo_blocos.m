@@ -7,6 +7,12 @@ function c = stewart_codigo_blocos()
 % cinematica direta e inversa, controle, dinamica direta e inversa) acontecem dentro do Simulink; do
 % MATLAB vem apenas a struct de parametros constantes "par".
 % O gerador do modelo e os testes usam exatamente este texto.
+%
+% ---------------- TEORIA E METODO USADOS ----------------
+% TEORIA : nenhuma conta propria; copia as funcoes de blocos/ para dentro
+%          dos blocos MATLAB Function (toda a teoria roda no Simulink).
+% METODO : leitura de texto dos arquivos .m.
+% ---------------------------------------------------------
 pasta = fullfile(fileparts(mfilename('fullpath')), 'blocos');
 nomes = {'planejamento', 'cinematica_inversa', 'controlador', 'dinamica_EL', ...
          'cinematica_direta', 'dinamica_inversa', 'termos', 'restricoes', 'pernas_3d'};

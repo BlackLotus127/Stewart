@@ -4,6 +4,15 @@ function [Phi, Jphi, Jphid_qd, Phid] = bl_restricoes(q, qd, par)
 %   Phi_d = Jphi*q_d ,  Jphi(i,:) = [ u_i' , (r_i x u_i)'*E , -e_i' ]   ->  Jphi = [Gs , -I6]  (6 x 12)
 %   Jphi_d*q_d (i) = u_i'*((E_d*eta_d) x r_i + w x (w x r_i)) + v_i'*(I - u_i*u_i')*v_i/||s_i||
 %   com v_i = p_d + w x r_i  (velocidade da ancoragem no disco)
+%
+% ---------------- TEORIA E METODO USADOS ----------------
+% TEORIA : restricoes holonomicas de cadeia fechada (quadro 09/11 e 11/11;
+%          PDF 5.2-5.4): Phi(q) = 0 com q dependente (12 coord., 6 malhas
+%          independentes -> 6 equacoes). Jacobiano das restricoes Jphi = dPhi/dq
+%          e termo de velocidade Jphi_d*q_d da restricao em aceleracao
+%          Jphi*q_dd = -Jphi_d*q_d (quadro).
+% METODO : derivacao analitica (regra da cadeia em ||s_i||); sem Baumgarte.
+% ---------------------------------------------------------
 p = q(1:3); L = q(7:12);
 pd = qd(1:3); etad = qd(4:6);
 [R, E, ~, dE_dth, dE_dpsi] = bl_rotacao(q(4:6));

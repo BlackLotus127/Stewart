@@ -8,6 +8,11 @@ function [arqS, arqT] = stewart_vis_stl(par)
 % Os dois sao solidos FECHADOS (o Simscape exige malha fechada) em metros,
 % no referencial do mundo (= base da plataforma). Ficam em tempdir, que
 % existe em qualquer PC. Chamado pelo InitFcn do modelo (stewart_init_modelo).
+%
+% ---------------- TEORIA E METODO USADOS ----------------
+% TEORIA : so visualizacao (superficie da tarefa e caminho do TCP).
+% METODO : malha triangular fechada gravada em STL.
+% ---------------------------------------------------------
 tp = par.traj;
 nomes = {'plano', 'elipsoide', 'livre'};
 pasta = fullfile(tempdir, 'stewart_vis');

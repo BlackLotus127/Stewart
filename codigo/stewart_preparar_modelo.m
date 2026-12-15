@@ -6,6 +6,13 @@ function msg = stewart_preparar_modelo(recriar)
 %   stewart_preparar_modelo('versao') -> so devolve a versao esperada do modelo
 % O .slx pronto e o arquivo oficial do modelo: depois de conferido, ele
 % nao e mais gerado de novo (a nao ser pelo botao "Recriar modelo").
+%
+% ---------------- TEORIA E METODO USADOS ----------------
+% TEORIA : monta no Simulink o diagrama de blocos do quadro (planejamento,
+%          cin. inversa, controlador, dinamica direta, integradores, cin.
+%          direta, dinamica inversa, termos, residuos) - orientacoes do professor.
+% METODO : gera o .slx por codigo (add_block/add_line).
+% ---------------------------------------------------------
 persistent tentou3d
 if nargin < 1, recriar = false; end
 % versao do diagrama: se o .slx foi gerado por uma versao anterior do

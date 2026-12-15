@@ -6,6 +6,12 @@ function [a, b, L] = bloco_pernas_3d(q, par)
 % girado de alfa0_i:  a_i = atan2(u_y, u_x) ,  b_i = acos(u_z).
 % (alfa0_i = direcao da perna na pose home, entao a_i fica perto de 0 e
 % nao ha salto de +-pi.)
+%
+% ---------------- TEORIA E METODO USADOS ----------------
+% TEORIA : geometria das pernas (Cap. 2): direcao u_i = s_i/L_i escrita em
+%          angulos de juntas de revolucao para o desenho 3D.
+% METODO : atan2/acos analiticos. So visualizacao (nao entra na dinamica).
+% ---------------------------------------------------------
 q = q(:);
 R = bl_rotacao(q(4:6));
 a = zeros(6,1); b = zeros(6,1); L = zeros(6,1);

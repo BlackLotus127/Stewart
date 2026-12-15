@@ -12,6 +12,13 @@ function fig = app_stewart_dinamica()
 % A tela principal tem SO os botoes; graficos, espaco de trabalho e ajuda
 % abrem em janelas proprias. As contas rodam dentro dos blocos do Simulink
 % (pasta blocos/); o app so prepara os parametros e chama o modelo stewart_EL.
+%
+% ---------------- TEORIA E METODO USADOS ----------------
+% TEORIA : interface; nao faz contas da dinamica. Chama: ganhos (PDF 7.1),
+%          espaco de trabalho (PDF 7.4, bl_ci + bl_juntas), simulacao no
+%          Simulink (Cap. 3/4/5 + quadro) e graficos/analise de termos.
+% METODO : GUI por botoes (orientacoes do professor).
+% ---------------------------------------------------------
 
 pasta = fileparts(mfilename('fullpath'));
 addpath(pasta); addpath(fullfile(pasta, 'blocos'));

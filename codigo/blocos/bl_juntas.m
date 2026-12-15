@@ -3,6 +3,14 @@ function [angU, angS, dmin] = bl_juntas(X, par)
 %   angU_i = angulo entre a perna u_i e a normal da base (z de {0})       [rad]
 %   angS_i = angulo entre a perna u_i e a normal do disco (R*z)           [rad]
 %   dmin   = menor distancia entre os eixos de duas pernas (segmentos B_i -> A_i) [m]
+%
+% ---------------- TEORIA E METODO USADOS ----------------
+% TEORIA : espaco de trabalho (PDF 7.4; orientacoes do professor): alem dos
+%          cursos das pernas, limites de angulo das juntas passivas U e S e
+%          interferencia (colisao) entre pernas.
+% METODO : geometria vetorial direta: angulos por acos de produtos escalares;
+%          distancia minima entre segmentos de reta (15 pares de pernas).
+% ---------------------------------------------------------
 p = X(1:3);
 R = bl_rotacao(X(4:6));
 A = p + R*par.P;                      % juntas esfericas em {0}

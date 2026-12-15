@@ -19,6 +19,18 @@ function [M, H1, H2, G, Ep] = bl_modelo(q, qd, par, fm)
 % Energia potencial  Ep = -g'*(mp*p + sum_i [mc*c_cil + mh*c_haste])
 %   H1_i = sum_j D_ijj*q_dj^2 (centrifugo) ; H2_i = sum_{j<k} 2*D_ijk*q_dj*q_dk (Coriolis)
 %   D_ijk = 1/2*(dM_ij/dq_k + dM_ik/dq_j - dM_jk/dq_i) ;  G = dEp/dq
+%
+% ---------------- TEORIA E METODO USADOS ----------------
+% TEORIA : formulacao de Euler-Lagrange (Cap. 4; quadro 11/11; PDF 5.5):
+%          Ec = soma de 1/2*m*v_cm'*v_cm + 1/2*w'*I*w de cada corpo, com
+%          v_cm = J_L*q_d e w = J_A*q_d (jacobianos de cada corpo, como no
+%          quadro) -> M(q) = soma(m*J_L'*J_L + J_A'*I*J_A).
+%          Ep = -soma(m*g'*p_cm) -> G = dEp/dq.
+%          Termos de velocidade com os coeficientes de Christoffel D_ijk
+%          (Cap. 4): H1 = centrifugo (q_dj^2), H2 = Coriolis (q_dj*q_dk, j<k).
+% METODO : expressoes fechadas para M, G e para as derivadas dM/dq_k;
+%          D_ijk somados na forma compacta (mesmo resultado). Sem atrito.
+% ---------------------------------------------------------
 mp = par.mp*fm; Ip = par.Ip*fm;
 mc = par.mc*fm; Ic = par.Ic*fm; mh = par.ma*fm; Ih = par.Ih*fm;
 kc = par.kc; kh = par.kh; g = par.g;

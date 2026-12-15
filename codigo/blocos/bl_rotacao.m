@@ -1,5 +1,15 @@
 function [R, E, Eb, dE_dth, dE_dpsi, dEb_dphi, dEb_dth] = bl_rotacao(eta)
 % Euler ZYX: R = Rz(psi)*Ry(theta)*Rx(phi);  omega = E*eta_d ({0});  omega_P = Eb*eta_d ({P})
+%
+% ---------------- TEORIA E METODO USADOS ----------------
+% TEORIA : orientacao por angulos de Euler ZYX (Cap. 2 - rotacoes elementares
+%          e composicao de rotacoes). R = Rz(psi)*Ry(theta)*Rx(phi).
+%          Velocidade angular a partir das derivadas dos angulos (Cap. 3):
+%          omega = E*eta_d em {0}, omega_P = Eb*eta_d = R'*E*eta_d em {P}.
+% METODO : formulas fechadas (analiticas); derivadas de E e Eb em relacao a
+%          theta/psi/phi saem prontas para J_d e para os termos D_ijk.
+% OBS.   : singularidade da representacao em cos(theta) = 0 (det E = 0).
+% ---------------------------------------------------------
 ph = eta(1); th = eta(2); ps = eta(3);
 cf = cos(ph); sf = sin(ph); ct = cos(th); st = sin(th); cp = cos(ps); sp = sin(ps);
 R = [cp*ct, cp*st*sf - sp*cf, cp*st*cf + sp*sf;

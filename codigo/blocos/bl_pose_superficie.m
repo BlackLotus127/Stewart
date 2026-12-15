@@ -1,6 +1,14 @@
 function [X, Ptcp, R] = bl_pose_superficie(u, par)
 % Pose do disco no parametro u (0..1) do caminho sobre a superficie z = f(x,y).
 % Referencial da ferramenta (v2 p.3): z_f = normal, x_f = tangente, y_f = z_f x x_f
+%
+% ---------------- TEORIA E METODO USADOS ----------------
+% TEORIA : referencial da ferramenta (PDF 2.2; orientacoes do professor):
+%          z_f = normal da superficie, x_f = tangente ao caminho,
+%          y_f = z_f x x_f; matriz de rotacao montada com esses eixos (Cap. 2)
+%          e convertida para Euler ZYX (pose X do disco).
+% METODO : formulas analiticas da superficie z = f(x,y) e de sua normal.
+% ---------------------------------------------------------
 tp = par.traj;
 x  = tp.x0 + tp.Lx*u;
 y  = tp.Ay*sin(2*pi*(u - 0.5));

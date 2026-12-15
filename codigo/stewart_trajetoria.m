@@ -9,6 +9,14 @@ function tr = stewart_trajetoria(tipo, par, opc)
 %
 % tr.par_traj -> copie para par.traj antes de simular.
 % Referencial da ferramenta: z = normal, x = tangente, y = z x x (v2 p.3).
+%
+% ---------------- TEORIA E METODO USADOS ----------------
+% TEORIA : mesma trajetoria do bloco de planejamento (Cap. 5) + cinematica
+%          inversa (Cap. 2/3) para verificar o espaco de trabalho ANTES da
+%          simulacao (PDF 7.4; orientacoes do professor): cursos, juntas U/S
+%          e interferencia.
+% METODO : amostragem em dt = 1 ms das funcoes dos blocos.
+% ---------------------------------------------------------
 if nargin < 3, opc = struct(); end
 dt = 1e-3; if isfield(opc, 'dt'), dt = opc.dt; end
 par.traj = stewart_param_trajetoria(tipo, par, opc);

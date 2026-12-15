@@ -4,6 +4,14 @@ function [res, tr] = stewart_executar(superficie, par, usar_simulink)
 % Usado pelo app (app_stewart_dinamica).
 %   superficie : 'plano' | 'elipsoide' | 'livre'
 %   usar_simulink = false -> mesmas funcoes dos blocos sem Simulink (RK4, ex.: Octave)
+%
+% ---------------- TEORIA E METODO USADOS ----------------
+% TEORIA : encadeia planejamento (Cap. 5) -> cinematica inversa (Cap. 3) ->
+%          controle (PDF 7.1) -> dinamica direta EL (Cap. 4/quadro) ->
+%          cinematica direta diferencial (Cap. 3), como no diagrama do quadro.
+% METODO : sim('stewart_EL') (ode4, 1 ms) ou, sem Simulink, RK4 com as
+%          mesmas funcoes dos blocos.
+% ---------------------------------------------------------
 if nargin < 3, usar_simulink = true; end
 pasta = fileparts(mfilename('fullpath'));
 

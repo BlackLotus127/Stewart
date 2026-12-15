@@ -8,6 +8,12 @@ function stewart_init_modelo(mdl)
 % Para trocar a superficie sem o app:
 %   par = parametros_stewart(); par.traj = stewart_param_trajetoria('elipsoide', par);
 %   e depois Run (q0 e refeito sozinho para o inicio da nova trajetoria).
+%
+% ---------------- TEORIA E METODO USADOS ----------------
+% TEORIA : nenhuma conta propria; prepara par, q0 (cinematica inversa no
+%          inicio da trajetoria) e os arquivos 3D antes do Run.
+% METODO : InitFcn do Simulink.
+% ---------------------------------------------------------
 if nargin < 1, mdl = bdroot; end
 pasta = fileparts(mfilename('fullpath'));
 addpath(pasta); addpath(fullfile(pasta, 'blocos'));

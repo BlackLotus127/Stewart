@@ -5,6 +5,13 @@ function [X, dX, ddX] = bloco_planejamento(t, par)
 % superficie (bl_pose_superficie) e derivadas pela regra da cadeia:
 %   X_d = X'(s)*s_d ,  X_dd = X''(s)*s_d^2 + X'(s)*s_dd
 % X'(s) e X''(s) por diferencas finitas em s (h = 1e-4).
+%
+% ---------------- TEORIA E METODO USADOS ----------------
+% TEORIA : planejamento de trajetoria (Cap. 5): polinomio de 5a ordem no
+%          tempo (posicao, velocidade e aceleracao nulas nos extremos) aplicado
+%          ao parametro do caminho; pose pelo referencial da ferramenta.
+% METODO : regra da cadeia; X'(s) e X''(s) por diferencas finitas centrais.
+% ---------------------------------------------------------
 tp = par.traj;
 tau = min(max((t - tp.espera)/tp.T, 0), 1);
 s   = 10*tau^3 - 15*tau^4 + 6*tau^5;

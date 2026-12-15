@@ -5,6 +5,14 @@ function testar_stewart()
 % estatica, energia e ganhos automaticos.
 % Rode na pasta codigo:  addpath('testes'); testar_stewart
 % (Funciona em MATLAB e em GNU Octave; nao precisa de Simulink.)
+%
+% ---------------- TEORIA E METODO USADOS ----------------
+% TEORIA : verificacoes numericas (PDF 7.3): J por diferencas finitas,
+%          Jphi e Jphi_d*q_d, D_ijk, dinamica direta x inversa, estatica,
+%          conservacao de energia (Ec + Ep constante sem forca), deriva de Phi,
+%          ganhos e a cadeia completa dos blocos.
+% METODO : comparacao com diferencas finitas e com resultados analiticos.
+% ---------------------------------------------------------
 par = parametros_stewart();
 nf = 0; z6 = zeros(6,1);
 X  = [0.02; -0.015; 0.44; deg2rad(4); deg2rad(-6); deg2rad(12)];

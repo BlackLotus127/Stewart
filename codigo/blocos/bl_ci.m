@@ -3,6 +3,15 @@ function [L, Ld, Ldd, J] = bl_ci(X, Xd, Xdd, par)
 %   L_d = J*X_d ,  J(i,:) = [u_i' , (r_i x u_i)'*E] ,  u_i = s_i/L_i
 %   L_i_dd = u_i'*s_i_dd + v_i'*(I - u_i*u_i')*v_i/L_i ,  v_i = s_i_d  (PDF 5.3)
 %   s_i_dd = p_dd + omega_d x r_i + omega x (omega x r_i),  omega_d = E*eta_dd + E_d*eta_d
+%
+% ---------------- TEORIA E METODO USADOS ----------------
+% TEORIA : cinematica inversa da plataforma paralela (Cap. 2 e 3; PDF 5.2-5.3):
+%          equacao vetorial de cada malha fechada base-perna-disco,
+%          s_i = p + R*P_i - B_i, e L_i = ||s_i||. Jacobiano das pernas
+%          (Cap. 3) L_d = J*X_d e aceleracao derivando mais uma vez.
+% METODO : analitico e exato (nao iterativo). J tambem e usado pela
+%          cinematica direta diferencial e pelo controlador.
+% ---------------------------------------------------------
 p = X(1:3);
 [R, E, ~, dE_dth, dE_dpsi] = bl_rotacao(X(4:6));
 w  = E*Xd(4:6);

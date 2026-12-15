@@ -3,6 +3,13 @@ function [ddq, lambda] = bloco_dinamica_EL(F, q, dq, par)
 %   [ M     Jphi' ] [ q_dd   ]   [ tau - H1 - H2 - G ]
 %   [ Jphi  0     ] [ lambda ] = [ -Jphi_d*q_d       ]
 %   tau = [0_6 ; F]  (atuadores agem so em L_i)
+%
+% ---------------- TEORIA E METODO USADOS ----------------
+% TEORIA : dinamica direta de Euler-Lagrange com multiplicadores para cadeia
+%          fechada (Cap. 4 + quadro 11/11; PDF 5.6): sistema A*x = b do quadro.
+% METODO : sistema linear 18x18 por '\'; q_dd vai para os integradores do
+%          Simulink (solver ode4, passo 1 ms). Sem Baumgarte.
+% ---------------------------------------------------------
 q = q(:); dq = dq(:);
 [M, H1, H2, G] = bl_modelo(q, dq, par, 1);
 [~, Jphi, Jphid_qd] = bl_restricoes(q, dq, par);

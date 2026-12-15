@@ -648,7 +648,7 @@ O termo gravitacional domina, pois as pernas sustentam continuamente o peso do d
 
 \subsection{Descrição dos códigos MATLAB}
 
-Os códigos não foram incluídos integralmente neste relatório, pois os aplicativos possuem muitas linhas e sua inserção prejudicaria a leitura. Esta seção apresenta a função de cada arquivo utilizado.
+Os códigos não foram incluídos integralmente neste relatório, pois os aplicativos possuem muitas linhas e sua inserção prejudicaria a leitura. Esta seção apresenta a função de cada arquivo utilizado, a parte da teoria em que se baseia e o método empregado. As mesmas informações aparecem em comentários no início de cada arquivo.
 
 \subsubsection{Aplicativos}
 
@@ -664,26 +664,26 @@ Os arquivos da pasta \texttt{blocos} contêm as equações executadas dentro dos
 
 {\sloppy
 \begin{itemize}
-    \item \textbf{\texttt{bloco\_planejamento.m}, \texttt{bl\_pose\_superficie.m}}: lei temporal de quinta ordem, superfície, referencial da ferramenta e pose desejada do disco, com suas derivadas.
+    \item \textbf{\texttt{bloco\_planejamento.m}, \texttt{bl\_pose\_superficie.m}}: lei temporal de quinta ordem, superfície, referencial da ferramenta e pose desejada do disco, com suas derivadas. \emph{Teoria:} planejamento de trajetória (Cap.~5) e referencial da ferramenta (Cap.~2). \emph{Método:} polinômio de quinta ordem e regra da cadeia, com $\mathbf{X}'(s)$ e $\mathbf{X}''(s)$ por diferenças finitas.
 
-    \item \textbf{\texttt{bloco\_cinematica\_inversa.m}, \texttt{bl\_ci.m}}: comprimentos, velocidades e acelerações das pernas e Jacobiano $J$.
+    \item \textbf{\texttt{bloco\_cinematica\_inversa.m}, \texttt{bl\_ci.m}}: comprimentos, velocidades e acelerações das pernas e Jacobiano $J$. \emph{Teoria:} fechamento vetorial de cada malha e Jacobiano (Cap.~2 e~3). \emph{Método:} analítico e exato, sem iteração.
 
-    \item \textbf{\texttt{bloco\_cinematica\_direta.m}}: cinemática direta diferencial, $\dot{\mathbf{X}}=J^{-1}\dot{\mathbf{L}}$ (integrada no Simulink).
-    \item \textbf{\texttt{bl\_juntas.m}}: ângulos das juntas universal e esférica e menor distância entre as pernas, usados no espaço de trabalho e na verificação das trajetórias.
+    \item \textbf{\texttt{bloco\_cinematica\_direta.m}}: cinemática direta diferencial, $\dot{\mathbf{X}}=J^{-1}\dot{\mathbf{L}}$ (integrada no Simulink). \emph{Teoria:} Jacobiano inverso (Cap.~3). \emph{Método:} sistema linear $6\times6$ e integrador, sem método iterativo.
+    \item \textbf{\texttt{bl\_juntas.m}}: ângulos das juntas universal e esférica e menor distância entre as pernas, usados no espaço de trabalho e na verificação das trajetórias. \emph{Teoria:} limites do espaço de trabalho (orientações do professor). \emph{Método:} produtos escalares e distância mínima entre segmentos de reta.
 
-    \item \textbf{\texttt{bl\_rotacao.m}, \texttt{bl\_restricoes.m}, \texttt{bl\_modelo.m}}: matriz de rotação e matrizes $E$ e $E_b$; as seis restrições $\boldsymbol{\Phi}$, $J_\Phi$ e $\dot J_\Phi\dot{\mathbf{q}}$; matriz de massa $M$ do disco e das pernas (cilindro e haste), suas derivadas analíticas e os termos $\mathbf{H}_1$, $\mathbf{H}_2$ e $\mathbf{G}$.
+    \item \textbf{\texttt{bl\_rotacao.m}, \texttt{bl\_restricoes.m}, \texttt{bl\_modelo.m}}: matriz de rotação e matrizes $E$ e $E_b$; as seis restrições $\boldsymbol{\Phi}$, $J_\Phi$ e $\dot J_\Phi\dot{\mathbf{q}}$; matriz de massa $M$ do disco e das pernas (cilindro e haste), suas derivadas analíticas e os termos $\mathbf{H}_1$, $\mathbf{H}_2$ e $\mathbf{G}$. \emph{Teoria:} ângulos de Euler ZYX (Cap.~2), restrições de cadeia fechada (quadro) e Euler--Lagrange com coeficientes $D_{ijk}$ (Cap.~4 e quadro). \emph{Método:} expressões analíticas fechadas.
 
-    \item \textbf{\texttt{bloco\_controlador.m}}: controle por torque calculado no espaço das pernas.
+    \item \textbf{\texttt{bloco\_controlador.m}}: controle por torque calculado no espaço das pernas. \emph{Teoria:} dinâmica do erro de segunda ordem e dinâmica inversa de Euler--Lagrange (Cap.~4). \emph{Método:} lei de controle linear e solução de sistemas lineares.
 
-    \item \textbf{\texttt{bloco\_dinamica\_EL.m}}: dinâmica direta pelo sistema aumentado com multiplicadores de Lagrange.
+    \item \textbf{\texttt{bloco\_dinamica\_EL.m}}: dinâmica direta pelo sistema aumentado com multiplicadores de Lagrange. \emph{Teoria:} Euler--Lagrange com restrições (Cap.~4 e quadro). \emph{Método:} sistema linear $18\times18$; $\ddot{\mathbf{q}}$ integrado pelo Simulink.
 
-    \item \textbf{\texttt{bloco\_dinamica\_inversa.m}, \texttt{bl\_dinamica\_inversa.m}, \texttt{bloco\_termos.m}}: força e multiplicadores na trajetória desejada e separação nos termos inercial, centrífugo, de Coriolis e gravitacional.
+    \item \textbf{\texttt{bloco\_dinamica\_inversa.m}, \texttt{bl\_dinamica\_inversa.m}, \texttt{bloco\_termos.m}}: força e multiplicadores na trajetória desejada e separação nos termos inercial, centrífugo, de Coriolis e gravitacional. \emph{Teoria:} dinâmica inversa de Euler--Lagrange com multiplicadores (Cap.~4 e quadro). \emph{Método:} sistema linear $12\times12$ e superposição dos termos.
 
-    \item \textbf{\texttt{bloco\_restricoes.m}, \texttt{bloco\_pernas\_3d.m}}: resíduos de fechamento em posição, velocidade e aceleração durante a simulação e ângulos das pernas usados no modelo 3D.
+    \item \textbf{\texttt{bloco\_restricoes.m}, \texttt{bloco\_pernas\_3d.m}}: resíduos de fechamento em posição, velocidade e aceleração durante a simulação e ângulos das pernas usados no modelo 3D. \emph{Teoria:} restrições e suas derivadas (quadro) e geometria das pernas (Cap.~2). \emph{Método:} avaliação direta; os resíduos só são monitorados, sem correção.
 
-    \item \textbf{\texttt{parametros\_stewart.m}}: geometria, massas, cursos e cálculo automático dos ganhos.
+    \item \textbf{\texttt{parametros\_stewart.m}}: geometria, massas, cursos e cálculo automático dos ganhos. \emph{Teoria:} resposta de segunda ordem e critério de assentamento (orientações do professor). \emph{Método:} resposta ao degrau amostrada.
 
-    \item \textbf{\texttt{stewart\_param\_trajetoria.m}, \texttt{stewart\_trajetoria.m}}: parâmetros das superfícies e amostragem da trajetória desejada para o espaço de trabalho e os gráficos.
+    \item \textbf{\texttt{stewart\_param\_trajetoria.m}, \texttt{stewart\_trajetoria.m}}: parâmetros das superfícies e amostragem da trajetória desejada para o espaço de trabalho e os gráficos. \emph{Teoria:} Cap.~5 e cinemática inversa (Cap.~2 e~3). \emph{Método:} amostragem a cada 1~ms com as mesmas funções dos blocos.
 
     \item \textbf{\texttt{stewart\_codigo\_blocos.m}, \texttt{stewart\_preparar\_modelo.m}}: montagem do modelo \texttt{stewart\_EL.slx} a partir dos arquivos da pasta \texttt{blocos}, abertura do modelo existente e plataforma 3D em Simscape Multibody, com os referenciais da ferramenta e da base.
 
@@ -691,7 +691,7 @@ Os arquivos da pasta \texttt{blocos} contêm as equações executadas dentro dos
 
     \item \textbf{\texttt{stewart\_executar.m}, \texttt{stewart\_figura.m}}: execução de uma simulação completa e leitura dos sinais gravados; janelas ajustadas à resolução do monitor.
 
-    \item \textbf{\texttt{testar\_stewart.m}}: verificações numéricas do modelo e do código de cada bloco do Simulink.
+    \item \textbf{\texttt{testar\_stewart.m}}: verificações numéricas do modelo e do código de cada bloco do Simulink. \emph{Método:} comparação com diferenças finitas, conservação da energia e resultados analíticos.
 \end{itemize}
 }
 

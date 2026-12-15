@@ -13,6 +13,15 @@ function par = parametros_stewart(varargin)
 %   - phi,theta,psi : Euler ZYX, R = Rz(psi)*Ry(theta)*Rx(phi)
 %   - L1..L6     : comprimento de cada perna (coordenada do atuador)
 % RESTRICOES: 6 equacoes de fechamento (uma por perna) -> 12-6 = 6 GDL.
+%
+% ---------------- TEORIA E METODO USADOS ----------------
+% TEORIA : dados do modelo (geometria 6-UPS, massas, inercias de cilindro
+%          macico e barra fina - Cap. 4) e ganhos do controlador (PDF 7.1):
+%          zeta = 1 -> (1+z)*exp(-z) = criterio, wn = z/ts; Kp = wn^2,
+%          Kd = 2*zeta*wn. Mobilidade por Grubler: 6 GDL.
+% METODO : ganhos pela resposta ao degrau de 2a ordem amostrada (sem
+%          Newton-Raphson).
+% ---------------------------------------------------------
 
 o = struct('ts',0.25,'criterio',0.02,'zeta',1.0);
 % funcoes usadas dentro dos blocos do Simulink (planejamento etc.)

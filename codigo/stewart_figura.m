@@ -8,6 +8,11 @@ function [fig, nova_aba] = stewart_figura(nome, larg, alt)
 %   T = stewart_figura()  -> area util do monitor (T.pos, T.esc)
 %   nova_aba(titulo) devolve um container (aba) para os eixos. Sem
 %   suporte a abas (ex. Octave antigo), devolve uma nova janela.
+%
+% ---------------- TEORIA E METODO USADOS ----------------
+% TEORIA : nenhuma; ajuste das janelas a resolucao da tela (orientacoes do
+%          professor).
+% ---------------------------------------------------------
 if nargin == 0                      % stewart_figura() -> so a area util da tela
     fig = stewart_tela(); return;
 end
