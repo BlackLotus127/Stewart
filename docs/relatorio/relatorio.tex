@@ -200,20 +200,14 @@ Derivando mais uma vez, a aceleração das pernas é
 
 \subsection{Cinemática direta}
 
-Na cadeia fechada a cinemática direta não tem forma fechada: conhecidos os seis comprimentos, a pose é a solução das seis equações não lineares
+Na cadeia fechada a cinemática direta não tem forma fechada: conhecidos os seis comprimentos, a pose não pode ser escrita diretamente em função deles. Por isso ela é obtida pela forma diferencial do Capítulo~3, com o Jacobiano inverso. Da Equação~\eqref{eq:jac}, $\dot{\mathbf{L}}=J\dot{\mathbf{X}}$; com $J$ invertível (fora de singularidade, garantido pelo espaço de trabalho),
 
 \begin{equation}
-f_i(\mathbf{X})=\lVert\mathbf{p}+R(\boldsymbol{\eta})\mathbf{P}_i-\mathbf{B}_i\rVert-L_i=0,\qquad i=1,\dots,6.
+\dot{\mathbf{X}}_{cd}=J(\mathbf{X}_{cd})^{-1}\,\dot{\mathbf{L}},\qquad
+\mathbf{X}_{cd}(t)=\mathbf{X}_0+\int_0^t\dot{\mathbf{X}}_{cd}\,dt,
 \end{equation}
 
-Elas são resolvidas iterativamente, linearizando o fechamento com o próprio Jacobiano da cinemática inversa, $J\,\Delta\mathbf{X}\simeq-\mathbf{f}$, por mínimos quadrados amortecidos (DLS):
-
-\begin{equation}
-\left(J^TJ+\mu^2I_6\right)\Delta\mathbf{X}=-J^T\mathbf{f}(\mathbf{X}_k),\qquad
-\mathbf{X}_{k+1}=\mathbf{X}_k+\alpha\,\Delta\mathbf{X},\quad 0<\alpha\le1 .
-\end{equation}
-
-O amortecimento é nulo em boa condição, caso em que o passo é o de Newton--Raphson, $\Delta\mathbf{X}=-J^{-1}\mathbf{f}$, e cresce suavemente perto de singularidade: com $\sigma_{\min}$ o menor valor singular de $J$ e $s=\operatorname{sat}_{[0,1]}\big((\sigma_{\mathrm{alto}}-\sigma_{\min})/(\sigma_{\mathrm{alto}}-\sigma_{\mathrm{baixo}})\big)$, usa-se $\mu=\mu_{\mathrm{alto}}(3s^2-2s^3)$, com $\sigma_{\mathrm{baixo}}=0{,}01$, $\sigma_{\mathrm{alto}}=0{,}05$ e $\mu_{\mathrm{alto}}=0{,}02$. A estimativa inicial é a pose de referência, com o disco acima da base, o que seleciona o modo de montagem correto. São usadas no máximo 30 iterações (número fixo, compatível com o Simulink), e a solução é aceita quando os seis resíduos $|f_i|$ ficam abaixo de $10^{-13}$~m; o fator $\alpha$ limita o passo a 5~cm na posição e 0,2~rad na orientação para não saltar para outra solução. Como $J=J_g\operatorname{diag}(I_3,E)$, em que $J_g$ tem linhas $[\mathbf{u}_i^T\ \ (\mathbf{r}_i\times\mathbf{u}_i)^T]$, o passo em $\boldsymbol{\eta}$ corresponde à rotação $\delta\boldsymbol{\omega}=E\,\Delta\boldsymbol{\eta}$. No Simulink, esse cálculo recebe os comprimentos medidos das pernas e devolve a pose, que é comparada com a pose desejada.
+em que $\dot{\mathbf{L}}$ são as velocidades medidas das pernas e $\mathbf{X}_0$ é a pose inicial conhecida. No Simulink, o bloco da cinemática direta calcula $\dot{\mathbf{X}}_{cd}$ e um integrador fornece a pose $\mathbf{X}_{cd}$, que é comparada com a pose desejada. Não é usado nenhum método iterativo.
 
 \subsection{Coordenadas generalizadas e restrições}
 
@@ -460,7 +454,7 @@ Com o modelo exato, o erro de cada perna obedece a $\ddot{e}+K_d\dot e+K_pe=0$, 
 (1+z)\,e^{-z}=\epsilon,\qquad \omega_n=\frac{z}{t_s},\qquad K_p=\omega_n^2,\qquad K_d=2\omega_n,
 \end{equation}
 
-com $z\approx5{,}834$ para 2\,\% e $z\approx4{,}744$ para 5\,\%; a equação em $z$ é resolvida pelo método de Newton. Para $\zeta\neq1$, o código mede numericamente o tempo de assentamento da resposta ao degrau para $\omega_n=1$ e usa $\omega_n=t_s(\omega_n=1)/t_s$, pois esse tempo é inversamente proporcional a $\omega_n$. Para $t_s=0{,}25$~s e $\zeta=1$, a Tabela~\ref{tab:ganhos} apresenta os ganhos obtidos.
+com $z\approx5{,}834$ para 2\,\% e $z\approx4{,}744$ para 5\,\%; o valor de $z$ é o instante em que a resposta amostrada (com $\omega_n=1$) entra na faixa do critério. Para $\zeta\neq1$, o código mede numericamente o tempo de assentamento da resposta ao degrau para $\omega_n=1$ e usa $\omega_n=t_s(\omega_n=1)/t_s$, pois esse tempo é inversamente proporcional a $\omega_n$. Para $t_s=0{,}25$~s e $\zeta=1$, a Tabela~\ref{tab:ganhos} apresenta os ganhos obtidos.
 
 \begin{table}[H]
 \centering
@@ -548,7 +542,7 @@ Cinemática Inversa & $\mathbf{L}_{\mathrm{ref}}$, $\dot{\mathbf{L}}_{\mathrm{re
 Controlador & torque calculado com ganhos automáticos: $\mathbf{F}$\\
 Dinâmica Euler--Lagrange & sistema aumentado da Equação~\eqref{eq:aumentado}: $\ddot{\mathbf{q}}$ e $\boldsymbol{\lambda}$\\
 Integradores & $\ddot{\mathbf{q}}\rightarrow\dot{\mathbf{q}}\rightarrow\mathbf{q}$\\
-Cinemática Direta & Newton--Raphson a partir dos comprimentos medidos: pose obtida\\
+Cinemática Direta & forma diferencial (Cap.~3), $\dot{\mathbf{X}}=J^{-1}\dot{\mathbf{L}}$ com as velocidades medidas das pernas, seguida de um integrador: pose obtida\\
 Dinâmica Inversa (ref) & força e multiplicadores calculados na trajetória desejada, para comparar com a força do controlador\\
 Registro e Análise & separação da força aplicada nos termos inercial, centrífugo, de Coriolis e gravitacional (dinâmica inversa com o estado integrado), resíduos de fechamento em posição, velocidade e aceleração ($\boldsymbol{\Phi}$, $J_\Phi\dot{\mathbf{q}}$ e $J_\Phi\ddot{\mathbf{q}}+\dot J_\Phi\dot{\mathbf{q}}$) e gravação dos sinais\\
 Plataforma 3D (Simscape) & visualização no Mechanics Explorer\\
@@ -577,7 +571,7 @@ Antes da simulação, as equações foram verificadas numericamente. Os resultad
 \hline
 Verificação & Erro obtido\\
 \hline
-Cinemática direta da cinemática inversa: $\mathbf{X}$ recuperado & $7\times10^{-16}$\\
+Cinemática direta diferencial: $J^{-1}\dot{\mathbf{L}}$ recupera $\dot{\mathbf{X}}$ & $1\times10^{-16}$\\
 Jacobiano $J$ comparado a diferenças finitas & $10^{-10}$\\
 $J_\Phi$ e $\dot J_\Phi\dot{\mathbf{q}}$ comparados a diferenças finitas & $2\times10^{-10}$\\
 $\mathbf{H}_1+\mathbf{H}_2=\dot M\dot{\mathbf{q}}-\partial E_c/\partial\mathbf{q}$ & $8\times10^{-10}$\\
@@ -612,7 +606,7 @@ Superfície qualquer & $5{,}1\times10^{-9}$ m & 0,250 s & $1{,}9\times10^{-10}$ 
 \fonte{Elaborada pela autora.}
 \end{table}
 
-Para o plano inclinado, o erro final das pernas foi de $5\times10^{-12}$ m e a maior violação das restrições foi $|\Phi|=1{,}4\times10^{-10}$~m, sem nenhuma estabilização além da equação do quadro. O erro inicial de 4~mm é eliminado no tempo de assentamento pedido, e em seguida o comprimento, a velocidade e a aceleração de cada perna coincidem com os valores desejados. A pose obtida pela cinemática direta acompanha a pose desejada e coincide com a pose integrada pela dinâmica, isto é, a cinemática direta reproduz o estado do sistema.
+Para o plano inclinado, o erro final das pernas foi de $5\times10^{-12}$ m e a maior violação das restrições foi $|\Phi|=1{,}4\times10^{-10}$~m, sem nenhuma estabilização além da equação do quadro. O erro inicial de 4~mm é eliminado no tempo de assentamento pedido, e em seguida o comprimento, a velocidade e a aceleração de cada perna coincidem com os valores desejados. A pose obtida pela cinemática direta diferencial acompanha a pose desejada e difere da pose integrada pela dinâmica em no máximo $5\times10^{-10}$, isto é, a cinemática direta reproduz o estado do sistema.
 
 % \figura{stewart-pernas.png}{Comprimento das pernas: desejado (tracejado) e obtido (contínuo).}{fig:stewart-pernas}
 
@@ -637,7 +631,7 @@ Para o plano inclinado, o erro final das pernas foi de $5\times10^{-12}$ m e a m
 Termo & Plano inclinado & Elipsoide & Superfície qualquer\\
 \hline
 Gravitacional & 36,77 N & 40,49 N & 37,00 N\\
-Inercial & 6,846 N & 7,372 N & 7,254 N\\
+Inercial & 6,846 N & 7,373 N & 7,255 N\\
 Centrífugo & 0,295 N & 0,230 N & 0,261 N\\
 Coriolis & 0,103 N & 0,115 N & 0,094 N\\
 Força máxima da perna & 41,8 N & 45,0 N & 44,3 N\\
@@ -674,7 +668,7 @@ Os arquivos da pasta \texttt{blocos} contêm as equações executadas dentro dos
 
     \item \textbf{\texttt{bloco\_cinematica\_inversa.m}, \texttt{bl\_ci.m}}: comprimentos, velocidades e acelerações das pernas e Jacobiano $J$.
 
-    \item \textbf{\texttt{bloco\_cinematica\_direta.m}}: cinemática direta por mínimos quadrados amortecidos (Newton--Raphson em boa condição).
+    \item \textbf{\texttt{bloco\_cinematica\_direta.m}}: cinemática direta diferencial, $\dot{\mathbf{X}}=J^{-1}\dot{\mathbf{L}}$ (integrada no Simulink).
     \item \textbf{\texttt{bl\_juntas.m}}: ângulos das juntas universal e esférica e menor distância entre as pernas, usados no espaço de trabalho e na verificação das trajetórias.
 
     \item \textbf{\texttt{bl\_rotacao.m}, \texttt{bl\_restricoes.m}, \texttt{bl\_modelo.m}}: matriz de rotação e matrizes $E$ e $E_b$; as seis restrições $\boldsymbol{\Phi}$, $J_\Phi$ e $\dot J_\Phi\dot{\mathbf{q}}$; matriz de massa $M$ do disco e das pernas (cilindro e haste), suas derivadas analíticas e os termos $\mathbf{H}_1$, $\mathbf{H}_2$ e $\mathbf{G}$.
@@ -703,7 +697,7 @@ Os arquivos da pasta \texttt{blocos} contêm as equações executadas dentro dos
 
 \section{Conclusão}
 
-Foi desenvolvido o modelo completo de uma plataforma de Stewart 6-UPS. A cinemática inversa foi obtida pelo fechamento vetorial de cada perna, a cinemática direta pelo método de Newton--Raphson e o Jacobiano relaciona as velocidades das pernas com a velocidade do disco.
+Foi desenvolvido o modelo completo de uma plataforma de Stewart 6-UPS. A cinemática inversa foi obtida pelo fechamento vetorial de cada perna, a cinemática direta pela forma diferencial com o Jacobiano inverso e o Jacobiano relaciona as velocidades das pernas com a velocidade do disco.
 
 A dinâmica foi obtida por Euler--Lagrange com multiplicadores de Lagrange, usando 12 coordenadas generalizadas e seis restrições de fechamento (uma por perna, cobrindo os cinco ciclos independentes do mecanismo), o que resulta em seis graus de liberdade. O modelo inclui o disco e as pernas, cada uma com cilindro e haste que têm massa, peso e giro, o que acopla o movimento do disco ao das pernas. O modelo foi implementado no Simulink segundo o diagrama de aula, com cinemática inversa, cinemática direta, controlador, dinâmica direta e dinâmica inversa calculadas dentro dos blocos, e com a plataforma visualizada no próprio Simulink.
 

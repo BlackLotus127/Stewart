@@ -108,18 +108,10 @@ function [Kp, Kd, wn, ts_obtido] = ganhos(ts, criterio, zeta)
 % assentamento escala com 1/wn, entao mede-se t_s para wn = 1 e
 % wn = t_s(wn=1)/ts. Vale para zeta < 1, = 1 ou > 1.
 % Para zeta = 1 (padrao) o erro e e(t)/e(0) = (1 + wn*t)*exp(-wn*t), e o
-% assentamento e dado por (1 + z)*exp(-z) = criterio, wn = z/ts (PDF 7.1):
-% z ~ 5,83 para 2 % e 4,74 para 5 %. Resolve-se essa equacao por Newton.
+% assentamento e o instante z/wn em que (1 + z)*exp(-z) = criterio (PDF 7.1):
+% z ~ 5,83 para 2 % e 4,74 para 5 %. O z e lido da resposta amostrada (wn = 1).
 if nargin < 2 || isempty(criterio), criterio = 0.02; end
 if nargin < 3 || isempty(zeta), zeta = 1; end
-if abs(zeta - 1) < 1e-12
-    z = 6;
-    for k = 1:50
-        z = z - ((1 + z)*exp(-z) - criterio)/(-z*exp(-z));
-    end
-    wn = z/ts; Kp = wn^2; Kd = 2*wn; ts_obtido = ts;
-    return
-end
 t = linspace(0, 60/max(zeta,0.05), 200001);
 y = degrau_2a_ordem(t, zeta);              % wn = 1
 fora = find(abs(y - 1) > criterio, 1, 'last');

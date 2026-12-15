@@ -85,7 +85,7 @@ par.traj = tr.par_traj;
 dt = opc.dt; t = (0:dt:tr.T).'; N = numel(t);
 
 X0 = bloco_planejamento(0, par) + opc.erro_inicial;
-y = [X0; bl_ci(X0, zeros(6,1), zeros(6,1), par); zeros(12,1)];
+y = [X0; bl_ci(X0, zeros(6,1), zeros(6,1), par); zeros(12,1); X0];   % + estado da cin. direta
 
 z = zeros(6,N);
 res.t = t; res.q = zeros(12,N); res.qd = res.q; res.qdd = res.q;
@@ -101,7 +101,7 @@ for k = 1:N
     r = bloco_restricoes(q, dq, ddq, par);
     res.Phi(:,k) = r(1:6); res.rv(:,k) = r(7:12); res.ra(:,k) = r(13:18);
     res.Fcalc(:,k) = bloco_dinamica_inversa(X, dX, ddX, par);
-    res.Xcd(:,k)   = bloco_cinematica_direta(q(7:12), par);
+    res.Xcd(:,k)   = y(25:30);
     T = bloco_termos(q, dq, ddq, par);
     for j = 1:numel(nomes), res.termos.(nomes{j})(:,k) = T(:,j); end
     if k == N, break; end
@@ -120,5 +120,6 @@ function [dy, F, lam, Lr, X, dX, ddX] = passo(tt, y, par)
 q = y(1:12); dq = y(13:24);
 F = bloco_controlador(Lr, dLr, ddLr, q, dq, par);
 [ddq, lam] = bloco_dinamica_EL(F, q, dq, par);
-dy = [dq; ddq];
+dXcd = bloco_cinematica_direta(y(25:30), dq, par);   % cin. direta diferencial
+dy = [dq; ddq; dXcd];
 end

@@ -63,7 +63,7 @@ Clock → Planejamento de Trajetória → Cinemática Inversa → Controlador (t
    → ∫ (q̈ → q̇, CI q̇₀) → ∫ (q̇ → q, CI q₀) ─┐
         ↑______________ realimentação q, q̇ ┘
 
-linha de baixo:  L medido → Cinemática Direta (DLS / Newton-Raphson) → pose      (scope Pose ref × cin. direta)
+linha de baixo:  L̇ medido → Cinemática Direta (Ẋ = J⁻¹L̇) → ∫ → pose      (scope Pose ref × cin. direta)
                  X, Ẋ, Ẍ desejados → Dinâmica Inversa → F calculada        (scope Forças controlador × calculada)
 ```
 
@@ -139,7 +139,7 @@ da pasta principal só preparam os dados, montam o modelo e desenham.
 |---|---|
 | `bloco_planejamento.m` | trajetória: lei quíntica + pose sobre a superfície (`bl_pose_superficie.m`) |
 | `bloco_cinematica_inversa.m` → `bl_ci.m` | `L`, `L̇`, `L̈` e Jacobiano `J` |
-| `bloco_cinematica_direta.m` (com `bl_cd` dentro) | DLS (Newton-Raphson em boa condição) nas 6 equações de fechamento |
+| `bloco_cinematica_direta.m` | cinemática direta diferencial `Ẋ = J⁻¹ L̇` (integrada no Simulink) |
 | `bl_juntas.m` | ângulos das juntas U e S e distância entre pernas (espaço de trabalho) |
 | `bloco_controlador.m` | torque calculado no espaço das pernas |
 | `bloco_dinamica_EL.m` | dinâmica direta: `[M Jφᵀ; Jφ 0][q̈; λ] = b` |

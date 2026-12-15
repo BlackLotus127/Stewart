@@ -48,18 +48,14 @@ L̈_i = u_iᵀ s̈_i + ṡ_iᵀ (I − u_i u_iᵀ) ṡ_i / L_i ,   s̈_i = p̈ +
 
 ## 3. Cinemática direta (bloco `Cinematica Direta`, `blocos/bloco_cinematica_direta.m`)
 
-Na cadeia fechada não existe fórmula fechada. Por isso se resolvem as 6 equações não lineares
-`f_i(X) = ‖p + R(η) P_i − B_i‖ − L_i = 0` com passos de mínimos quadrados amortecidos (DLS, PDF 6.2/6.3),
-usando o Jacobiano `J` da inversa (`J ΔX ≈ −f`):
+Na cadeia fechada não existe fórmula fechada. Usa-se a forma diferencial do Cap. 3 (Jacobiano inverso):
 
 ```
-(Jᵀ J + μ² I) ΔX = −Jᵀ f(X_k) ,    X_{k+1} = X_k + α ΔX ,   0 < α ≤ 1
-μ = μ_alto (3s² − 2s³) ,  s = sat[0,1]((σ_alto − σ_min)/(σ_alto − σ_baixo)) ,  σ_baixo = 0,01, σ_alto = 0,05, μ_alto = 0,02
+Ẋ_cd = J(X_cd)⁻¹ L̇ ,     X_cd(t) = X_0 + ∫ Ẋ_cd dt
 ```
 
-Em boa condição `μ = 0` e o passo é o de Newton-Raphson. A solução só é aceita quando os 6 resíduos
-fecham (< 1e−13 m). O passo `α` é limitado para não saltar para outro modo de montagem. A estimativa inicial `X_0` (a
-pose de referência, com o disco acima da base) escolhe a solução. Para a velocidade, `Ẋ = J⁻¹ L̇`.
+com `L̇` medido nas pernas e `X_0` a pose inicial conhecida. No Simulink, o bloco calcula `Ẋ_cd` e um
+integrador dá a pose. Nenhum método iterativo é usado.
 
 ## 4. Coordenadas generalizadas e restrições: **quais e quantas** (`blocos/bl_restricoes.m`)
 
@@ -203,7 +199,7 @@ Com modelo perfeito, cada perna obedece a `ë + K_d ė + K_p e = 0`.
 
 **Ganhos automáticos.** Com `ζ = 1`, `e(t)/e(0) = (1 + ω_n t) e^(−ω_n t)`; o assentamento no critério `ε`
 (2 % ou 5 %) dá `(1 + z) e^(−z) = ε`, `ω_n = z/t_s` (PDF 7.1), com `z ≈ 5,834` (2 %) e `4,744` (5 %),
-resolvido por Newton. Para `ζ ≠ 1`, mede-se o tempo de assentamento do degrau para `ω_n = 1` e usa-se
+lido da resposta amostrada. Para `ζ ≠ 1`, mede-se o tempo de assentamento do degrau para `ω_n = 1` e usa-se
 `ω_n = t_s(ω_n=1)/t_s`. Em ambos `K_p = ω_n²` e `K_d = 2ζω_n`. Por exemplo,
 `t_s = 0,25 s`, 2 % e `ζ = 1` dão `ω_n = 23,3 rad/s`, `K_p = 544,6` e `K_d = 46,7`. O assentamento
 obtido na simulação foi de 0,248 s.
@@ -245,7 +241,7 @@ Pontos perto de singularidade (`cond(J) > 200`) recebem `m < 0`.
 
 | teste | erro obtido |
 |---|---|
-| direta(inversa(X)) = X | 1e−15 |
+| direta diferencial: J⁻¹ L̇ = Ẋ | 1e−16 |
 | J = ∂L/∂X (diferenças finitas) | 1e−10 |
 | Jφ = ∂Φ/∂q e J̇φ q̇ | 1e−11 |
 | H1 + H2 = Ṁq̇ − ∂Ec/∂q (coeficientes D_ijk) | 1e−10 |
@@ -291,7 +287,7 @@ Todas as equações acima rodam **dentro** dos blocos MATLAB Function do modelo 
 | Controlador | §9, que usa §4, §5 e §8 |
 | Dinâmica Euler-Lagrange | §7: sistema `[M Jφᵀ; Jφ 0]` |
 | Integrador q̇ / Integrador q | `q̈ → q̇ → q` (diagrama do quadro) |
-| Cinemática Direta (entrada: `L` medido) | §3: DLS (Newton-Raphson em boa condição), chute inicial na pose home |
+| Cinemática Direta (entrada: `L̇` medido) | §3: Ẋ = J⁻¹ L̇ + integrador, a partir da pose inicial |
 | Dinâmica Inversa (ref) (entrada: `X`, `Ẋ`, `Ẍ` desejados) | §8: força calculada, comparada com a do controlador |
 | Registro e Análise | §8 (decomposição dos termos) e Φ |
 | Plataforma 3D (Simscape) (entrada: `q`) | só visual: Simscape Multibody com movimento imposto pelo `q` dos integradores, mais a superfície da tarefa e a trajetória desejada (arquivos STL); aparece no Mechanics Explorer |

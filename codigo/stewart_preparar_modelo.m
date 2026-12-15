@@ -10,7 +10,7 @@ persistent tentou3d
 if nargin < 1, recriar = false; end
 % versao do diagrama: se o .slx foi gerado por uma versao anterior do
 % gerador (ex.: sem a superficie no 3D), ele e atualizado uma unica vez
-versao = 'stewart_EL v13 (dinamica do quadro; cin. direta DLS; residuos de fechamento r_p, r_v, r_a)';
+versao = 'stewart_EL v14 (so Euler-Lagrange; cin. direta diferencial X_d = J^-1 L_d, sem Newton-Raphson)';
 if ischar(recriar) && strcmp(recriar, 'versao'), msg = versao; return; end   % usado pelo InitFcn
 pasta = fileparts(mfilename('fullpath'));
 arq = fullfile(pasta, 'stewart_EL.slx');
@@ -173,12 +173,14 @@ for k = 1:2
     liga(mdl, [dmx '/2'], [vel{k,3} '/2']);
 end
 
-% Cinematica direta: pernas medidas (L) -> pose do disco (Newton-Raphson)
+% Cinematica direta diferencial (Cap. 3): X_d = J^-1 * L_d medido -> integrador -> pose do disco
 bloco_fcn(mdl, 'Cinematica Direta', [500 y2+130 630 y2+190], cod.cinematica_direta);
-liga(mdl, 'Separa q/2', 'Cinematica Direta/1');
-add_block('simulink/Sinks/Terminator', [mdl '/Term residuo'], 'ShowName', 'off', 'Position', [670 y2+170 685 y2+185]);
-liga(mdl, 'Cinematica Direta/2', 'Term residuo/1');
-vai(mdl, 'Xcd', [670 y2+140 720 y2+160], 'Cinematica Direta/1');
+add_block('simulink/Continuous/Integrator', [mdl '/Integrador cin. direta'], ...
+    'InitialCondition', 'q0(1:6)', 'Position', [670 y2+140 700 y2+180]);
+liga(mdl, 'Cinematica Direta/1', 'Integrador cin. direta/1');
+liga(mdl, 'Integrador cin. direta/1', 'Cinematica Direta/1');
+vem(mdl, 'dq', 'dq_cd', [440 y2+165 480 y2+185], 'Cinematica Direta/2');
+vai(mdl, 'Xcd', [730 y2+150 780 y2+170], 'Integrador cin. direta/1');
 vem(mdl, 'Xref', 'Xref_s', [520 y2-50 560 y2-30], '');
 vem(mdl, 'Xcd', 'Xcd_s', [520 y2-20 560 y2], '');
 scope(mdl, 'Pose (ref x cin. direta)', 2, [620 y2-50 660 y2+10]);

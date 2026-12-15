@@ -12,10 +12,10 @@ Xd = [0.05; -0.03; 0.02; 0.4; -0.3; 0.6];
 Xdd= [0.3; 0.2; -0.1; 1.5; -2.0; 0.8];
 ci = @(X) bl_ci(X, z6, z6, par);
 
-% 1) Direta(Inversa(X)) = X  (bloco da cinematica direta, chute = home)
-L = ci(X);
-Xr = bloco_cinematica_direta(L, par);
-nf = verifica('1 direta(inversa(X)) = X', norm(Xr - X), 1e-9, nf);
+% 1) Cinematica direta diferencial (Cap. 3): X_d = J^-1 * L_d recupera X_d
+[L, Ld1] = bl_ci(X, Xd, z6, par);
+Xdr = bloco_cinematica_direta(X, [z6; Ld1], par);
+nf = verifica('1 direta diferencial: J^-1*L_d = X_d', norm(Xdr - Xd), 1e-12, nf);
 
 % 2) Jacobiano da inversa x diferencas finitas
 [~, Ld, Ldd, J] = bl_ci(X, Xd, Xdd, par);
@@ -218,12 +218,12 @@ for tipo = {'plano', 'elipsoide', 'livre'}
     dt = 2e-3; t = (0:dt:par.traj.Ttotal).'; N = numel(t);
     X0 = bloco_planejamento(0, par) + [0;0;-0.004;0;0;0];
     L0 = bloco_cinematica_inversa(X0, zeros(6,1), zeros(6,1), par);
-    y = [X0; L0; zeros(12,1)];
+    y = [X0; L0; zeros(12,1); X0];      % + estado da cinematica direta diferencial
     errCD = 0; errF = 0;
     for k = 1:N
         [dy, F, Xr, dXr, ddXr] = passo(t(k), y, par);
+        errCD = max(errCD, norm(y(25:30) - y(1:6)));
         if t(k) > 0.6      % depois do transitorio do erro inicial
-            errCD = max(errCD, norm(bloco_cinematica_direta(y(7:12), par) - y(1:6)));
             errF  = max(errF, norm(F - bloco_dinamica_inversa(Xr, dXr, ddXr, par)));
         end
         if k == N, break; end
@@ -254,7 +254,7 @@ function [dy, F, X, dX, ddX] = passo(tt, y, par)
 q = y(1:12); dq = y(13:24);
 F = bloco_controlador(Lref, dLref, ddLref, q, dq, par);
 ddq = bloco_dinamica_EL(F, q, dq, par);
-dy = [dq; ddq];
+dy = [dq; ddq; bloco_cinematica_direta(y(25:30), dq, par)];
 end
 
 
