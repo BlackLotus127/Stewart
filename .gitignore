@@ -8,3 +8,4 @@ docs/relatorio/*.aux
 docs/relatorio/*.log
 docs/relatorio/*.pdf
 docs/relatorio/*.out
+octave-workspace
