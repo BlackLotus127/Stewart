@@ -23,7 +23,7 @@ function par = parametros_stewart(varargin)
 %          Newton-Raphson).
 % ---------------------------------------------------------
 
-o = struct('ts',0.25,'criterio',0.02,'zeta',1.0);
+o = struct('ts',0.25,'criterio',0.02,'zeta',1.0,'lei',2,'tb',0.25);
 % funcoes usadas dentro dos blocos do Simulink (planejamento etc.)
 addpath(fullfile(fileparts(mfilename('fullpath')), 'blocos'));
 for k = 1:2:numel(varargin), o.(varargin{k}) = varargin{k+1}; end
@@ -65,7 +65,7 @@ par.Ic = par.mc*(3*r_cil^2 + c_cil^2)/12;   % inercia transversal no CM [kg m^2]
 par.Ih = par.ma*(3*r_has^2 + c_has^2)/12;
 par.g  = [0;0;-9.81];                  % gravidade em {0} (z para cima)
 
-%% Controle (torque calculado no espaco das pernas)
+%% Controle (torque computado com PD no erro da pose, PDF 7.2)
 par.ctrl.ts       = o.ts;        % tempo de assentamento desejado [s]
 par.ctrl.criterio = o.criterio;  % 0.02 (2%) ou 0.05 (5%)
 par.ctrl.zeta     = o.zeta;      % amortecimento (1 = critico)
@@ -74,6 +74,10 @@ par.ctrl.zeta     = o.zeta;      % amortecimento (1 = critico)
 % Erro de modelo opcional no controlador (1.0 = modelo perfeito)
 par.ctrl.fator_massa = 1.0;
 par.Fmax = 400;                  % saturacao de forca do atuador [N]
+
+%% Lei de movimento (Cap. 5; PDF 7.4): 1 cubica, 2 quintica (padrao),
+%  3 setima ordem, 4 parabola-reta-parabola (tb = fracao tb/T)
+par.lei = o.lei; par.tb_frac = o.tb;
 
 %% Pose de referencia (home)
 par.X_home = [0;0;par.z_home;0;0;0];

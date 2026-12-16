@@ -39,7 +39,8 @@ superficies  = {'plano', 'elipsoide', 'livre'};
 rot_superf   = {'Plano inclinado (12 graus)', 'Elipsoide', 'Superficie qualquer'};
 scopes = {'Pernas L (ref x obtido)', 'Velocidade pernas (ref x obtido)', 'Aceleracao pernas (ref x obtido)', ...
           'Erro das pernas', 'Pose (ref x cin. direta)', ...
-          'Forcas (controlador x calculada)', 'Lambda', 'Registro e Analise/Phi (deve ficar ~0)'};
+          'Forcas (controlador x calculada)', 'Lambda', 'Registro e Analise/Residuos de fechamento (~0)', ...
+          'Registro e Analise/Singularidade (sigma_min, cond, cos theta)'};
 
 % ------------- janela ajustada a tela de QUALQUER computador -------------
 % Tela principal SO COM BOTOES (painel de atalhos). Graficos, espaco de
@@ -64,9 +65,12 @@ lbTitulo = uilabel(esq, 'Text', 'PLATAFORMA DE STEWART 6-UPS', 'FontWeight', 'bo
 
 % ---- 1. movimentacao
 p1 = uipanel(esq, 'Title', '1. Movimentacao do manipulador', 'ForegroundColor', texto, 'BackgroundColor', painel);
-g1 = uigridlayout(p1, [2 1]); g1.RowHeight = {26, '1x'}; g1.BackgroundColor = painel; g1.Padding = [6 4 6 4];
+g1 = uigridlayout(p1, [3 1]); g1.RowHeight = {26, 26, '1x'}; g1.BackgroundColor = painel; g1.Padding = [6 4 6 4];
 ddSup = uidropdown(g1, 'Items', rot_superf, 'ItemsData', superficies, 'Value', 'plano', ...
     'ValueChangedFcn', @(~,~) trocouSuperficie());
+ddLei = uidropdown(g1, 'Items', {'Lei: quintica (5a ordem, padrao)', 'Lei: cubica (3a ordem)', ...
+    'Lei: 7a ordem', 'Lei: parabola-reta-parabola (trapezoidal)'}, 'ItemsData', [2 1 3 4], 'Value', 2, ...
+    'ValueChangedFcn', @(~,~) atualizarPar());
 lbSup = uilabel(g1, 'Text', '', 'FontColor', texto, 'FontSize', 11);
 try, lbSup.WordWrap = 'on'; catch, end
 
@@ -119,7 +123,8 @@ end
 
 % =========================== CALLBACKS ===========================
     function atualizarPar()
-        par = parametros_stewart('ts', edTs.Value, 'criterio', ddCrit.Value, 'zeta', edZeta.Value);
+        par = parametros_stewart('ts', edTs.Value, 'criterio', ddCrit.Value, 'zeta', edZeta.Value, 'lei', ddLei.Value);
+        res = []; tr = [];
         lbGanhos.Text = sprintf('wn = %.2f rad/s   Kp = %.1f   Kd = %.2f', par.ctrl.wn, par.ctrl.Kp, par.ctrl.Kd);
     end
 
@@ -128,8 +133,9 @@ end
         desc = {'Plano inclinado 12 graus; ferramenta normal ao plano.', ...
                 'Calota de elipsoide; a normal muda ao longo do caminho.', ...
                 'Superficie ondulada z = f(x,y) qualquer.'};
+        leis = {'cubica', 'quintica', '7a ordem', 'parabola-reta-parabola'};
         lbSup.Text = sprintf('%s Duracao %.1f s.', desc{tp.tipo}, tp.Ttotal);
-        try, lbSup.Tooltip = sprintf('%s Duracao %.1f s (polinomio de 5a ordem).', desc{tp.tipo}, tp.Ttotal); catch, end
+        try, lbSup.Tooltip = sprintf('%s Duracao %.1f s (lei %s).', desc{tp.tipo}, tp.Ttotal, leis{tp.lei}); catch, end
         res = []; tr = [];
     end
 
@@ -142,6 +148,8 @@ end
             'S %.0f/%.0f graus, distancia entre pernas %.0f/%.0f mm (%s).'], ...
             size(ws.pontos, 2), ws.volume, simnao(trW.dentro_dos_cursos), rad2deg(trW.angU_max), rad2deg(par.angU_max), ...
             rad2deg(trW.angS_max), rad2deg(par.angS_max), 1e3*trW.d_min, 1e3*par.d_min, simnao(trW.juntas_ok)));
+        status(sprintf(['Singularidades na trajetoria (PDF 6.3): menor valor singular do Jacobiano escalado = %.3f ' ...
+            '(0 = singular), cond max = %.2f, cos(theta) min = %.3f.'], trW.sigma_min, trW.cond_max, trW.costh_min));
     end
 
     function abrirSimulink(~, ~)
@@ -185,6 +193,8 @@ end
             txt = sprintf('%s %s %.3g;', txt, nomes{j}, max(abs(res.termos.(nomes{j})(:))));
         end
         status(txt);
+        status(sprintf('Singularidade (PDF 6.3): sigma_min = %.3f, cond max = %.2f, cos(theta) min = %.3f.', ...
+            min(res.sing(1,:)), max(res.sing(2,:)), min(res.sing(3,:))));
         status('Variaveis res, tr e par foram para o Workspace do MATLAB. Botao e) abre os graficos.');
     end
 
@@ -245,11 +255,11 @@ end
         % alturas e fontes proporcionais ao tamanho ATUAL da janela
         if ~isvalid(fig), return; end
         pf = fig.Position; W = pf(3); H = pf(4);
-        u = floor((H - 230)/20);                % 20 "linhas" na coluna
+        u = floor((H - 234)/21);                % 21 "linhas" na coluna
         u = min(28, max(19, u));
         fs = 10 + (u >= 23) + (u >= 27);        % 10, 11 ou 12 pt
-        esq.RowHeight = {u+2, 4*u+30, 4*u+40, 10*u+56, '1x'};   % 1 linha de lista + 3 de texto
-        g1.RowHeight = {u, '1x'};
+        esq.RowHeight = {u+2, 5*u+34, 4*u+40, 10*u+56, '1x'};   % 1 linha de lista + 3 de texto
+        g1.RowHeight = {u, u, '1x'};
         g2.RowHeight = {u, u, u, '1x'}; g2.RowSpacing = 3;
         g3.RowHeight = repmat({u}, 1, 10); g3.RowSpacing = 3;
         tipos = {'uibutton', 'uilabel', 'uidropdown', 'uicheckbox', 'uinumericeditfield'};
@@ -480,15 +490,20 @@ end
 fprintf('Cinematica direta (bloco) x pose integrada: max diferenca = %.2e\n', max(max(abs(res.Xcd - res.X))));
 
 c = aba('Erro');
-e = Lr - res.L;
-sp(c,2,1,1); plot(t, 1e3*e, 'LineWidth', 1.2); grid on
-ylabel('erro L_{ref} - L [mm]'); legend(arrayfun(@(i) sprintf('perna %d', i), 1:6, 'UniformOutput', false), 'Location', 'eastoutside');
-title(sprintf('Erro em cada perna  (ts = %.2f s, criterio %g%%, Kp = %.1f, Kd = %.2f)', ...
+% controlador PD no erro da POSE (PDF 7.2): e = X_ref - X (angulos continuos)
+eX = Xr - res.X; eX(4:6,:) = atan2(sin(eX(4:6,:)), cos(eX(4:6,:)));
+sp(c,3,1,1); plot(t, 1e3*eX(1:3,:), 'LineWidth', 1.2); grid on
+ylabel('erro p [mm]'); legend('x', 'y', 'z', 'Location', 'eastoutside');
+title(sprintf('Erro da pose do disco  (ts = %.2f s, criterio %g%%, Kp = %.1f, Kd = %.2f)', ...
     par.ctrl.ts, 100*par.ctrl.criterio, par.ctrl.Kp, par.ctrl.Kd));
-sp(c,2,1,2); semilogy(t, max(abs(e), [], 1) + 1e-15, 'k', 'LineWidth', 1.2); grid on
-hold on; yl = par.ctrl.criterio*max(abs(e(:,1)));
+sp(c,3,1,2); plot(t, rad2deg(eX(4:6,:)), 'LineWidth', 1.2); grid on
+ylabel('erro \eta [graus]'); legend('\phi', '\theta', '\psi', 'Location', 'eastoutside');
+sp(c,3,1,3); en = max(abs(eX), [], 1);
+semilogy(t, en + 1e-15, 'k', t, max(abs(Lr - res.L), [], 1) + 1e-15, 'Color', [.5 .5 .5], 'LineWidth', 1.2); grid on
+hold on; yl = par.ctrl.criterio*en(1);
 plot(t([1 end]), [yl yl], 'r--'); plot(par.ctrl.ts*[1 1], [1e-12 1], 'b--');
-ylabel('max_i |e_i| [m]'); xlabel('t [s]'); legend('max |erro|', 'faixa do criterio', 't_s pedido');
+ylabel('max |e|'); xlabel('t [s]');
+legend('max |erro da pose|', 'max |erro das pernas| [m]', 'faixa do criterio', 't_s pedido', 'Location', 'eastoutside');
 
 c = aba('Forcas');
 for i = 1:6
@@ -522,6 +537,12 @@ sp(c,2,1,2); semilogy(t, max(abs(res.Phi), [], 1) + 1e-18, 'k', t, max(abs(res.r
     t, max(abs(res.ra), [], 1) + 1e-18, 'r'); grid on
 legend('posicao |\Phi| [m]', 'velocidade |J_\Phi dq| [m/s]', 'aceleracao |J_\Phi ddq + dJ_\Phi dq| [m/s^2]', 'Location', 'best');
 xlabel('t [s]'); title('Residuos de fechamento (devem ficar ~0)');
+
+c = aba('Singularidade');      % PDF 6.3: menor valor singular do Jacobiano escalado
+sp(c,2,1,1); plot(t, res.sing(1,:), 'k', 'LineWidth', 1.2); grid on
+ylabel('\sigma_{min}(A)'); title('Menor valor singular do Jacobiano escalado (0 = singularidade mecanica)');
+sp(c,2,1,2); plot(t, res.sing(2,:), 'b', t, res.sing(3,:), 'r', 'LineWidth', 1.2); grid on
+legend('cond(A)', 'cos \theta (0 = singularidade de Euler)', 'Location', 'best'); xlabel('t [s]');
 end
 
 function V = interp_linhas(tt, M, t)

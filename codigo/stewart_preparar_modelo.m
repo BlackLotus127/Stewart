@@ -17,7 +17,7 @@ persistent tentou3d
 if nargin < 1, recriar = false; end
 % versao do diagrama: se o .slx foi gerado por uma versao anterior do
 % gerador (ex.: sem a superficie no 3D), ele e atualizado uma unica vez
-versao = 'stewart_EL v14 (so Euler-Lagrange; cin. direta diferencial X_d = J^-1 L_d, sem Newton-Raphson)';
+versao = 'stewart_EL v15 (controlador PD na pose (PDF 7.2); 4 leis de movimento; derivadas analiticas da trajetoria)';
 if ischar(recriar) && strcmp(recriar, 'versao'), msg = versao; return; end   % usado pelo InitFcn
 pasta = fileparts(mfilename('fullpath'));
 arq = fullfile(pasta, 'stewart_EL.slx');
@@ -71,7 +71,7 @@ function mdl = criar_modelo_simulink_stewart(pasta, versao)
 % CRIAR_MODELO_SIMULINK_STEWART  Monta (por codigo) o modelo stewart_EL.slx
 % com a cadeia do v2 e o diagrama do quadro do professor:
 %
-%  [Clock] -> [Planejamento de Trajetoria] -> [Cinematica Inversa] -> [Controlador] ->
+%  [Clock] -> [Planejamento de Trajetoria] -> [Controlador (PD na pose, PDF 7.2)] ->
 %  [Dinamica Euler-Lagrange: (M Jphi'; Jphi 0)(q_dd; lambda) = b] ->
 %  [Integrador q_dd -> q_d (CI qd0)] -> [Integrador q_d -> q (CI q0)]
 %
@@ -117,7 +117,10 @@ add_block('simulink/Continuous/Integrator', [mdl '/Integrador q'], ...
     'InitialCondition', 'q0', 'Position', [1080 y0+90 1120 y0+130]);
 
 for k = 1:3, liga(mdl, ['Planejamento de Trajetoria/' num2str(k)], ['Cinematica Inversa/' num2str(k)]); end
-for k = 1:3, liga(mdl, ['Cinematica Inversa/' num2str(k)], ['Controlador/' num2str(k)]); end
+% controlador (PDF 7.2): PD no erro da pose -> recebe a pose desejada do planejamento
+vem(mdl, 'Xref',   'Xref_ctrl',   [410 y0+7 450 y0+27],  'Controlador/1');
+vem(mdl, 'dXref',  'dXref_ctrl',  [410 y0+40 450 y0+60], 'Controlador/2');
+vem(mdl, 'ddXref', 'ddXref_ctrl', [410 y0+73 450 y0+93], 'Controlador/3');
 liga(mdl, 'Controlador/1', 'Dinamica Euler-Lagrange/1');
 liga(mdl, 'Dinamica Euler-Lagrange/1', 'Integrador dq/1');
 liga(mdl, 'Integrador dq/1', 'Integrador q/1');
@@ -232,6 +235,11 @@ grava(reg, 'sl_termos', [460 100 540 120], 'Termos Dinamicos/1');
 grava(reg, 'sl_Phi',    [460 250 540 270], 'Restricoes Phi/1');
 scope(reg, 'Residuos de fechamento (~0)', 1, [460 300 500 330]);
 liga(reg, 'Restricoes Phi/1', 'Residuos de fechamento (~0)/1');
+bloco_fcn(reg, 'Singularidade', [220 380 360 430], cod.singularidade);     % PDF 6.3
+liga(reg, 'q/1', 'Singularidade/1');
+grava(reg, 'sl_sing', [460 385 540 405], 'Singularidade/1');
+scope(reg, 'Singularidade (sigma_min, cond, cos theta)', 1, [460 430 500 460]);
+liga(reg, 'Singularidade/1', 'Singularidade (sigma_min, cond, cos theta)/1');
 vars = {'sl_q', 'sl_dq', 'sl_ddq', 'sl_F', 'sl_Lref', 'sl_lambda', 'sl_Fcalc', 'sl_Xcd', 'sl_Xref'};
 for k = 1:numel(vars)
     grava(reg, vars{k}, [620 40+60*(k-1) 700 60+60*(k-1)], [entradas{k} '/1']);
@@ -262,7 +270,7 @@ try
     nota = Simulink.Annotation([mdl '/nota'], sprintf([ ...
         'Plataforma de Stewart 6-UPS - Euler-Lagrange com multiplicadores de Lagrange\n' ...
         'q = [x y z phi theta psi L1..L6] (12) ; 6 restricoes Phi_i = ||s_i|| - L_i = 0  ->  6 GDL\n' ...
-        'Planejamento -> Cinematica Inversa -> Controlador -> Dinamica -> Integradores (q_dd -> q_d -> q)\n' ...
+        'Planejamento -> Controlador (PD na pose) -> Dinamica -> Integradores (q_dd -> q_d -> q); Cin. Inversa -> L_ref (scopes)\n' ...
         'Linha de baixo: Cinematica Direta (L -> pose) e Dinamica Inversa na trajetoria desejada (forca calculada)\n' ...
         'Plataforma 3D (Simscape): o Mechanics Explorer abre ao simular e mostra a plataforma percorrendo a trajetoria (fita escura) na superficie']));
     nota.Position = [40 20 900 80];

@@ -58,6 +58,7 @@ res.Phi = r(1:6,:); res.rv = r(7:12,:); res.ra = r(13:18,:);
 [~, res.Xcd]    = v('sl_Xcd');            % cinematica direta (bloco)
 [~, res.Xref]   = v('sl_Xref');
 [~, T]          = v('sl_termos');           % 6 x 4 x N
+[~, res.sing]   = v('sl_sing');             % [sigma_min; cond; cos(theta)] (PDF 6.3)
 res.q = q; res.X = q(1:6,:); res.L = q(7:12,:);
 nomes = {'inercial','centrifugo','coriolis','gravitacional'};
 for j = 1:4, res.termos.(nomes{j}) = squeeze(T(:,j,:)); end
@@ -97,7 +98,7 @@ y = [X0; bl_ci(X0, zeros(6,1), zeros(6,1), par); zeros(12,1); X0];   % + estado 
 
 z = zeros(6,N);
 res.t = t; res.q = zeros(12,N); res.qd = res.q; res.qdd = res.q;
-res.F = z; res.lambda = z; res.Lref = z; res.Phi = z; res.rv = z; res.ra = z; res.Fcalc = z; res.Xcd = z; res.Xref = z;
+res.F = z; res.lambda = z; res.Lref = z; res.Phi = z; res.rv = z; res.ra = z; res.Fcalc = z; res.Xcd = z; res.Xref = z; res.sing = zeros(3,N);
 nomes = {'inercial','centrifugo','coriolis','gravitacional'};
 for j = 1:numel(nomes), res.termos.(nomes{j}) = z; end
 
@@ -110,6 +111,7 @@ for k = 1:N
     res.Phi(:,k) = r(1:6); res.rv(:,k) = r(7:12); res.ra(:,k) = r(13:18);
     res.Fcalc(:,k) = bloco_dinamica_inversa(X, dX, ddX, par);
     res.Xcd(:,k)   = y(25:30);
+    res.sing(:,k)  = bloco_singularidade(q, par);     % PDF 6.3
     T = bloco_termos(q, dq, ddq, par);
     for j = 1:numel(nomes), res.termos.(nomes{j})(:,k) = T(:,j); end
     if k == N, break; end
@@ -124,9 +126,9 @@ end
 
 function [dy, F, lam, Lr, X, dX, ddX] = passo(tt, y, par)
 [X, dX, ddX] = bloco_planejamento(tt, par);
-[Lr, dLr, ddLr] = bloco_cinematica_inversa(X, dX, ddX, par);
+Lr = bloco_cinematica_inversa(X, dX, ddX, par);        % L_ref (graficos)
 q = y(1:12); dq = y(13:24);
-F = bloco_controlador(Lr, dLr, ddLr, q, dq, par);
+F = bloco_controlador(X, dX, ddX, q, dq, par);       % PD na pose (PDF 7.2)
 [ddq, lam] = bloco_dinamica_EL(F, q, dq, par);
 dXcd = bloco_cinematica_direta(y(25:30), dq, par);   % cin. direta diferencial
 dy = [dq; ddq; dXcd];

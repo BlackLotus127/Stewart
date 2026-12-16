@@ -439,16 +439,16 @@ Como verificação estática, na pose de referência com $\dot{\mathbf{q}}=\ddot
 
 \subsection{Controle por torque calculado e ganhos automáticos}
 
-O controlador usa torque calculado (linearização por realimentação) no espaço das pernas, com os ganhos calculados a partir do tempo de assentamento, como pedido nas orientações do professor para este trabalho:
+O controlador usa torque computado (linearização por realimentação), como no material da disciplina: um PD sobre o erro da pose do disco (a ferramenta é fixa no disco), e a força dos atuadores vem da dinâmica inversa de Euler--Lagrange avaliada no estado atual. Os ganhos são calculados a partir do tempo de assentamento, como pedido nas orientações do professor para este trabalho:
 
 \begin{enumerate}
-\item erro de cada perna: $\mathbf{e}=\mathbf{L}_{\mathrm{ref}}-\mathbf{L}$ e $\dot{\mathbf{e}}=\dot{\mathbf{L}}_{\mathrm{ref}}-\dot{\mathbf{L}}$;
-\item aceleração comandada: $\mathbf{a}=\ddot{\mathbf{L}}_{\mathrm{ref}}+K_d\dot{\mathbf{e}}+K_p\mathbf{e}$;
-\item acelerações do disco compatíveis com as restrições: de $J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot{\mathbf{q}}$ com $J_\Phi=[J\ \ -I_6]$, $J\ddot{\mathbf{X}}=\mathbf{a}-\dot J_\Phi\dot{\mathbf{q}}$;
-\item força dos atuadores: $\mathbf{F}$ obtida pela dinâmica inversa de Euler--Lagrange com $\ddot{\mathbf{q}}=[\ddot{\mathbf{X}};\ \mathbf{a}]$, limitada a $\pm F_{\max}$.
+\item erro da pose, com os ângulos contínuos: $\mathbf{e}=\mathbf{X}_{\mathrm{ref}}-\mathbf{X}$ e $\dot{\mathbf{e}}=\dot{\mathbf{X}}_{\mathrm{ref}}-\dot{\mathbf{X}}$, em que $\mathbf X$ e $\dot{\mathbf X}$ são os estados integrados;
+\item aceleração comandada do disco: $\mathbf{a}_x=\ddot{\mathbf{X}}_{\mathrm{ref}}+K_d\dot{\mathbf{e}}+K_p\mathbf{e}$;
+\item aceleração compatível com as restrições: de $J_\Phi\ddot{\mathbf{q}}+\dot J_\Phi\dot{\mathbf{q}}=\mathbf 0$ com $J_\Phi=[J\ \ -I_6]$, as pernas devem acelerar $\ddot{\mathbf L}_c=J\mathbf a_x+\dot J_\Phi\dot{\mathbf q}$, e $\ddot{\mathbf q}_c=[\mathbf a_x;\ \ddot{\mathbf L}_c]$;
+\item força dos atuadores: com $\mathbf b=M\ddot{\mathbf q}_c+\mathbf H_1+\mathbf H_2+\mathbf G$ no estado atual, resolve-se o sistema da dinâmica inversa $[S\ \ -J_\Phi^T][\mathbf F;\boldsymbol\lambda]=\mathbf b$ (equivalente a $J^T\mathbf F=N^T\mathbf b$ com $N=[I_6;\ J]$, que elimina $\boldsymbol\lambda$), limitando $\mathbf F$ a $\pm F_{\max}$.
 \end{enumerate}
 
-Com o modelo exato, o erro de cada perna obedece a $\ddot{e}+K_d\dot e+K_pe=0$, um sistema de segunda ordem com $K_p=\omega_n^2$ e $K_d=2\zeta\omega_n$. Os ganhos são calculados automaticamente, dados o tempo de assentamento desejado $t_s$, o critério $\epsilon$ (2\,\% ou 5\,\%) e o amortecimento $\zeta$. Com $\zeta=1$ (amortecimento crítico, usado neste trabalho) e erro inicial de velocidade nulo, o erro é $e(t)/e(0)=(1+\omega_nt)\,e^{-\omega_nt}$; o assentamento ocorre quando esse valor cai a $\epsilon$, logo
+Substituindo essa força na dinâmica direta com o modelo exato, obtém-se $\ddot{\mathbf X}=\mathbf a_x$, e o erro de cada componente da pose obedece a $\ddot{e}+K_d\dot e+K_pe=0$, um sistema de segunda ordem com $K_p=\omega_n^2$ e $K_d=2\zeta\omega_n$. Os ganhos são calculados automaticamente, dados o tempo de assentamento desejado $t_s$, o critério $\epsilon$ (2\,\% ou 5\,\%) e o amortecimento $\zeta$. Com $\zeta=1$ (amortecimento crítico, usado neste trabalho) e erro inicial de velocidade nulo, o erro é $e(t)/e(0)=(1+\omega_nt)\,e^{-\omega_nt}$; o assentamento ocorre quando esse valor cai a $\epsilon$, logo
 
 \begin{equation}
 (1+z)\,e^{-z}=\epsilon,\qquad \omega_n=\frac{z}{t_s},\qquad K_p=\omega_n^2,\qquad K_d=2\omega_n,
@@ -489,30 +489,70 @@ x(u)=x_0+L_xu,\qquad y(u)=A_y\sin\!\big(2\pi(u-\tfrac{1}{2})\big),\qquad z(u)=f\
 
 com $x_0=-0{,}10$ m, $L_x=0{,}20$ m e $A_y=0{,}025$ m.
 
-\paragraph{Lei temporal: polinômio de quinta ordem.} O parâmetro $u$ do caminho varia de 0 a 1 segundo uma lei temporal do Capítulo~5. Com o tempo normalizado $\tau=(t-t_{\mathrm{esp}})/T\in[0,1]$, em que $T=4$~s é a duração do movimento e $t_{\mathrm{esp}}=0{,}5$~s é a espera parada antes e depois (5~s no total), escreve-se
+\paragraph{Leis de movimento.} O parâmetro $u$ do caminho varia de 0 a 1 segundo uma lei temporal $u=s(\xi)$ do Capítulo~5, com o tempo normalizado $\xi=(t-t_{\mathrm{esp}})/T\in[0,1]$, em que $T=4$~s é a duração do movimento e $t_{\mathrm{esp}}=0{,}5$~s é a espera parada antes e depois (5~s no total). As derivadas físicas são $\dot u=s'/T$ e $\ddot u=s''/T^2$. Para as leis polinomiais escreve-se $s(\xi)=\sum_i a_i\xi^i$; as condições de contorno em $\xi=0$ e $\xi=1$, com $s(0)=0$, $s(1)=1$ e as derivadas indicadas nulas nos dois extremos, formam um sistema linear nos coeficientes $a_i$. O programa oferece as quatro leis vistas em aula, escolhidas na tela do aplicativo; a quíntica é a padrão.
+
+\begin{itemize}
+\item \textbf{Cúbica} (4 coeficientes; $s'=0$ nos extremos). As condições em zero dão $a_0=a_1=0$ e as restantes, $a_2+a_3=1$ e $2a_2+3a_3=0$, logo $a_2=3$ e $a_3=-2$:
 \begin{equation}
-u(\tau)=a_0+a_1\tau+a_2\tau^2+a_3\tau^3+a_4\tau^4+a_5\tau^5 .
+s=3\xi^2-2\xi^3,\qquad s'=6\xi-6\xi^2,\qquad s''=6-12\xi .
 \end{equation}
-A plataforma parte do repouso e chega em repouso, e a força dos atuadores não deve dar saltos. Por isso são impostas seis condições de contorno: posição, velocidade e aceleração nos dois extremos,
-\begin{equation}
-u(0)=0,\quad u'(0)=0,\quad u''(0)=0,\qquad u(1)=1,\quad u'(1)=0,\quad u''(1)=0 .
-\end{equation}
-As três condições em $\tau=0$ dão $a_0=a_1=a_2=0$. As três condições em $\tau=1$ formam o sistema linear
+
+\item \textbf{Quíntica} (6 coeficientes; $s'=s''=0$ nos extremos). As três condições em zero dão $a_0=a_1=a_2=0$, e as três em $\xi=1$ formam o sistema
 \begin{equation}
 \begin{bmatrix}1&1&1\\3&4&5\\6&12&20\end{bmatrix}
 \begin{bmatrix}a_3\\a_4\\a_5\end{bmatrix}=
 \begin{bmatrix}1\\0\\0\end{bmatrix}
 \quad\Longrightarrow\quad a_3=10,\quad a_4=-15,\quad a_5=6,
 \end{equation}
-e, portanto,
 \begin{equation}
-u=10\tau^3-15\tau^4+6\tau^5,\qquad
-\dot u=\frac{30\tau^2-60\tau^3+30\tau^4}{T},\qquad
-\ddot u=\frac{60\tau-180\tau^2+120\tau^3}{T^2}.
+s=10\xi^3-15\xi^4+6\xi^5,\qquad s'=30\xi^2-60\xi^3+30\xi^4,\qquad s''=60\xi-180\xi^2+120\xi^3 .
 \end{equation}
-A velocidade máxima ocorre no meio do movimento, $\dot u_{\max}=\dot u(\tau=\tfrac12)=\tfrac{15}{8T}$, e a aceleração máxima em $\tau=\tfrac{3-\sqrt3}{6}\approx0{,}211$ (raiz de $\dddot u=0$), com $\ddot u_{\max}=\tfrac{10}{\sqrt3\,T^2}\approx\tfrac{5{,}77}{T^2}$. Para $T=4$~s, $\dot u_{\max}=0{,}469$~s$^{-1}$ e $\ddot u_{\max}=0{,}361$~s$^{-2}$. Antes e depois do movimento, $u$ fica constante e $\dot u=\ddot u=0$.
 
-\paragraph{Por que quinta ordem.} São seis condições de contorno, e o polinômio de menor grau com seis coeficientes livres é o de quinta ordem. Um polinômio de terceira ordem tem só quatro coeficientes e atende apenas posição e velocidade: $u=3\tau^2-2\tau^3$, com $\ddot u=(6-12\tau)/T^2$. Nesse caso a aceleração salta de 0 para $6/T^2$ na partida e de $-6/T^2$ para 0 na chegada. Na dinâmica, a força dos atuadores depende de $M\ddot{\mathbf q}$, e no controle por torque calculado $\ddot{\mathbf L}_{\mathrm{ref}}$ entra diretamente na aceleração comandada. Um salto em $\ddot u$ produziria, então, um degrau de força nos atuadores e choques na estrutura. Com a quinta ordem, $\ddot u$ é contínua e nula nos extremos, a força varia suavemente desde o peso estático, e as junções com as esperas antes e depois do movimento são suaves. Pelo mesmo motivo não se usou o perfil trapezoidal de velocidade, que também tem saltos de aceleração. O custo é uma velocidade de pico maior ($15/8$ contra $3/2$ da terceira ordem), sem problema para os cursos e forças da tarefa.
+\item \textbf{Sétima ordem} (8 coeficientes; $s'=s''=s'''=0$ nos extremos). As quatro condições em zero dão $a_0=\dots=a_3=0$, e as quatro em $\xi=1$ formam
+\begin{equation}
+\begin{bmatrix}1&1&1&1\\4&5&6&7\\12&20&30&42\\24&60&120&210\end{bmatrix}
+\begin{bmatrix}a_4\\a_5\\a_6\\a_7\end{bmatrix}=
+\begin{bmatrix}1\\0\\0\\0\end{bmatrix}
+\quad\Longrightarrow\quad a_4=35,\ a_5=-84,\ a_6=70,\ a_7=-20,
+\end{equation}
+\begin{equation}
+\begin{gathered}
+s=35\xi^4-84\xi^5+70\xi^6-20\xi^7,\\
+s'=140\xi^3(1-\xi)^3,\qquad s''=420\xi^2(1-\xi)^2(1-2\xi) .
+\end{gathered}
+\end{equation}
+
+\item \textbf{Parábola--reta--parábola} (velocidade trapezoidal), com $\xi_b=t_b/T\in(0,\tfrac12]$ (usado $\xi_b=0{,}25$). A área sob a velocidade deve valer 1, logo a velocidade do trecho reto é $v=1/(1-\xi_b)$ e a aceleração dos trechos parabólicos é $a=v/\xi_b$:
+\begin{equation}
+s=\begin{cases}
+a\xi^2/2, & 0\le\xi<\xi_b,\\
+v\,(\xi-\xi_b/2), & \xi_b\le\xi\le1-\xi_b,\\
+1-a(1-\xi)^2/2, & 1-\xi_b<\xi\le1 .
+\end{cases}
+\end{equation}
+A posição e a velocidade são contínuas, mas a aceleração muda de valor nos encontros dos trechos.
+\end{itemize}
+
+Os picos de velocidade e de aceleração de cada lei, em unidades normalizadas, estão na Tabela~\ref{tab:leis}. Na quíntica, a velocidade máxima ocorre em $\xi=\tfrac12$, $s'_{\max}=15/8$, e a aceleração máxima na raiz de $s'''=0$, $\xi=(3-\sqrt3)/6\approx0{,}211$, com $s''_{\max}=10/\sqrt3\approx5{,}77$. Na sétima ordem, $s'_{\max}=140/64=2{,}19$ e $s''_{\max}\approx7{,}51$ em $\xi=(5-\sqrt5)/10\approx0{,}276$. Para obter os valores físicos, divide-se por $T$ e $T^2$; com $T=4$~s, a quíntica dá $\dot u_{\max}=0{,}469$~s$^{-1}$ e $\ddot u_{\max}=0{,}361$~s$^{-2}$.
+
+\begin{table}[H]
+\centering
+\caption{Leis de movimento: condições impostas e picos normalizados.}
+\label{tab:leis}
+\begin{tabular}{p{3.6cm}p{2.6cm}ccp{3.6cm}}
+\hline
+Lei & Derivadas nulas nos extremos & $s'_{\max}$ & $|s''|_{\max}$ & Aceleração nos extremos\\
+\hline
+Cúbica & $s'$ & 1,500 & 6,00 & salta de 0 para $\pm6$\\
+Quíntica (padrão) & $s'$, $s''$ & 1,875 & 5,77 & nula, contínua\\
+Sétima ordem & $s'$, $s''$, $s'''$ & 2,188 & 7,51 & nula, contínua e sem tranco\\
+Parábola--reta--parábola ($\xi_b=0{,}25$) & $s'$ & 1,333 & 5,33 & salta de 0 para $\pm5{,}33$\\
+\hline
+\end{tabular}
+\fonte{Elaborada pela autora.}
+\end{table}
+
+\paragraph{Por que a quíntica é a padrão.} A plataforma parte do repouso e chega em repouso, e a força dos atuadores não deve dar saltos. Na dinâmica, a força depende de $M\ddot{\mathbf q}$, e no controle por torque calculado a aceleração desejada entra diretamente no comando. Na cúbica e na parábola--reta--parábola a aceleração salta (de 0 para $6/T^2$ na partida da cúbica, por exemplo), o que produz degraus na força dos atuadores e choques na estrutura. A quíntica é o polinômio de menor grau que zera velocidade e aceleração nos dois extremos (seis condições, seis coeficientes); com ela a aceleração é contínua e a força varia suavemente a partir do peso estático. A sétima ordem também zera o tranco ($s'''$), porém com picos de velocidade e aceleração maiores (Tabela~\ref{tab:leis}). A quíntica é, portanto, o melhor compromisso, e as outras leis ficam disponíveis para comparação.
 
 \paragraph{Referencial da ferramenta.} Em cada ponto do caminho, o referencial da ferramenta é montado com três vetores ortonormais. O eixo $z_f$ é a normal à superfície, o eixo $x_f$ é a tangente à trajetória projetada no plano normal a $z_f$, e o eixo $y_f$ é obtido pelo produto vetorial:
 
@@ -522,7 +562,26 @@ A velocidade máxima ocorre no meio do movimento, $\dot u_{\max}=\dot u(\tau=\tf
 \mathbf{y}_f=\mathbf{z}_f\times\mathbf{x}_f,
 \end{equation}
 
-em que $\mathbf{t}=d\mathbf{P}_{\mathrm{TCP}}/du$ e $f_x$, $f_y$ são as derivadas parciais da superfície. A orientação desejada é $R=[\mathbf{x}_f\ \ \mathbf{y}_f\ \ \mathbf{z}_f]$, de onde se extraem os ângulos de Euler ZYX, $\phi=\operatorname{atan2}(R_{32},R_{33})$, $\theta=-\arcsin R_{31}$ e $\psi=\operatorname{atan2}(R_{21},R_{11})$, e a posição do disco é $\mathbf{p}=\mathbf{P}_{\mathrm{TCP}}-R\,\mathbf{e}$. Assim, a ferramenta fica sempre normal à superfície e acompanha a direção do caminho; por isso o disco também gira em torno de $z$, com $\psi$ entre $-38^\circ$ e $+38^\circ$. As derivadas $\dot{\mathbf{X}}$ e $\ddot{\mathbf{X}}$ são obtidas pela regra da cadeia, $\dot{\mathbf{X}}=\mathbf{X}'(u)\,\dot u$ e $\ddot{\mathbf{X}}=\mathbf{X}''(u)\,\dot u^2+\mathbf{X}'(u)\,\ddot u$, em que $\mathbf{X}'(u)$ e $\mathbf{X}''(u)$ são calculadas por diferenças finitas em $u$ com passo $h=10^{-4}$: centrais no interior, $\mathbf{X}'\approx[\mathbf{X}(u+h)-\mathbf{X}(u-h)]/2h$ e $\mathbf{X}''\approx[\mathbf{X}(u+h)-2\mathbf{X}(u)+\mathbf{X}(u-h)]/h^2$, e laterais de segunda ordem a menos de $h$ das extremidades. As diferenças dos ângulos são reduzidas ao intervalo $(-\pi,\pi]$. Antes e depois do movimento, $\dot u=\ddot u=0$.
+em que $\mathbf{t}=d\mathbf{P}_{\mathrm{TCP}}/du$ e $f_x$, $f_y$ são as derivadas parciais da superfície. A orientação desejada é $R=[\mathbf{x}_f\ \ \mathbf{y}_f\ \ \mathbf{z}_f]$, de onde se extraem os ângulos de Euler ZYX, $\phi=\operatorname{atan2}(R_{32},R_{33})$, $\theta=-\arcsin R_{31}$ e $\psi=\operatorname{atan2}(R_{21},R_{11})$, e a posição do disco é $\mathbf{p}=\mathbf{P}_{\mathrm{TCP}}-R\,\mathbf{e}$. Assim, a ferramenta fica sempre normal à superfície e acompanha a direção do caminho; por isso o disco também gira em torno de $z$, com $\psi$ entre $-38^\circ$ e $+38^\circ$.
+
+\paragraph{Velocidade e aceleração desejadas.} Como no material da disciplina, a orientação é derivada a partir de $R(t)$, ponto a ponto, de forma analítica. Todas as grandezas dependem de $u$, e as derivadas em $u$ (indicadas por $'$) são obtidas pela regra da cadeia: o caminho fornece $x',y',y'',y'''$, a superfície fornece as derivadas parciais de $f$ até a terceira ordem e, com elas, $\mathbf P_{\mathrm{TCP}}'$, $\mathbf P_{\mathrm{TCP}}''$ e $\mathbf P_{\mathrm{TCP}}'''$. Para um vetor normalizado $\hat{\mathbf v}=\mathbf a/r$, com $r=\lVert\mathbf a\rVert$, derivando $\mathbf a=r\hat{\mathbf v}$ duas vezes:
+\begin{equation}
+r'=\hat{\mathbf v}^T\mathbf a',\qquad
+\hat{\mathbf v}'=\frac{\mathbf a'-r'\hat{\mathbf v}}{r},\qquad
+r''=\frac{\mathbf a'^T\mathbf a'+\mathbf a^T\mathbf a''}{r}-\frac{r'^2}{r},\qquad
+\hat{\mathbf v}''=\frac{\mathbf a''-2r'\hat{\mathbf v}'-r''\hat{\mathbf v}}{r},
+\end{equation}
+o que dá $\mathbf z_f'$, $\mathbf z_f''$, $\mathbf x_f'$ e $\mathbf x_f''$; para $\mathbf y_f=\mathbf z_f\times\mathbf x_f$, $\mathbf y_f'=\mathbf z_f'\times\mathbf x_f+\mathbf z_f\times\mathbf x_f'$ e $\mathbf y_f''=\mathbf z_f''\times\mathbf x_f+2\,\mathbf z_f'\times\mathbf x_f'+\mathbf z_f\times\mathbf x_f''$. Com $R'$ e $R''$, a velocidade angular por unidade de $u$ e sua derivada são
+\begin{equation}
+[\boldsymbol\omega_u]_\times=R'R^T,\qquad
+\boldsymbol\omega_u'=\operatorname{vee}\!\left(R''R^T\right),
+\end{equation}
+pois $R'R'^T$ é simétrica e não contribui para a parte antissimétrica. No tempo, $\boldsymbol\omega=\boldsymbol\omega_u\dot u$ e $\dot{\boldsymbol\omega}=\boldsymbol\omega_u'\dot u^2+\boldsymbol\omega_u\ddot u$, e as derivadas dos ângulos de Euler vêm de $\boldsymbol\omega=E\dot{\boldsymbol\eta}$:
+\begin{equation}
+\dot{\boldsymbol\eta}=E^{-1}\boldsymbol\omega,\qquad
+\ddot{\boldsymbol\eta}=E^{-1}\big(\dot{\boldsymbol\omega}-\dot E\dot{\boldsymbol\eta}\big).
+\end{equation}
+Para a posição do disco, $\mathbf p'=\mathbf P_{\mathrm{TCP}}'-R'\mathbf e$, $\mathbf p''=\mathbf P_{\mathrm{TCP}}''-R''\mathbf e$, $\dot{\mathbf p}=\mathbf p'\dot u$ e $\ddot{\mathbf p}=\mathbf p''\dot u^2+\mathbf p'\ddot u$. Antes e depois do movimento, $\dot u=\ddot u=0$. Nenhuma derivada é aproximada numericamente; as diferenças finitas aparecem apenas nos testes, para conferir as fórmulas.
 
 % \figura{stewart-trajetorias.png}{Trajetórias desejadas do TCP sobre o plano inclinado, o elipsoide e a superfície qualquer, com o referencial da ferramenta (tangente, normal e produto vetorial).}{fig:stewart-trajetorias}
 
@@ -543,6 +602,15 @@ em que $\gamma_{U,i}=\arccos(\mathbf{u}_i^T\mathbf{z}_0)$ é o ângulo da perna 
 
 % \figura{stewart-workspace.png}{Espaço de trabalho da plataforma calculado antes da trajetória: fronteira ($m=0$), corte colorido pela margem até o fim de curso e trajetória sobreposta.}{fig:stewart-workspace}
 
+\subsection{Singularidades ao longo da trajetória}
+
+Conforme o material da disciplina, há dois tipos de singularidade a verificar. A singularidade mecânica do mecanismo paralelo ocorre quando o Jacobiano $J$ perde posto: existe então uma velocidade do disco $\dot{\mathbf X}\neq\mathbf 0$ com $J\dot{\mathbf X}=\mathbf 0$, isto é, a plataforma pode se mover com as pernas travadas, e $J^{-1}$ (usado na cinemática direta diferencial) deixa de existir. A singularidade da carta de Euler ZYX ocorre em $\cos\theta=0$, em que $\det E=0$. Para medir a proximidade da primeira com unidades comparáveis, o Jacobiano é escalado por um comprimento de referência $l_c=r_p$ (raio do disco):
+\begin{equation}
+\frac{\dot{\mathbf L}}{l_c}=A\begin{bmatrix}\dot{\mathbf p}/l_c\\ \dot{\boldsymbol\eta}\end{bmatrix},\qquad
+A=\Big[\,J_p\ \ \ \frac{J_\eta}{l_c}\,\Big],
+\end{equation}
+em que $J_p$ e $J_\eta$ são as três primeiras e as três últimas colunas de $J$. Registra-se, ao longo de toda a trajetória, o menor valor singular $\sigma_{\min}(A)$, que tende a zero na singularidade, o número de condição $\sigma_{\max}/\sigma_{\min}$ e $\cos\theta$. No Simulink, esse registro é feito pelo bloco \emph{Singularidade}, com um scope próprio. Na pose de referência, $\sigma_{\min}=0{,}698$ e o número de condição é 3,09. Ao longo das trajetórias, o menor valor de $\sigma_{\min}$ foi 0,432 no plano inclinado, 0,395 no elipsoide e 0,420 na superfície qualquer, com número de condição máximo de 5,3, 5,7 e 5,3; o menor $\cos\theta$ foi 0,978, 0,977 e 0,956 ($|\theta|\le17^\circ$). As trajetórias ficam, portanto, longe das duas singularidades, e não é necessário amortecimento (DLS): a cinemática inversa é analítica e a cinemática direta diferencial usa $J^{-1}$ em configurações regulares. No espaço de trabalho, pontos com número de condição de $J$ acima de 200 são descartados (Seção anterior).
+
 \subsection{Implementação no Simulink}
 
 Todas as equações anteriores são calculadas dentro de blocos \emph{MATLAB Function} do modelo \texttt{stewart\_EL.slx}, organizados conforme o diagrama visto em aula. Cada bloco contém o código completo de suas equações; do MATLAB vêm apenas os parâmetros constantes (\texttt{par}) e as condições iniciais dos integradores (\texttt{q0} e \texttt{qd0}). A integração usa o método de Runge--Kutta de quarta ordem (\texttt{ode4}) com passo fixo de 1~ms. A Tabela~\ref{tab:blocos} resume a função de cada bloco.
@@ -556,21 +624,21 @@ Todas as equações anteriores são calculadas dentro de blocos \emph{MATLAB Fun
 Bloco & Função\\
 \hline
 Clock & tempo de simulação\\
-Planejamento de Trajetória & superfície, referencial da ferramenta e lei de quinta ordem: $\mathbf{X}$, $\dot{\mathbf{X}}$, $\ddot{\mathbf{X}}$\\
-Cinemática Inversa & $\mathbf{L}_{\mathrm{ref}}$, $\dot{\mathbf{L}}_{\mathrm{ref}}$, $\ddot{\mathbf{L}}_{\mathrm{ref}}$ e Jacobiano\\
-Controlador & torque calculado com ganhos automáticos: $\mathbf{F}$\\
+Planejamento de Trajetória & superfície, referencial da ferramenta e lei de movimento escolhida (quíntica por padrão), com derivadas analíticas: $\mathbf{X}$, $\dot{\mathbf{X}}$, $\ddot{\mathbf{X}}$\\
+Cinemática Inversa & $\mathbf{L}_{\mathrm{ref}}$, $\dot{\mathbf{L}}_{\mathrm{ref}}$, $\ddot{\mathbf{L}}_{\mathrm{ref}}$ (comparados com as pernas nos scopes)\\
+Controlador & torque computado com PD no erro da pose e ganhos automáticos: $\mathbf{F}$\\
 Dinâmica Euler--Lagrange & sistema aumentado da Equação~\eqref{eq:aumentado}: $\ddot{\mathbf{q}}$ e $\boldsymbol{\lambda}$\\
 Integradores & $\ddot{\mathbf{q}}\rightarrow\dot{\mathbf{q}}\rightarrow\mathbf{q}$\\
 Cinemática Direta & forma diferencial (Cap.~3), $\dot{\mathbf{X}}=J^{-1}\dot{\mathbf{L}}$ com as velocidades medidas das pernas, seguida de um integrador: pose obtida\\
 Dinâmica Inversa (ref) & força e multiplicadores calculados na trajetória desejada, para comparar com a força do controlador\\
-Registro e Análise & separação da força aplicada nos termos inercial, centrífugo, de Coriolis e gravitacional (dinâmica inversa com o estado integrado), resíduos de fechamento em posição, velocidade e aceleração ($\boldsymbol{\Phi}$, $J_\Phi\dot{\mathbf{q}}$ e $J_\Phi\ddot{\mathbf{q}}+\dot J_\Phi\dot{\mathbf{q}}$) e gravação dos sinais\\
+Registro e Análise & separação da força aplicada nos termos inercial, centrífugo, de Coriolis e gravitacional (dinâmica inversa com o estado integrado), resíduos de fechamento em posição, velocidade e aceleração ($\boldsymbol{\Phi}$, $J_\Phi\dot{\mathbf{q}}$ e $J_\Phi\ddot{\mathbf{q}}+\dot J_\Phi\dot{\mathbf{q}}$) e gravação dos sinais; bloco Singularidade: $\sigma_{\min}(A)$, número de condição e $\cos\theta$\\
 Plataforma 3D (Simscape) & visualização no Mechanics Explorer\\
 \hline
 \end{tabular}
 \fonte{Elaborada pela autora.}
 \end{table}
 
-Os scopes do modelo mostram, lado a lado, o desejado e o obtido para os comprimentos, velocidades e acelerações das pernas, o erro de cada perna, a pose desejada e a obtida pela cinemática direta, a força do controlador e a força calculada, os multiplicadores de Lagrange e as restrições $\boldsymbol{\Phi}$.
+Os scopes do modelo mostram, lado a lado, o desejado e o obtido para os comprimentos, velocidades e acelerações das pernas, o erro de cada perna, a pose desejada e a obtida pela cinemática direta, a força do controlador e a força calculada, os multiplicadores de Lagrange, os resíduos de fechamento e os indicadores de singularidade.
 
 O movimento é visualizado dentro do próprio Simulink, no subsistema \emph{Plataforma 3D (Simscape)}. Nele, a plataforma é montada em Simscape Multibody com figuras simples (base, disco, ferramenta e, em cada perna, um cilindro e uma haste) e com a superfície escolhida e a trajetória desejada. No TCP é desenhado o referencial da ferramenta, com o eixo $x_f$ (tangente) em vermelho, o eixo $y_f=z_f\times x_f$ em verde e o eixo $z_f$ (normal) em azul; no centro da base aparece o referencial fixo $\{0\}$ com as mesmas cores. As juntas do modelo 3D recebem o movimento imposto pelo vetor $\mathbf{q}$ que sai dos integradores; portanto, a visualização não altera a dinâmica, que continua sendo a de Euler--Lagrange. Ao simular, o Mechanics Explorer mostra a ponta da ferramenta percorrendo a trajetória sobre a superfície, com o disco inclinando para acompanhar a normal.
 
@@ -586,7 +654,7 @@ Antes da simulação, as equações foram verificadas numericamente. Os resultad
 \centering
 \caption{Verificações numéricas do modelo da plataforma.}
 \label{tab:verificacao}
-\begin{tabular}{lc}
+\begin{tabular}{p{11.2cm}c}
 \hline
 Verificação & Erro obtido\\
 \hline
@@ -600,8 +668,11 @@ $M$ simétrica e positiva definida & ---\\
 Equilíbrio estático, $J^T\mathbf{F}=\mathbf{G}_X+J^T\mathbf{G}_L$ & $2\times10^{-15}$ N\\
 $\mathbf{G}=\partial E_p/\partial\mathbf{q}$ comparado a diferenças finitas & $9\times10^{-9}$\\
 Tempo de assentamento do 2.\textsuperscript{a} ordem com os ganhos automáticos & 0,250 s\\
-Polinômio de 5.\textsuperscript{a} ordem: condições de contorno e picos $15/8$ e $10/\sqrt3$ & $<10^{-14}$\\
-$\dot{\mathbf X}$ e $\ddot{\mathbf X}$ do planejamento comparados à derivada de $\mathbf X(t)$ & $3\times10^{-7}$ e $1\times10^{-6}$\\
+Leis de movimento (cúbica, quíntica, sétima ordem e parábola--reta--parábola): condições de contorno e continuidade & $<10^{-5}$\\
+Quíntica: picos $s'_{\max}=15/8$ e $s''_{\max}=10/\sqrt3$ & $2\times10^{-15}$\\
+$\dot{\mathbf X}$ e $\ddot{\mathbf X}$ analíticos do planejamento comparados às derivadas numéricas de $\mathbf X(t)$ e $\dot{\mathbf X}(t)$ (3 superfícies, 4 leis) & $1\times10^{-9}$ e $8\times10^{-9}$\\
+Controlador: com o modelo exato, a dinâmica direta devolve $\ddot{\mathbf X}=\mathbf a_x$ & $4\times10^{-14}$\\
+$\sigma_{\min}(A)^2$ igual ao menor autovalor de $A^TA$ & $4\times10^{-16}$\\
 TCP sobre a superfície e referencial da ferramenta ortonormal & $5\times10^{-16}$\\
 \hline
 \end{tabular}
@@ -618,17 +689,46 @@ A plataforma parte 4~mm abaixo do início da trajetória, para evidenciar o asse
 \label{tab:desempenho}
 \begin{tabular}{lcccc}
 \hline
-Superfície & \begin{tabular}[c]{@{}c@{}}Erro máx. das\\ pernas ($t>1$ s)\end{tabular} & \begin{tabular}[c]{@{}c@{}}Assentamento\\ (2\,\%)\end{tabular} & $\max\lVert\boldsymbol{\Phi}\rVert$ & \begin{tabular}[c]{@{}c@{}}$\max|\mathbf{F}-\mathbf{F}_{\mathrm{calc}}|$\\ ($t>1$ s)\end{tabular}\\
+Superfície & \begin{tabular}[c]{@{}c@{}}Erro máx. das\\ pernas ($t>1$ s)\end{tabular} & \begin{tabular}[c]{@{}c@{}}Assentamento\\ da pose (2\,\%)\end{tabular} & $\max\lVert\boldsymbol{\Phi}\rVert$ & \begin{tabular}[c]{@{}c@{}}$\max|\mathbf{F}-\mathbf{F}_{\mathrm{calc}}|$\\ ($t>0{,}6$ s)\end{tabular}\\
 \hline
-Plano inclinado & $3{,}7\times10^{-9}$ m & 0,250 s & $1{,}4\times10^{-10}$ m & $0{,}9\times10^{-6}$ N\\
-Elipsoide & $3{,}6\times10^{-9}$ m & 0,250 s & $1{,}5\times10^{-10}$ m & $0{,}9\times10^{-6}$ N\\
-Superfície qualquer & $5{,}1\times10^{-9}$ m & 0,250 s & $1{,}9\times10^{-10}$ m & $1{,}1\times10^{-6}$ N\\
+Plano inclinado & $1{,}2\times10^{-10}$ m & 0,250 s & $1{,}2\times10^{-10}$ m & $7\times10^{-5}$ N\\
+Elipsoide & $1{,}2\times10^{-10}$ m & 0,250 s & $1{,}2\times10^{-10}$ m & $8\times10^{-5}$ N\\
+Superfície qualquer & $1{,}6\times10^{-10}$ m & 0,250 s & $1{,}6\times10^{-10}$ m & $8\times10^{-5}$ N\\
 \hline
 \end{tabular}
 \fonte{Elaborada pela autora.}
 \end{table}
 
-Para o plano inclinado, o erro final das pernas foi de $5\times10^{-12}$ m e a maior violação das restrições foi $|\Phi|=1{,}4\times10^{-10}$~m, sem nenhuma estabilização além da equação do quadro. O erro inicial de 4~mm é eliminado no tempo de assentamento pedido, e em seguida o comprimento, a velocidade e a aceleração de cada perna coincidem com os valores desejados. A pose obtida pela cinemática direta diferencial acompanha a pose desejada e difere da pose integrada pela dinâmica em no máximo $5\times10^{-10}$, isto é, a cinemática direta reproduz o estado do sistema.
+Os valores da Tabela~\ref{tab:desempenho} usam a lei quíntica. O erro inicial de 4~mm na pose é eliminado exatamente no tempo de assentamento pedido (0,250~s), como previsto por $e(t)/e(0)=(1+\omega_nt)e^{-\omega_nt}$, e em seguida a pose, os comprimentos, as velocidades e as acelerações das pernas coincidem com os valores desejados. A maior violação das restrições foi $|\Phi|=1{,}2$ a $1{,}6\times10^{-10}$~m, sem nenhuma estabilização além da equação do quadro; os resíduos de velocidade e de aceleração ficaram abaixo de $7\times10^{-11}$~m/s e $2\times10^{-14}$~m/s$^2$. O erro que resta nas pernas tem a mesma ordem de $\Phi$: a pose segue a referência, e o pequeno desvio vem da integração numérica das restrições. A pose obtida pela cinemática direta diferencial difere da pose integrada pela dinâmica em no máximo $4\times10^{-10}$, isto é, a cinemática direta reproduz o estado do sistema.
+
+\paragraph{Comparação das leis de movimento.} As quatro leis foram simuladas nas três superfícies. Em todas, a pose assenta em 0,250~s e as restrições ficam abaixo de $3\times10^{-10}$~m. A Tabela~\ref{tab:leis-resultado} compara, na fase de movimento, o pico do termo inercial, a velocidade máxima do disco e a maior variação da força entre dois passos de 1~ms, que mede os degraus de força. Com a cúbica e a parábola--reta--parábola, a força dá degraus de 0,6 a 1,1~N em um único passo nos instantes em que a aceleração salta. Com a quíntica e a sétima ordem, a força varia no máximo 0,06 a 0,11~N por passo. Nessas duas leis o erro das pernas depois do assentamento fica abaixo de $3\times10^{-10}$~m; com a cúbica e a parábola--reta--parábola chega a $7\times10^{-7}$~m logo após os saltos de aceleração, porque o controlador precisa corrigir a descontinuidade. A sétima ordem exige picos de velocidade e de aceleração maiores (termo inercial cerca de 35\,\% maior que o da quíntica). Isso confirma a escolha da quíntica como lei padrão.
+
+\begin{table}[H]
+\centering
+\caption{Comparação das leis de movimento na fase de movimento (dinâmica inversa na trajetória desejada).}
+\label{tab:leis-resultado}
+\begin{tabular}{llccc}
+\hline
+Superfície & Lei & \begin{tabular}[c]{@{}c@{}}Pico\\ inercial\end{tabular} & $\lVert\dot{\mathbf p}\rVert_{\max}$ & \begin{tabular}[c]{@{}c@{}}Maior variação\\ de $F$ em 1~ms\end{tabular}\\
+\hline
+Plano inclinado & cúbica & 1,80 N & 0,097 m/s & 0,56 N\\
+ & quíntica & 2,76 N & 0,121 m/s & 0,06 N\\
+ & sétima ordem & 3,74 N & 0,141 m/s & 0,08 N\\
+ & parábola--reta--par. & 1,99 N & 0,086 m/s & 1,00 N\\
+\hline
+Elipsoide & cúbica & 2,07 N & 0,112 m/s & 0,79 N\\
+ & quíntica & 3,17 N & 0,140 m/s & 0,06 N\\
+ & sétima ordem & 4,28 N & 0,164 m/s & 0,08 N\\
+ & parábola--reta--par. & 2,41 N & 0,100 m/s & 1,10 N\\
+\hline
+Superfície qualquer & cúbica & 3,37 N & 0,132 m/s & 0,57 N\\
+ & quíntica & 5,27 N & 0,164 m/s & 0,09 N\\
+ & sétima ordem & 7,18 N & 0,191 m/s & 0,11 N\\
+ & parábola--reta--par. & 2,66 N & 0,120 m/s & 0,87 N\\
+\hline
+\end{tabular}
+\fonte{Elaborada pela autora.}
+\end{table}
 
 % \figura{stewart-pernas.png}{Comprimento das pernas: desejado (tracejado) e obtido (contínuo).}{fig:stewart-pernas}
 
@@ -638,7 +738,7 @@ Para o plano inclinado, o erro final das pernas foi de $5\times10^{-12}$ m e a m
 
 % \figura{stewart-pose.png}{Posição e orientação do disco: desejadas e obtidas pela cinemática direta.}{fig:stewart-pose}
 
-\paragraph{Força do Simulink e força calculada.} A força aplicada pelo controlador no Simulink é comparada com a força calculada pela dinâmica inversa na trajetória desejada. Durante o transitório inicial as duas diferem, porque o controlador ainda corrige o erro de 4~mm; depois do assentamento elas coincidem, com diferença da ordem de $10^{-6}$ N ou menor, o que confirma que o controlador aplica exatamente a força prevista pelo modelo de Euler--Lagrange.
+\paragraph{Força do Simulink e força calculada.} A força aplicada pelo controlador no Simulink é comparada com a força calculada pela dinâmica inversa na trajetória desejada. Durante o transitório inicial as duas diferem, porque o controlador ainda corrige o erro de 4~mm; depois do assentamento elas coincidem, com diferença abaixo de $10^{-4}$~N a partir de 0,6~s, o que confirma que o controlador aplica exatamente a força prevista pelo modelo de Euler--Lagrange.
 
 % \figura{stewart-forcas.png}{Força dos atuadores: saída do controlador no Simulink (contínuo) e força calculada pela dinâmica inversa (tracejado).}{fig:stewart-forcas}
 
@@ -653,7 +753,8 @@ Para o plano inclinado, o erro final das pernas foi de $5\times10^{-12}$ m e a m
 Termo & Plano inclinado & Elipsoide & Superfície qualquer\\
 \hline
 Gravitacional & 36,77 N & 40,49 N & 37,00 N\\
-Inercial & 6,846 N & 7,373 N & 7,255 N\\
+Inercial (com o transitório inicial) & 6,856 N & 7,382 N & 7,263 N\\
+Inercial (só na fase de movimento) & 2,764 N & 3,171 N & 5,272 N\\
 Centrífugo & 0,295 N & 0,230 N & 0,261 N\\
 Coriolis & 0,103 N & 0,115 N & 0,094 N\\
 Força máxima da perna & 41,8 N & 45,0 N & 44,3 N\\
@@ -662,7 +763,7 @@ Força máxima da perna & 41,8 N & 45,0 N & 44,3 N\\
 \fonte{Elaborada pela autora.}
 \end{table}
 
-O termo gravitacional domina, pois as pernas sustentam continuamente o peso do disco e parte do próprio peso; ele varia com a inclinação das pernas, que muda ao longo do caminho. O termo inercial vem em seguida, já que o disco e as pernas aceleram ao longo do caminho e giram para acompanhar a tangente e a normal. Com a massa e o giro das pernas, os termos centrífugo e de Coriolis passam a ter contribuição das pernas (rotação das pernas e acoplamento entre $\dot L_i$ e a velocidade do disco), mas continuam pequenos, de 0,1 a 0,3~N: eles crescem com o produto das velocidades ($\dot q_j^2$ e $\dot q_j\dot q_k$), e a velocidade máxima do disco é de apenas 0,12 a 0,16~m/s. Em movimentos mais rápidos esses termos cresceriam com o quadrado da velocidade e deixariam de ser desprezíveis. Os multiplicadores de Lagrange variam suavemente ao longo do movimento, e as restrições permanecem praticamente nulas durante toda a simulação.
+O termo gravitacional domina, pois as pernas sustentam continuamente o peso do disco e parte do próprio peso; ele varia com a inclinação das pernas, que muda ao longo do caminho. O termo inercial vem em seguida. Seu pico ocorre na correção dos 4~mm iniciais, quando o controlador acelera o disco para eliminar o erro em 0,25~s; na fase de movimento ele é menor (2,8 a 5,3~N) e vem da aceleração do disco e das pernas ao longo do caminho e do giro para acompanhar a tangente e a normal. Com a massa e o giro das pernas, os termos centrífugo e de Coriolis passam a ter contribuição das pernas (rotação das pernas e acoplamento entre $\dot L_i$ e a velocidade do disco), mas continuam pequenos, de 0,1 a 0,3~N: eles crescem com o produto das velocidades ($\dot q_j^2$ e $\dot q_j\dot q_k$), e a velocidade máxima do disco é de apenas 0,12 a 0,16~m/s. Em movimentos mais rápidos esses termos cresceriam com o quadrado da velocidade e deixariam de ser desprezíveis. Os multiplicadores de Lagrange variam suavemente ao longo do movimento, e as restrições permanecem praticamente nulas durante toda a simulação.
 
 % \figura{stewart-termos.png}{Contribuição dos termos inercial, centrífugo, de Coriolis e gravitacional na força das pernas (escala logarítmica).}{fig:stewart-termos}
 
@@ -686,7 +787,7 @@ Os arquivos da pasta \texttt{blocos} contêm as equações executadas dentro dos
 
 {\sloppy
 \begin{itemize}
-    \item \textbf{\texttt{bloco\_planejamento.m}, \texttt{bl\_pose\_superficie.m}}: lei temporal de quinta ordem, superfície, referencial da ferramenta e pose desejada do disco, com suas derivadas. \emph{Teoria:} planejamento de trajetória (Cap.~5) e referencial da ferramenta (Cap.~2). \emph{Método:} polinômio de quinta ordem e regra da cadeia, com $\mathbf{X}'(s)$ e $\mathbf{X}''(s)$ por diferenças finitas.
+    \item \textbf{\texttt{bloco\_planejamento.m}, \texttt{bl\_lei\_temporal.m}, \texttt{bl\_pose\_superficie.m}}: lei de movimento (cúbica, quíntica, sétima ordem ou parábola--reta--parábola), superfície, referencial da ferramenta e pose desejada do disco, com suas derivadas. \emph{Teoria:} leis de movimento (Cap.~5), referencial da ferramenta (Cap.~2) e velocidade angular pela derivada de $R$ (Cap.~3). \emph{Método:} coeficientes pelas condições de contorno e regra da cadeia com derivadas analíticas.
 
     \item \textbf{\texttt{bloco\_cinematica\_inversa.m}, \texttt{bl\_ci.m}}: comprimentos, velocidades e acelerações das pernas e Jacobiano $J$. \emph{Teoria:} fechamento vetorial de cada malha e Jacobiano (Cap.~2 e~3). \emph{Método:} analítico e exato, sem iteração.
 
@@ -695,7 +796,9 @@ Os arquivos da pasta \texttt{blocos} contêm as equações executadas dentro dos
 
     \item \textbf{\texttt{bl\_rotacao.m}, \texttt{bl\_restricoes.m}, \texttt{bl\_modelo.m}}: matriz de rotação e matrizes $E$ e $E_b$; as seis restrições $\boldsymbol{\Phi}$, $J_\Phi$ e $\dot J_\Phi\dot{\mathbf{q}}$; matriz de massa $M$ do disco e das pernas (cilindro e haste), suas derivadas analíticas e os termos $\mathbf{H}_1$, $\mathbf{H}_2$ e $\mathbf{G}$. \emph{Teoria:} ângulos de Euler ZYX (Cap.~2), restrições de cadeia fechada (quadro) e Euler--Lagrange com coeficientes $D_{ijk}$ (Cap.~4 e quadro). \emph{Método:} expressões analíticas fechadas.
 
-    \item \textbf{\texttt{bloco\_controlador.m}}: controle por torque calculado no espaço das pernas. \emph{Teoria:} dinâmica do erro de segunda ordem e dinâmica inversa de Euler--Lagrange (Cap.~4). \emph{Método:} lei de controle linear e solução de sistemas lineares.
+    \item \textbf{\texttt{bloco\_controlador.m}}: controle por torque computado com PD no erro da pose do disco. \emph{Teoria:} dinâmica do erro de segunda ordem, restrição em aceleração do quadro e dinâmica inversa de Euler--Lagrange (Cap.~4). \emph{Método:} lei de controle linear e solução de sistemas lineares.
+
+    \item \textbf{\texttt{bloco\_singularidade.m}}: menor valor singular e número de condição do Jacobiano escalado e $\cos\theta$ ao longo da simulação. \emph{Teoria:} singularidade mecânica (posto de $J$, Cap.~3) e da carta de Euler. \emph{Método:} valores singulares de $J$.
 
     \item \textbf{\texttt{bloco\_dinamica\_EL.m}}: dinâmica direta pelo sistema aumentado com multiplicadores de Lagrange. \emph{Teoria:} Euler--Lagrange com restrições (Cap.~4 e quadro). \emph{Método:} sistema linear $18\times18$; $\ddot{\mathbf{q}}$ integrado pelo Simulink.
 
@@ -705,7 +808,7 @@ Os arquivos da pasta \texttt{blocos} contêm as equações executadas dentro dos
 
     \item \textbf{\texttt{parametros\_stewart.m}}: geometria, massas, cursos e cálculo automático dos ganhos. \emph{Teoria:} resposta de segunda ordem e critério de assentamento (orientações do professor). \emph{Método:} resposta ao degrau amostrada.
 
-    \item \textbf{\texttt{stewart\_param\_trajetoria.m}, \texttt{stewart\_trajetoria.m}}: parâmetros das superfícies e amostragem da trajetória desejada para o espaço de trabalho e os gráficos. \emph{Teoria:} Cap.~5 e cinemática inversa (Cap.~2 e~3). \emph{Método:} amostragem a cada 1~ms com as mesmas funções dos blocos.
+    \item \textbf{\texttt{stewart\_param\_trajetoria.m}, \texttt{stewart\_trajetoria.m}}: parâmetros das superfícies e amostragem da trajetória desejada para o espaço de trabalho e os gráficos. \emph{Teoria:} Cap.~5, cinemática inversa (Cap.~2 e~3) e singularidades. \emph{Método:} amostragem a cada 1~ms com as mesmas funções dos blocos.
 
     \item \textbf{\texttt{stewart\_codigo\_blocos.m}, \texttt{stewart\_preparar\_modelo.m}}: montagem do modelo \texttt{stewart\_EL.slx} a partir dos arquivos da pasta \texttt{blocos}, abertura do modelo existente e plataforma 3D em Simscape Multibody, com os referenciais da ferramenta e da base.
 

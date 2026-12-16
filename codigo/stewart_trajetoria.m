@@ -43,6 +43,14 @@ for k = 1:N
     tr.angU_max = max(tr.angU_max, max(aU)); tr.angS_max = max(tr.angS_max, max(aS)); tr.d_min = min(tr.d_min, d);
 end
 tr.juntas_ok = tr.angU_max <= par.angU_max && tr.angS_max <= par.angS_max && tr.d_min >= par.d_min;
+% singularidades ao longo do caminho (PDF 6.3): menor valor singular do
+% Jacobiano escalado, maior numero de condicao e menor cos(theta)
+tr.sigma_min = inf; tr.cond_max = 0; tr.costh_min = inf;
+for k = 1:N
+    s = bloco_singularidade(tr.X(:,k), par);
+    tr.sigma_min = min(tr.sigma_min, s(1)); tr.cond_max = max(tr.cond_max, s(2));
+    tr.costh_min = min(tr.costh_min, s(3));
+end
 end
 
 %% ---------------- funcao local ----------------

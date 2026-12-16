@@ -142,28 +142,71 @@ for tipo = {'plano', 'elipsoide', 'livre'}
         abertas(FS) + abertas(FT) + (dist > 0.005), 0, nf);
 end
 
-% 10b) Planejamento (Cap. 5): polinomio de 5a ordem e derivadas da pose
-%   s(0)=0, s(1)=1, s_d = s_dd = 0 nas pontas; X_d e X_dd do bloco comparados
-%   com a derivada numerica (no tempo) da pose X(t) do proprio bloco
-s5   = @(u) 10*u.^3 - 15*u.^4 + 6*u.^5;
+% 10b) Leis de movimento (Cap. 5; PDF 7.4): cubica, quintica, 7a ordem e
+%   parabola-reta-parabola. Condicoes de contorno de cada uma (T = 1, sem espera)
+tl = struct('T', 1, 'espera', 0, 'lei', 2, 'tb_frac', 0.25);
+nomesL = {'cubica', 'quintica', '7a ordem', 'trapezoidal'};
+hl = 1e-6;
+for lei = 1:4
+    tl.lei = lei;
+    [s0, sd0, sdd0] = bl_lei_temporal(0, tl);  [s1, sd1, sdd1] = bl_lei_temporal(1, tl);
+    err = abs(s0) + abs(s1 - 1) + abs(sd0) + abs(sd1);                 % todas: s e s' nas pontas
+    if lei == 2 || lei == 3, err = err + abs(sdd0) + abs(sdd1); end     % quintica e 7a: s'' = 0
+    if lei == 3                                                         % 7a: s''' = 0 (dif. finita)
+        [~, ~, a1] = bl_lei_temporal(hl, tl); [~, ~, a2] = bl_lei_temporal(1 - hl, tl);
+        err = err + abs(a1 - sdd0)/hl/1e3 + abs(a2 - sdd1)/hl/1e3;
+    end
+    if lei == 4                                                         % continuidade de s e s' em tb
+        xb = tl.tb_frac;
+        [sa, va] = bl_lei_temporal(xb - hl, tl); [sb, vb] = bl_lei_temporal(xb + hl, tl);
+        err = err + abs(sa - sb) + abs(va - vb);
+    end
+    nf = verifica(sprintf('10b lei %-12s condicoes de contorno', nomesL{lei}), err, 1e-4, nf);
+end
 s5d  = @(u) 30*u.^2 - 60*u.^3 + 30*u.^4;
 s5dd = @(u) 60*u - 180*u.^2 + 120*u.^3;
-nf = verifica('10b polinomio 5a ordem: condicoes de contorno', ...
-    abs(s5(0)) + abs(s5(1) - 1) + abs(s5d(0)) + abs(s5d(1)) + abs(s5dd(0)) + abs(s5dd(1)), 1e-14, nf);
-nf = verifica('10c picos: s_d max = 15/8, s_dd max = 10/sqrt(3)', ...
+nf = verifica('10c quintica: picos s_d = 15/8, s_dd = 10/sqrt(3)', ...
     abs(s5d(0.5) - 15/8) + abs(s5dd((3 - sqrt(3))/6) - 10/sqrt(3)), 1e-12, nf);
+
+% 10d) Derivadas ANALITICAS do planejamento (omega pela derivada de R, PDF 7.4)
+%   comparadas com a derivada numerica no tempo de X(t) e de X_d(t) do proprio
+%   bloco, nas 3 superficies e nas 4 leis (longe dos instantes em que a cubica
+%   e a trapezoidal tem salto de aceleracao)
 for tipo = {'plano', 'elipsoide', 'livre'}
-    p3 = par; p3.traj = stewart_param_trajetoria(tipo{1}, par);
-    tt = linspace(0.05, p3.traj.Ttotal - 0.05, 97); ht = 1e-4; e1 = 0; e2 = 0;
-    for k = 1:numel(tt)
-        [X0, Xd0, Xdd0] = bloco_planejamento(tt(k), p3);
-        Xp = bloco_planejamento(tt(k) + ht, p3); Xm = bloco_planejamento(tt(k) - ht, p3);
-        e1 = max(e1, norm(Xd0  - (Xp - Xm)/(2*ht)));
-        e2 = max(e2, norm(Xdd0 - (Xp - 2*X0 + Xm)/ht^2));
+    e1 = 0; e2 = 0;
+    for lei = 1:4
+        p3 = par; p3.lei = lei; p3.traj = stewart_param_trajetoria(tipo{1}, p3);
+        tp = p3.traj; ht = 1e-5;
+        quebras = tp.espera + tp.T*[0, tp.tb_frac, 1 - tp.tb_frac, 1];
+        tt = linspace(0.02, tp.Ttotal - 0.02, 97);
+        tt = tt(min(abs(tt.' - quebras), [], 2).' > 1e-3);
+        for k = 1:numel(tt)
+            [~, Xd0, Xdd0] = bloco_planejamento(tt(k), p3);
+            [Xp, Xdp] = bloco_planejamento(tt(k) + ht, p3); [Xm, Xdm] = bloco_planejamento(tt(k) - ht, p3);
+            e1 = max(e1, norm(Xd0  - (Xp - Xm)/(2*ht)));
+            e2 = max(e2, norm(Xdd0 - (Xdp - Xdm)/(2*ht)));
+        end
     end
-    nf = verifica(sprintf('10d %-9s X_d = dX/dt', tipo{1}), e1, 1e-5, nf);
-    nf = verifica(sprintf('10e %-9s X_dd = d2X/dt2', tipo{1}), e2, 1e-4, nf);
+    nf = verifica(sprintf('10d %-9s X_d analitico = dX/dt (4 leis)', tipo{1}), e1, 1e-6, nf);
+    nf = verifica(sprintf('10e %-9s X_dd analitico = dX_d/dt (4 leis)', tipo{1}), e2, 1e-5, nf);
 end
+
+% 10f) Controlador (PDF 7.2): com o modelo exato a dinamica direta devolve
+%      X_dd = a_x = X_ref_dd + Kd*e_d + Kp*e
+pc = par; pc.Fmax = 1e9;
+Xr = X + [0.003; -0.002; 0.004; 0.01; -0.02; 0.015]; dXr = Xd + 0.1; ddXr = [0.2; -0.1; 0.3; 1; -1; 0.5];
+Fc = bloco_controlador(Xr, dXr, ddXr, q, qd, pc);
+ddq_c = bloco_dinamica_EL(Fc, q, qd, pc);
+ax = ddXr + pc.ctrl.Kd*(dXr - Xd) + pc.ctrl.Kp*(Xr - X);
+nf = verifica('10f controlador: X_dd = a_x (PD na pose)', norm(ddq_c(1:6) - ax), 1e-8, nf);
+
+% 10g) Singularidade (PDF 6.3): sigma_min do Jacobiano escalado
+sg = bloco_singularidade(q, par);
+[~, ~, ~, Jx] = bl_ci(X, z6, z6, par); As = [Jx(:,1:3), Jx(:,4:6)/par.rp];
+ev = eig(As.'*As);
+nf = verifica('10g sigma_min^2 = menor autovalor de A''A', abs(sg(1)^2 - min(ev)) + abs(sg(3) - cos(X(5))), 1e-10, nf);
+sh = bloco_singularidade([par.X_home; z6], par);
+fprintf('   home: sigma_min = %.3f, cond = %.2f\n', sh(1), sh(2));
 
 if nf == 0, fprintf('\nTODOS OS TESTES PASSARAM.\n'); else, fprintf('\n%d TESTE(S) FALHARAM.\n', nf); end
 
@@ -281,9 +324,8 @@ end
 
 function [dy, F, X, dX, ddX] = passo(tt, y, par)
 [X, dX, ddX] = bloco_planejamento(tt, par);
-[Lref, dLref, ddLref] = bloco_cinematica_inversa(X.', dX.', ddX.', par);   % sinais 1-D (linha)
 q = y(1:12); dq = y(13:24);
-F = bloco_controlador(Lref, dLref, ddLref, q, dq, par);
+F = bloco_controlador(X.', dX.', ddX.', q, dq, par);   % sinais 1-D (linha)
 ddq = bloco_dinamica_EL(F, q, dq, par);
 dy = [dq; ddq; bloco_cinematica_direta(y(25:30), dq, par)];
 end

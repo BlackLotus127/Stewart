@@ -15,7 +15,8 @@ function c = stewart_codigo_blocos()
 % ---------------------------------------------------------
 pasta = fullfile(fileparts(mfilename('fullpath')), 'blocos');
 nomes = {'planejamento', 'cinematica_inversa', 'controlador', 'dinamica_EL', ...
-         'cinematica_direta', 'dinamica_inversa', 'termos', 'restricoes', 'pernas_3d'};
+         'cinematica_direta', 'dinamica_inversa', 'termos', 'restricoes', 'pernas_3d', ...
+         'singularidade'};
 for k = 1:numel(nomes)
     c.(nomes{k}) = montar(pasta, ['bloco_' nomes{k}]);
 end

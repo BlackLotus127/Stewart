@@ -188,14 +188,15 @@ Como o sistema é linear no lado direito, a força de cada perna se separa em
 
 ## 9. Controle (bloco `Controlador`; ganhos em `parametros_stewart.m`)
 
-Usa-se torque calculado (linearização por realimentação) no espaço das pernas:
+Usa-se torque computado (PDF 7.2): PD no erro da **pose do disco** e dinâmica inversa EL no estado atual:
 
-1. `e = L_ref − L`, `ė = L̇_ref − L̇`;
-2. `a = L̈_ref + K_d ė + K_p e` (aceleração comandada das pernas);
-3. pela restrição `Jφ q̈ = −J̇φ q̇` com `Jφ = [J −I]`: `J Ẍ = a − J̇φ q̇` (acelerações do disco compatíveis);
-4. `F` = dinâmica inversa EL de `(q, q̇, [Ẍ ; a])`.
+1. `e = X_ref − X`, `ė = Ẋ_ref − Ẋ` (ângulos contínuos; `X`, `Ẋ` = estados integrados);
+2. `a_x = Ẍ_ref + K_d ė + K_p e` (aceleração comandada do disco);
+3. pela restrição `Jφ q̈ + J̇φ q̇ = 0` com `Jφ = [J −I]`: `L̈_c = J a_x + J̇φ q̇`, `q̈_c = [a_x ; L̈_c]`;
+4. `F` = dinâmica inversa EL de `(q, q̇, q̈_c)`: `[S −Jφᵀ][F; λ] = M q̈_c + H₁ + H₂ + G`
+   (o mesmo que `Jᵀ F = Nᵀ b` com `N = [I; J]`, PDF 5.6).
 
-Com modelo perfeito, cada perna obedece a `ë + K_d ė + K_p e = 0`.
+Com modelo perfeito, `Ẍ = a_x` e cada componente da pose obedece a `ë + K_d ė + K_p e = 0`.
 
 **Ganhos automáticos.** Com `ζ = 1`, `e(t)/e(0) = (1 + ω_n t) e^(−ω_n t)`; o assentamento no critério `ε`
 (2 % ou 5 %) dá `(1 + z) e^(−z) = ε`, `ω_n = z/t_s` (PDF 7.1), com `z ≈ 5,834` (2 %) e `4,744` (5 %),
@@ -209,6 +210,10 @@ obtido na simulação foi de 0,248 s.
 * As superfícies estão acima do disco (`z = f(x,y)`): **plano inclinado** de 12°, **elipsoide** (calota
   inferior, com a = 0,22, b = 0,18 e c = 0,12 m) e **superfície qualquer** (ondulada).
 * Caminho no plano `xy` em forma de S: 20 cm em x e ±2,5 cm em y (`x = x0 + Lx·u`, `y = Ay·sin(2π(u − ½))`), percorrido em 4 s. A ferramenta acompanha a tangente do caminho, então o disco também gira em torno de z (ψ entre −38° e +38°).
+* **Leis de movimento** (Cap. 5, PDF 7.4, `bl_lei_temporal.m`), `ξ = (t − t_esp)/T`, `u̇ = s'/T`, `ü = s''/T²`:
+  cúbica `3ξ² − 2ξ³`; **quíntica (padrão)** `10ξ³ − 15ξ⁴ + 6ξ⁵`; 7ª ordem `35ξ⁴ − 84ξ⁵ + 70ξ⁶ − 20ξ⁷`;
+  parábola–reta–parábola com `ξ_b = 0,25`, `v = 1/(1 − ξ_b)`, `a = v/ξ_b`. Coeficientes pelas condições de contorno
+  (sistema linear). A quíntica é a de menor grau com `s' = s'' = 0` nas pontas (sem salto de aceleração → sem degrau de força).
 * **Referencial da ferramenta** (v2 p. 3), formado por 3 vetores ortogonais:
   `z_f = n = (−f_x, −f_y, 1)/‖·‖` (normal), `x_f = t` (tangente à trajetória, projetada no plano
   normal a `n`) e `y_f = z_f × x_f` (produto vetorial). Assim `R = [x_f  y_f  z_f]` e a ferramenta

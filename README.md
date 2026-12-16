@@ -137,11 +137,12 @@ da pasta principal só preparam os dados, montam o modelo e desenham.
 
 | arquivo | conteúdo |
 |---|---|
-| `bloco_planejamento.m` | trajetória: lei quíntica + pose sobre a superfície (`bl_pose_superficie.m`) |
+| `bloco_planejamento.m` | trajetória: lei de movimento (`bl_lei_temporal.m`: cúbica, quíntica (padrão), 7ª ordem, parábola–reta–parábola) + pose sobre a superfície com derivadas analíticas (`bl_pose_superficie.m`) |
 | `bloco_cinematica_inversa.m` → `bl_ci.m` | `L`, `L̇`, `L̈` e Jacobiano `J` |
 | `bloco_cinematica_direta.m` | cinemática direta diferencial `Ẋ = J⁻¹ L̇` (integrada no Simulink) |
 | `bl_juntas.m` | ângulos das juntas U e S e distância entre pernas (espaço de trabalho) |
-| `bloco_controlador.m` | torque calculado no espaço das pernas |
+| `bloco_controlador.m` | torque computado com PD no erro da pose do disco (PDF 7.2) |
+| `bloco_singularidade.m` | menor valor singular / condição do Jacobiano escalado e cos θ (PDF 6.3) |
 | `bloco_dinamica_EL.m` | dinâmica direta: `[M Jφᵀ; Jφ 0][q̈; λ] = b` |
 | `bloco_dinamica_inversa.m` → `bl_dinamica_inversa.m` | `F` e `λ` na trajetória desejada, separados por termo |
 | `bloco_pernas_3d.m` | ângulos de cada perna para o desenho 3D no Simscape |
