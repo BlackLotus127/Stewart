@@ -23,7 +23,7 @@ function par = parametros_stewart(varargin)
 %          Newton-Raphson).
 % ---------------------------------------------------------
 
-o = struct('ts',0.25,'criterio',0.02,'zeta',1.0,'lei',2,'tb',0.25);
+o = struct('ts',0.25,'criterio',0.02,'zeta',1.0,'lei',2,'tb',0.25,'carga',0);
 % funcoes usadas dentro dos blocos do Simulink (planejamento etc.)
 addpath(fullfile(fileparts(mfilename('fullpath')), 'blocos'));
 for k = 1:2:numel(varargin), o.(varargin{k}) = varargin{k+1}; end
@@ -73,6 +73,10 @@ par.ctrl.zeta     = o.zeta;      % amortecimento (1 = critico)
     ganhos(par.ctrl.ts, par.ctrl.criterio, par.ctrl.zeta);
 % Erro de modelo opcional no controlador (1.0 = modelo perfeito)
 par.ctrl.fator_massa = 1.0;
+% Teste de robustez: carga [kg] presa ao disco que o CONTROLADOR desconhece.
+% So a planta (bloco Dinamica Euler-Lagrange) a enxerga: massa e inercia do
+% disco multiplicadas por k = (mp + carga)/mp. 0 = simulacao nominal.
+par.carga = o.carga;
 par.Fmax = 400;                  % saturacao de forca do atuador [N]
 
 %% Lei de movimento (Cap. 5; PDF 7.4): 1 cubica, 2 quintica (padrao),

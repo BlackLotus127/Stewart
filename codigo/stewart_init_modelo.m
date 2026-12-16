@@ -25,7 +25,7 @@ else
     assignin('base', 'par', par);
 end
 % par de uma versao anterior (sem a lei de movimento): completa os campos novos
-if ~isfield(par, 'lei') || ~isfield(par.traj, 'lei')
+if ~isfield(par, 'lei') || ~isfield(par, 'carga') || ~isfield(par.traj, 'lei')
     pn = parametros_stewart('ts', par.ctrl.ts, 'criterio', par.ctrl.criterio, 'zeta', par.ctrl.zeta);
     nomes_sup = {'plano', 'elipsoide', 'livre'};
     pn.traj = stewart_param_trajetoria(nomes_sup{par.traj.tipo}, pn, struct('T', par.traj.T, 'espera', par.traj.espera));

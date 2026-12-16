@@ -208,6 +208,31 @@ nf = verifica('10g sigma_min^2 = menor autovalor de A''A', abs(sg(1)^2 - min(ev)
 sh = bloco_singularidade([par.X_home; z6], par);
 fprintf('   home: sigma_min = %.3f, cond = %.2f\n', sh(1), sh(2));
 
+% 10h) Os 5 circuitos (perna 1 com perna j): Psi_j = B_1 + L_1 u_1 + R(P_j - P_1) - B_j - L_j u_j.
+%      Com u_i = s_i/|s_i|, vale Psi_j = Phi_j u_j - Phi_1 u_1: Psi = 0 <=> Phi = 0.
+%      Conferido num estado FORA das restricoes (comprimentos perturbados).
+qp = [X; L + [0.003; -0.002; 0.001; 0.004; -0.001; 0.002]];
+Phip = bl_restricoes(qp, zeros(12,1), par);
+Rp = bl_rotacao(X(4:6)); errPsi = 0;
+up = zeros(3,6);
+for i = 1:6, si = X(1:3) + Rp*par.P(:,i) - par.B(:,i); up(:,i) = si/norm(si); end
+for j = 2:6
+    Psi = par.B(:,1) + qp(7)*up(:,1) + Rp*(par.P(:,j) - par.P(:,1)) - par.B(:,j) - qp(6+j)*up(:,j);
+    errPsi = max(errPsi, norm(Psi - (Phip(j)*up(:,j) - Phip(1)*up(:,1))));
+end
+nf = verifica('10h circuitos: Psi_j = Phi_j u_j - Phi_1 u_1', errPsi, 1e-14, nf);
+
+% 10i) Teste de robustez: com a carga, a planta precisa de mais forca para
+%      ficar parada (forca estatica do modelo com o disco mais pesado -> q_dd = 0)
+pc = par; pc.carga = 0.4; k = (pc.mp + pc.carga)/pc.mp;
+pk = par; pk.mp = par.mp*k; pk.Ip = par.Ip*k;
+qh = [par.X_home; bl_ci(par.X_home, z6, z6, par)];
+Fk = bl_dinamica_inversa(qh, zeros(12,1), zeros(12,1), pk, 1);
+ddk = bloco_dinamica_EL(Fk, qh, zeros(12,1), pc);
+F0 = bl_dinamica_inversa(qh, zeros(12,1), zeros(12,1), par, 1);
+nf = verifica('10i carga so na planta: estatica com o disco mais pesado', norm(ddk) + (norm(Fk - F0) < 0.1), 1e-10, nf);
+fprintf('   carga de %.1f kg: +%.3f N por perna na estatica\n', pc.carga, mean(Fk - F0));
+
 if nf == 0, fprintf('\nTODOS OS TESTES PASSARAM.\n'); else, fprintf('\n%d TESTE(S) FALHARAM.\n', nf); end
 
 % 11) Texto exato de cada bloco do Simulink, ligado como no modelo

@@ -303,3 +303,14 @@ bloco sem a pasta `blocos/` no path e confere, nas três superfícies:
 * que a cinemática direta reproduz a pose integrada (diferença < 3e−9, igual à deriva de Φ);
 * que a força do controlador coincide com a força da dinâmica inversa depois do transitório (≈ 5e−5 N);
 * que a soma dos termos é igual à força e que Φ ≈ 0.
+
+## Complementos (circuitos, multiplicadores e robustez)
+
+* **Os 5 circuitos.** `Ψ_j = B₁ + L₁u₁ + R(P_j − P₁) − B_j − L_j u_j = Φ_j u_j − Φ₁ u₁` (j = 2…6): circuito
+  base → perna 1 → disco → perna j → base. Com o fechamento da perna 1 (que fixa `p`), equivale às 6 restrições
+  `Φ_i = 0`. Um 6º circuito seria `Ψ₃ − Ψ₂` (redundante). Mantendo os ângulos α, β das juntas U seriam 21 coordenadas
+  e 15 restrições; eliminando-os pela norma (como no quadro), 12 e 6. Os dois dão 6 GDL.
+* **Multiplicadores.** Linha de `L_i`: `−λ_i = F_i − (m_a L̈_i + H_L,i + G_L,i)` = força axial que a perna transmite
+  ao disco na junta esférica (não é a força do atuador).
+* **Teste de robustez.** `par.carga` (campo "Carga desconhecida" no app): só a planta (`bloco_dinamica_EL`) usa o disco
+  com `k = (m_p + carga)/m_p`. Com 0,4 kg no plano: erro permanente de 1,27 mm em z (sem ação integral).

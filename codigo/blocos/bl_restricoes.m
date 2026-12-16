@@ -11,6 +11,10 @@ function [Phi, Jphi, Jphid_qd, Phid] = bl_restricoes(q, qd, par)
 %          independentes -> 6 equacoes). Jacobiano das restricoes Jphi = dPhi/dq
 %          e termo de velocidade Jphi_d*q_d da restricao em aceleracao
 %          Jphi*q_dd = -Jphi_d*q_d (quadro).
+%          Equivale aos 5 circuitos independentes (perna 1 com perna j):
+%          Psi_j = B_1 + L_1 u_1 + R(P_j - P_1) - B_j - L_j u_j = Phi_j u_j - Phi_1 u_1,
+%          j = 2..6, mais o fechamento da perna 1 (que fixa p). Os 2 angulos
+%          de cada junta U sao eliminados pela norma: 12 - 6 = 21 - 15 = 6 GDL.
 % METODO : derivacao analitica (regra da cadeia em ||s_i||); sem Baumgarte.
 % ---------------------------------------------------------
 p = q(1:3); L = q(7:12);

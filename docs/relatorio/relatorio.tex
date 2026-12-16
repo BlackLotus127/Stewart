@@ -240,6 +240,12 @@ A direção $\mathbf{u}_i$ depende dos dois ângulos da junta universal, que nã
 \Phi_i(\mathbf{q})=\|\mathbf{s}_i\|-L_i=0,\qquad \mathbf{u}_i=\frac{\mathbf{s}_i}{\|\mathbf{s}_i\|},\qquad i=1,\dots,6.
 \end{equation}
 
+\paragraph{Os cinco circuitos em forma vetorial.} Subtraindo o fechamento da perna 1 do fechamento da perna $j$, a posição $\mathbf p$ do disco desaparece e resta a equação vetorial do circuito \emph{base--perna 1--disco--perna $j$--base}:
+\begin{equation}
+\boldsymbol\Psi_j=\mathbf B_1+L_1\mathbf u_1+R\,(\mathbf P_j-\mathbf P_1)-\mathbf B_j-L_j\mathbf u_j=\mathbf 0,\qquad j=2,\dots,6 .
+\end{equation}
+Os dois caminhos chegam ao mesmo ponto, a junta esférica $j$. Com $\mathbf u_i=\mathbf s_i/\lVert\mathbf s_i\rVert$, vale $\boldsymbol\Psi_j=\Phi_j\mathbf u_j-\Phi_1\mathbf u_1$; logo os cinco circuitos, junto com o fechamento da perna 1 (que fixa $\mathbf p$), equivalem às seis restrições $\Phi_i=0$. Um sexto circuito, entre as pernas 2 e 3, por exemplo, seria $\boldsymbol\Psi_3-\boldsymbol\Psi_2$ e não traria informação nova. Se os dois ângulos de cada junta universal fossem mantidos como coordenadas, haveria $6+3\cdot6+3=21$ coordenadas (orientação do disco e $\alpha_i,\beta_i,L_i$ das pernas, com $\mathbf p$ dada pela perna 1) e $5\times3=15$ restrições, que também dão $21-15=6$ graus de liberdade. Neste trabalho, os $12$ ângulos passivos são eliminados pela norma, como no quadro: cada circuito deixa uma única equação escalar por perna, e o resultado é a mesma contagem, $12-6=6$.
+
 O número de graus de liberdade é, portanto, $12-6=6$, que corresponde aos seis atuadores. O critério de Grübler confirma esse valor: com $n=14$ corpos (base, disco, seis cilindros e seis hastes) e $j=18$ juntas (seis U com 2 GDL, seis P com 1 GDL e seis S com 3 GDL, $\sum f_i=36$),
 
 \begin{equation}
@@ -417,6 +423,12 @@ Juntando a Equação~\eqref{eq:el} com $J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot
 \end{equation}
 
 Esse é exatamente o sistema $A\mathbf{x}=\mathbf{b}$ do quadro: a segunda linha é $J_\Phi\ddot{\mathbf{q}}=-\dot J_\Phi\dot{\mathbf{q}}$, sem nenhum termo adicional de correção. O sinal de $\boldsymbol{\lambda}$ segue o quadro ($+J_\Phi^T\boldsymbol{\lambda}$ no lado do movimento); a convenção com $-J_\Phi^T\boldsymbol{\lambda}$ apenas inverte o sinal dos multiplicadores. Como a integração numérica impõe $\ddot{\boldsymbol{\Phi}}=\mathbf{0}$ e não $\boldsymbol{\Phi}=\mathbf{0}$, as restrições $\boldsymbol{\Phi}$ são calculadas e registradas durante toda a simulação, para verificar que o mecanismo continua fechado: o estado inicial satisfaz $\boldsymbol{\Phi}=\mathbf{0}$ e $J_\Phi\dot{\mathbf{q}}=\mathbf{0}$ e, com passo de 1~ms, a maior violação ao longo das trajetórias fica abaixo de $2\times10^{-10}$~m (Tabela~\ref{tab:desempenho}), de modo que não é necessária estabilização adicional. Junto com $\boldsymbol{\Phi}$ (posição, em m), são registrados os resíduos de velocidade, $J_\Phi\dot{\mathbf{q}}$ (m/s), e de aceleração, $J_\Phi\ddot{\mathbf{q}}+\dot J_\Phi\dot{\mathbf{q}}$ (m/s$^2$). A aceleração $\ddot{\mathbf{q}}$ passa por dois integradores, $\ddot{\mathbf{q}}\rightarrow\dot{\mathbf{q}}\rightarrow\mathbf{q}$, com condições iniciais $\dot{\mathbf{q}}_0$ e $\mathbf{q}_0$.
+
+\paragraph{Significado dos multiplicadores.} Como $J_\Phi=[J\ \ -I_6]$, a linha da Equação~\eqref{eq:aumentado} correspondente a $L_i$ é $m_a\ddot L_i+H_{L,i}+G_{L,i}-\lambda_i=F_i$, ou seja,
+\begin{equation}
+-\lambda_i=F_i-\left(m_a\ddot L_i+H_{L,i}+G_{L,i}\right).
+\end{equation}
+Portanto, $-\lambda_i$ é a força axial que a perna $i$ transmite ao disco na junta esférica: a força do atuador menos a parcela gasta para acelerar e sustentar a própria haste ao longo do eixo. Os multiplicadores não são as forças dos atuadores; eles incluem o efeito do peso e da inércia das pernas. Nas linhas de $\mathbf X$, o termo $J^T\boldsymbol\lambda$ é a força e o momento que essas seis forças axiais aplicam ao disco.
 
 \subsection{Dinâmica inversa e separação dos termos}
 
@@ -673,6 +685,8 @@ Quíntica: picos $s'_{\max}=15/8$ e $s''_{\max}=10/\sqrt3$ & $2\times10^{-15}$\\
 $\dot{\mathbf X}$ e $\ddot{\mathbf X}$ analíticos do planejamento comparados às derivadas numéricas de $\mathbf X(t)$ e $\dot{\mathbf X}(t)$ (3 superfícies, 4 leis) & $1\times10^{-9}$ e $8\times10^{-9}$\\
 Controlador: com o modelo exato, a dinâmica direta devolve $\ddot{\mathbf X}=\mathbf a_x$ & $4\times10^{-14}$\\
 $\sigma_{\min}(A)^2$ igual ao menor autovalor de $A^TA$ & $4\times10^{-16}$\\
+Circuitos: $\boldsymbol\Psi_j=\Phi_j\mathbf u_j-\Phi_1\mathbf u_1$ num estado fora das restrições & $9\times10^{-17}$\\
+Carga só na planta: força estática do disco mais pesado mantém $\ddot{\mathbf q}=\mathbf 0$ & $2\times10^{-14}$\\
 TCP sobre a superfície e referencial da ferramenta ortonormal & $5\times10^{-16}$\\
 \hline
 \end{tabular}
@@ -738,6 +752,8 @@ Superfície qualquer & cúbica & 3,37 N & 0,132 m/s & 0,57 N\\
 
 % \figura{stewart-pose.png}{Posição e orientação do disco: desejadas e obtidas pela cinemática direta.}{fig:stewart-pose}
 
+\paragraph{Teste de robustez com carga desconhecida.} O controle por torque computado depende do modelo. Para mostrar o que acontece quando o modelo não é exato, pode-se prender ao disco uma carga que o controlador desconhece (campo \emph{Carga desconhecida} no aplicativo; 0 na simulação nominal). Só a planta, isto é, o bloco de dinâmica direta, enxerga a carga: a massa e a inércia do disco são multiplicadas por $k=(m_p+m_{\mathrm{carga}})/m_p$. O controlador continua com $m_p=4$~kg. Com $m_{\mathrm{carga}}=0{,}4$~kg (10\,\% do disco) no plano inclinado, a força estática necessária aumenta 0,74~N por perna. O peso e a inércia da carga ficam sem compensação, e só o termo proporcional do PD consegue gerar a força que falta; para isso precisa de um erro. O resultado é um erro permanente de 1,27~mm em $z$ no fim da trajetória (1,23~mm nas pernas), que não some sem ação integral. As restrições continuam fechadas ($|\Phi|<1{,}3\times10^{-10}$~m), porque a carga muda só a dinâmica do disco.
+
 \paragraph{Força do Simulink e força calculada.} A força aplicada pelo controlador no Simulink é comparada com a força calculada pela dinâmica inversa na trajetória desejada. Durante o transitório inicial as duas diferem, porque o controlador ainda corrige o erro de 4~mm; depois do assentamento elas coincidem, com diferença abaixo de $10^{-4}$~N a partir de 0,6~s, o que confirma que o controlador aplica exatamente a força prevista pelo modelo de Euler--Lagrange.
 
 % \figura{stewart-forcas.png}{Força dos atuadores: saída do controlador no Simulink (contínuo) e força calculada pela dinâmica inversa (tracejado).}{fig:stewart-forcas}
@@ -800,7 +816,7 @@ Os arquivos da pasta \texttt{blocos} contêm as equações executadas dentro dos
 
     \item \textbf{\texttt{bloco\_singularidade.m}}: menor valor singular e número de condição do Jacobiano escalado e $\cos\theta$ ao longo da simulação. \emph{Teoria:} singularidade mecânica (posto de $J$, Cap.~3) e da carta de Euler. \emph{Método:} valores singulares de $J$.
 
-    \item \textbf{\texttt{bloco\_dinamica\_EL.m}}: dinâmica direta pelo sistema aumentado com multiplicadores de Lagrange. \emph{Teoria:} Euler--Lagrange com restrições (Cap.~4 e quadro). \emph{Método:} sistema linear $18\times18$; $\ddot{\mathbf{q}}$ integrado pelo Simulink.
+    \item \textbf{\texttt{bloco\_dinamica\_EL.m}}: dinâmica direta pelo sistema aumentado com multiplicadores de Lagrange (com a carga opcional do teste de robustez, que só a planta enxerga). \emph{Teoria:} Euler--Lagrange com restrições (Cap.~4 e quadro). \emph{Método:} sistema linear $18\times18$; $\ddot{\mathbf{q}}$ integrado pelo Simulink.
 
     \item \textbf{\texttt{bloco\_dinamica\_inversa.m}, \texttt{bl\_dinamica\_inversa.m}, \texttt{bloco\_termos.m}}: força e multiplicadores na trajetória desejada e separação nos termos inercial, centrífugo, de Coriolis e gravitacional. \emph{Teoria:} dinâmica inversa de Euler--Lagrange com multiplicadores (Cap.~4 e quadro). \emph{Método:} sistema linear $12\times12$ e superposição dos termos.
 
@@ -819,6 +835,35 @@ Os arquivos da pasta \texttt{blocos} contêm as equações executadas dentro dos
     \item \textbf{\texttt{testar\_stewart.m}}: verificações numéricas do modelo e do código de cada bloco do Simulink. \emph{Método:} comparação com diferenças finitas, conservação da energia e resultados analíticos.
 \end{itemize}
 }
+
+\subsubsection{Onde cada equação está no código}
+
+\begin{table}[H]
+\centering
+\caption{Equações do modelo e arquivos que as implementam.}
+\label{tab:eq-codigo}
+\begin{tabular}{p{7.4cm}p{7.2cm}}
+\hline
+Equação & Arquivo\\
+\hline
+$R=R_z(\psi)R_y(\theta)R_x(\phi)$, $\boldsymbol\omega=E\dot{\boldsymbol\eta}$ & \texttt{bl\_rotacao.m}\\
+$L_i=\lVert\mathbf s_i\rVert$, $\dot{\mathbf L}=J\dot{\mathbf X}$, $\ddot L_i$ & \texttt{bl\_ci.m}\\
+$\dot{\mathbf X}=J^{-1}\dot{\mathbf L}$ (cinemática direta diferencial) & \texttt{bloco\_cinematica\_direta.m}\\
+$\Phi_i=\lVert\mathbf s_i\rVert-L_i$, $J_\Phi=[J\ -I_6]$, $\dot J_\Phi\dot{\mathbf q}$ & \texttt{bl\_restricoes.m}\\
+$E_c$, $E_p$, $M$, $D_{ijk}$, $\mathbf H_1$, $\mathbf H_2$, $\mathbf G$ & \texttt{bl\_modelo.m}\\
+$[M\ J_\Phi^T;\ J_\Phi\ 0][\ddot{\mathbf q};\boldsymbol\lambda]=\mathbf b$ & \texttt{bloco\_dinamica\_EL.m}\\
+$[S\ -J_\Phi^T][\mathbf F;\boldsymbol\lambda]=M\ddot{\mathbf q}+\mathbf H_1+\mathbf H_2+\mathbf G$ & \texttt{bl\_dinamica\_inversa.m}\\
+$\mathbf a_x=\ddot{\mathbf X}_{\mathrm{ref}}+K_d\dot{\mathbf e}+K_p\mathbf e$, $\ddot{\mathbf L}_c=J\mathbf a_x+\dot J_\Phi\dot{\mathbf q}$ & \texttt{bloco\_controlador.m}\\
+$(1+z)e^{-z}=\epsilon$, $\omega_n=z/t_s$, $K_p$, $K_d$ & \texttt{parametros\_stewart.m}\\
+Leis de movimento $s(\xi)$ & \texttt{bl\_lei\_temporal.m}\\
+Referencial da ferramenta, $[\boldsymbol\omega]_\times=\dot RR^T$, $\dot{\boldsymbol\eta}=E^{-1}\boldsymbol\omega$ & \texttt{bl\_pose\_superficie.m}, \texttt{bloco\_planejamento.m}\\
+Resíduos $\boldsymbol\Phi$, $J_\Phi\dot{\mathbf q}$, $J_\Phi\ddot{\mathbf q}+\dot J_\Phi\dot{\mathbf q}$ & \texttt{bloco\_restricoes.m}\\
+$\sigma_{\min}(A)$, número de condição, $\cos\theta$ & \texttt{bloco\_singularidade.m}\\
+Juntas passivas e interferência, margem $m$ & \texttt{bl\_juntas.m}, \texttt{app\_stewart\_dinamica.m}\\
+\hline
+\end{tabular}
+\fonte{Elaborada pela autora.}
+\end{table}
 
 \section{Conclusão}
 

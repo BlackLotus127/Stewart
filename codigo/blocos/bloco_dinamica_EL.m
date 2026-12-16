@@ -11,7 +11,12 @@ function [ddq, lambda] = bloco_dinamica_EL(F, q, dq, par)
 %          Simulink (solver ode4, passo 1 ms). Sem Baumgarte.
 % ---------------------------------------------------------
 q = q(:); dq = dq(:);
-[M, H1, H2, G] = bl_modelo(q, dq, par, 1);
+% planta: disco com a carga que o controlador desconhece (teste de robustez;
+% par.carga = 0 -> modelo nominal). k = (mp + carga)/mp em massa e inercia.
+pl = par;
+k = (par.mp + par.carga)/par.mp;
+pl.mp = par.mp*k; pl.Ip = par.Ip*k;
+[M, H1, H2, G] = bl_modelo(q, dq, pl, 1);
 [~, Jphi, Jphid_qd] = bl_restricoes(q, dq, par);
 tau = [zeros(6,1); F(:)];
 A = [M, Jphi.'; Jphi, zeros(6,6)];

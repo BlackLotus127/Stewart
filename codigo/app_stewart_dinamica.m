@@ -76,7 +76,7 @@ try, lbSup.WordWrap = 'on'; catch, end
 
 % ---- 2. controlador
 p2 = uipanel(esq, 'Title', '2. Controlador (ganhos automaticos)', 'ForegroundColor', texto, 'BackgroundColor', painel);
-g2 = uigridlayout(p2, [4 2]); g2.RowHeight = {24, 24, 24, '1x'}; g2.ColumnWidth = {'1x', '1x'};
+g2 = uigridlayout(p2, [5 2]); g2.RowHeight = {24, 24, 24, 24, '1x'}; g2.ColumnWidth = {'1x', '1x'};
 g2.BackgroundColor = painel; g2.Padding = [6 4 6 4]; g2.RowSpacing = 3;
 uilabel(g2, 'Text', 'Tempo de assentamento [s]', 'FontColor', texto);
 edTs = uieditfield(g2, 'numeric', 'Value', 0.25, 'Limits', [0.02 5], 'ValueChangedFcn', @(~,~) atualizarPar());
@@ -85,8 +85,11 @@ ddCrit = uidropdown(g2, 'Items', {'2 %', '5 %'}, 'ItemsData', [0.02 0.05], 'Valu
     'ValueChangedFcn', @(~,~) atualizarPar());
 uilabel(g2, 'Text', 'Amortecimento zeta', 'FontColor', texto);
 edZeta = uieditfield(g2, 'numeric', 'Value', 1, 'Limits', [0.1 3], 'ValueChangedFcn', @(~,~) atualizarPar());
+uilabel(g2, 'Text', 'Carga desconhecida [kg]', 'FontColor', texto);
+edCarga = uieditfield(g2, 'numeric', 'Value', 0, 'Limits', [0 5], 'ValueChangedFcn', @(~,~) atualizarPar());
+try, edCarga.Tooltip = 'Teste de robustez: carga no disco que so a planta enxerga (0 = nominal).'; catch, end
 lbGanhos = uilabel(g2, 'Text', '', 'FontColor', [.6 .85 1], 'FontSize', 11);
-lbGanhos.Layout.Row = 4; lbGanhos.Layout.Column = [1 2];
+lbGanhos.Layout.Row = 5; lbGanhos.Layout.Column = [1 2];
 
 % ---- 3. passo a passo
 p3 = uipanel(esq, 'Title', '3. Passo a passo', 'ForegroundColor', texto, 'BackgroundColor', painel);
@@ -123,7 +126,7 @@ end
 
 % =========================== CALLBACKS ===========================
     function atualizarPar()
-        par = parametros_stewart('ts', edTs.Value, 'criterio', ddCrit.Value, 'zeta', edZeta.Value, 'lei', ddLei.Value);
+        par = parametros_stewart('ts', edTs.Value, 'criterio', ddCrit.Value, 'zeta', edZeta.Value, 'lei', ddLei.Value, 'carga', edCarga.Value);
         res = []; tr = [];
         lbGanhos.Text = sprintf('wn = %.2f rad/s   Kp = %.1f   Kd = %.2f', par.ctrl.wn, par.ctrl.Kp, par.ctrl.Kd);
     end
@@ -193,6 +196,11 @@ end
             txt = sprintf('%s %s %.3g;', txt, nomes{j}, max(abs(res.termos.(nomes{j})(:))));
         end
         status(txt);
+        if par.carga > 0
+            eX = res.Xref(:,end) - res.X(:,end);
+            status(sprintf(['Teste de robustez: carga de %.2f kg desconhecida pelo controlador -> erro permanente da pose ' ...
+                'no fim = %.2f mm (sem acao integral, so o termo Kp*e compensa o peso extra).'], par.carga, 1e3*norm(eX(1:3))));
+        end
         status(sprintf('Singularidade (PDF 6.3): sigma_min = %.3f, cond max = %.2f, cos(theta) min = %.3f.', ...
             min(res.sing(1,:)), max(res.sing(2,:)), min(res.sing(3,:))));
         status('Variaveis res, tr e par foram para o Workspace do MATLAB. Botao e) abre os graficos.');
@@ -255,12 +263,12 @@ end
         % alturas e fontes proporcionais ao tamanho ATUAL da janela
         if ~isvalid(fig), return; end
         pf = fig.Position; W = pf(3); H = pf(4);
-        u = floor((H - 234)/21);                % 21 "linhas" na coluna
+        u = floor((H - 238)/22);                % 22 "linhas" na coluna
         u = min(28, max(19, u));
         fs = 10 + (u >= 23) + (u >= 27);        % 10, 11 ou 12 pt
-        esq.RowHeight = {u+2, 5*u+34, 4*u+40, 10*u+56, '1x'};   % 1 linha de lista + 3 de texto
+        esq.RowHeight = {u+2, 5*u+34, 5*u+44, 10*u+56, '1x'};   % 1 linha de lista + 3 de texto
         g1.RowHeight = {u, u, '1x'};
-        g2.RowHeight = {u, u, u, '1x'}; g2.RowSpacing = 3;
+        g2.RowHeight = {u, u, u, u, '1x'}; g2.RowSpacing = 3;
         g3.RowHeight = repmat({u}, 1, 10); g3.RowSpacing = 3;
         tipos = {'uibutton', 'uilabel', 'uidropdown', 'uicheckbox', 'uinumericeditfield'};
         for it = 1:numel(tipos)
