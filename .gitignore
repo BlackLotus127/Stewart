@@ -9,3 +9,4 @@ docs/relatorio/*.log
 docs/relatorio/*.pdf
 docs/relatorio/*.out
 octave-workspace
+relatorio_final.zip
