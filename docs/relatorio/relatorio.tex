@@ -104,7 +104,7 @@ CENTRO FEDERAL DE ENSINO TECNOLÓGICO CELSO SUCKOW DA FONSECA - CAMPUS NOVA IGUA
 \vfill
 
 \begin{center}
-\today
+18 de dezembro de 2026
 \end{center}
 
 \newpage
@@ -968,6 +968,12 @@ Foi desenvolvido o modelo completo de uma plataforma de Stewart 6-UPS. A cinemá
 A dinâmica foi obtida por Euler--Lagrange com multiplicadores de Lagrange, usando 12 coordenadas generalizadas e seis restrições de fechamento (uma por perna, cobrindo os cinco ciclos independentes do mecanismo), o que resulta em seis graus de liberdade. O modelo inclui o disco e as pernas, cada uma com cilindro e haste que têm massa, peso e giro, o que acopla o movimento do disco ao das pernas. O modelo foi implementado no Simulink segundo o diagrama de aula, com cinemática inversa, cinemática direta, controlador, dinâmica direta e dinâmica inversa calculadas dentro dos blocos, e com a plataforma visualizada no próprio Simulink.
 
 O controle por torque calculado, com ganhos obtidos automaticamente a partir do tempo de assentamento, levou a plataforma a seguir as trajetórias sobre o plano inclinado, o elipsoide e a superfície qualquer com erro desprezível após 0,25~s, mantendo as restrições praticamente nulas. A força aplicada pelo controlador coincidiu com a força calculada pela dinâmica inversa, e a análise dos termos mostrou que, nas velocidades da tarefa, predominam os efeitos gravitacional e inercial, enquanto os termos centrífugo e de Coriolis são desprezíveis.
+
+A comparação das leis de movimento confirmou a escolha da quíntica como padrão: por zerar velocidade e aceleração nos extremos, ela evita os degraus de força que aparecem com a cúbica e com a parábola--reta--parábola, sem os picos maiores de velocidade e aceleração da sétima ordem. O espaço de trabalho calculado antes da trajetória e o registro do menor valor singular do Jacobiano mostraram que todas as trajetórias ficam dentro dos cursos e dos limites das juntas e longe das singularidades mecânica e da representação de Euler.
+
+O teste com uma carga de 0,4~kg desconhecida pelo controlador mostrou a principal limitação do controle por torque calculado: ele depende do modelo, e o erro de modelagem resultou em um erro permanente de 1,27~mm, que só seria eliminado com ação integral ou com a identificação da carga. Mesmo nesse caso as restrições permaneceram fechadas, pois a carga altera apenas a dinâmica do disco.
+
+O desenvolvimento e a verificação dos códigos foram feitos no GNU Octave, e o modelo final foi confirmado no MATLAB/Simulink: as mesmas simulações, executadas pelo modelo \texttt{stewart\_EL.slx}, reproduziram os resultados do Octave em todos os algarismos apresentados, tanto nas três superfícies quanto no teste com carga e na comparação das leis de movimento. Isso mostra que o modelo de Euler--Lagrange com restrições, implementado conforme o diagrama visto em aula, descreve de forma consistente a plataforma de Stewart e pode ser usado como base para estudos de controle mais robustos.
 
 \section*{Referências}
 \addcontentsline{toc}{section}{Referências}
