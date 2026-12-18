@@ -838,7 +838,7 @@ A Figura~\ref{fig:stewart-termos} mostra os quatro termos nas seis pernas para o
 
 \subsection{Comparação entre MATLAB/Simulink e Octave}\label{sec:comparacao}
 
-O GNU Octave, programa gratuito compatível com a linguagem do MATLAB, foi usado como base durante o desenvolvimento do projeto: nele os códigos foram escritos, executados e verificados, e foram geradas as figuras das seções anteriores. Como o Octave não possui o Simulink, a simulação executa as mesmas funções dos blocos do modelo (pasta \texttt{blocos}), ligadas na mesma ordem do diagrama e integradas por Runge--Kutta de quarta ordem com passo de 1~ms, equivalente ao \texttt{ode4} do Simulink. Para confirmar os resultados, as mesmas simulações foram repetidas no MATLAB com o modelo \texttt{stewart\_EL.slx}, pelo script \texttt{gerar\_figuras\_matlab.m}: as três superfícies com a lei quíntica, o plano inclinado com a carga desconhecida de 0,4~kg e o plano inclinado com as outras três leis de movimento. Em todos os casos, os valores obtidos no Simulink coincidem com os do Octave nos algarismos mostrados (Tabela~\ref{tab:comparacao}).
+O GNU Octave, programa gratuito compatível com a linguagem do MATLAB, foi usado como base durante o desenvolvimento do projeto: nele os códigos foram escritos, executados e verificados, e foram geradas as figuras das seções anteriores. Como o Octave não possui o Simulink, a simulação executa as mesmas funções dos blocos do modelo (pasta \texttt{blocos}), ligadas na mesma ordem do diagrama e integradas por Runge--Kutta de quarta ordem com passo de 1~ms, equivalente ao \texttt{ode4} do Simulink. Para confirmar os resultados, as mesmas simulações foram repetidas no MATLAB/Simulink com o modelo \texttt{stewart\_EL.slx}: as três superfícies com a lei quíntica, o plano inclinado com a carga desconhecida de 0,4~kg e o plano inclinado com as outras três leis de movimento. Em todos os casos, os valores obtidos no Simulink coincidem com os do Octave nos algarismos mostrados (Tabela~\ref{tab:comparacao}).
 
 \begin{table}[H]
 \centering
@@ -927,7 +927,6 @@ Os arquivos da pasta \texttt{blocos} contêm as equações executadas dentro dos
     \item \textbf{\texttt{stewart\_vis\_stl.m}, \texttt{stewart\_init\_modelo.m}}: arquivos 3D da superfície e da trajetória e inicialização do modelo, que permite simular diretamente pelo Simulink.
 
     \item \textbf{\texttt{stewart\_executar.m}, \texttt{stewart\_figura.m}}: execução de uma simulação completa e leitura dos sinais gravados; janelas ajustadas à resolução do monitor.
-    \item \textbf{\texttt{gerar\_figuras\_matlab.m}}: repete no Simulink as simulações do relatório (três superfícies, carga desconhecida e quatro leis), salva os gráficos com o sufixo \texttt{-matlab} e imprime os valores usados na comparação com o Octave. \emph{Teoria:} nenhuma conta nova. \emph{Método:} \texttt{stewart\_executar} com o Simulink e gráficos.
 
     \item \textbf{\texttt{testar\_stewart.m}}: verificações numéricas do modelo e do código de cada bloco do Simulink. \emph{Método:} comparação com diferenças finitas, conservação da energia e resultados analíticos.
 \end{itemize}
