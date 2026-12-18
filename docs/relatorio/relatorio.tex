@@ -703,7 +703,7 @@ As Figuras~\ref{fig:stewart-explorer-plano} a~\ref{fig:stewart-explorer-livre} m
 
 \subsection{Verificação do modelo}
 
-Antes da simulação, as equações foram verificadas numericamente. Os resultados estão na Tabela~\ref{tab:verificacao}.
+Antes da simulação, as equações foram verificadas numericamente. Durante o desenvolvimento, essas verificações foram feitas no GNU Octave, que executa os mesmos arquivos \texttt{.m} do MATLAB; o modelo final do Simulink foi conferido depois com os mesmos testes e simulações (Seção~\ref{sec:comparacao}). Os resultados estão na Tabela~\ref{tab:verificacao}.
 
 \begin{table}[H]
 \centering
@@ -836,9 +836,9 @@ A Figura~\ref{fig:stewart-termos} mostra os quatro termos nas seis pernas para o
 
 \figura[0.9]{stewart-lambda-phi.png}{Acima: multiplicadores de Lagrange $\lambda_i$. Abaixo: maiores resíduos das restrições de posição, velocidade e aceleração (escala logarítmica).}{fig:stewart-lambda}
 
-\subsection{Comparação entre MATLAB/Simulink e Octave}
+\subsection{Comparação entre MATLAB/Simulink e Octave}\label{sec:comparacao}
 
-As figuras das seções anteriores foram geradas no GNU Octave, que executa as mesmas funções dos blocos do modelo (pasta \texttt{blocos}), ligadas na mesma ordem do diagrama e integradas por Runge--Kutta de quarta ordem com passo de 1~ms, equivalente ao \texttt{ode4} do Simulink. Para confirmar os resultados, as mesmas simulações foram repetidas no MATLAB com o modelo \texttt{stewart\_EL.slx}, pelo script \texttt{gerar\_figuras\_matlab.m}: as três superfícies com a lei quíntica, o plano inclinado com a carga desconhecida de 0,4~kg e o plano inclinado com as outras três leis de movimento. Em todos os casos, os valores obtidos no Simulink coincidem com os do Octave nos algarismos mostrados (Tabela~\ref{tab:comparacao}).
+O GNU Octave, programa gratuito compatível com a linguagem do MATLAB, foi usado como base durante o desenvolvimento do projeto: nele os códigos foram escritos, executados e verificados, e foram geradas as figuras das seções anteriores. Como o Octave não possui o Simulink, a simulação executa as mesmas funções dos blocos do modelo (pasta \texttt{blocos}), ligadas na mesma ordem do diagrama e integradas por Runge--Kutta de quarta ordem com passo de 1~ms, equivalente ao \texttt{ode4} do Simulink. Para confirmar os resultados, as mesmas simulações foram repetidas no MATLAB com o modelo \texttt{stewart\_EL.slx}, pelo script \texttt{gerar\_figuras\_matlab.m}: as três superfícies com a lei quíntica, o plano inclinado com a carga desconhecida de 0,4~kg e o plano inclinado com as outras três leis de movimento. Em todos os casos, os valores obtidos no Simulink coincidem com os do Octave nos algarismos mostrados (Tabela~\ref{tab:comparacao}).
 
 \begin{table}[H]
 \centering
