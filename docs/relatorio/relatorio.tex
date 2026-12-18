@@ -113,7 +113,7 @@ CENTRO FEDERAL DE ENSINO TECNOLÓGICO CELSO SUCKOW DA FONSECA - CAMPUS NOVA IGUA
 
 Este trabalho apresenta a modelagem, o controle e a simulação de uma plataforma de Stewart 6-UPS, que é um mecanismo paralelo de cadeia fechada formado por uma base fixa, uma plataforma móvel e seis pernas com atuadores prismáticos.
 
-Inicialmente são obtidas a cinemática inversa, a cinemática direta e o Jacobiano da plataforma. Em seguida, a dinâmica é obtida pelo método de Euler--Lagrange com multiplicadores de Lagrange, adequado a cadeias fechadas, indicando quais e quantas restrições são utilizadas. O modelo foi implementado no Simulink conforme o diagrama visto em aula: relógio, planejamento de trajetória, cinemática inversa, controlador, dinâmica de Euler--Lagrange e integradores.
+Inicialmente são obtidas a cinemática inversa, a cinemática direta e o Jacobiano da plataforma. Em seguida, a dinâmica é obtida pelo método de Euler--Lagrange com multiplicadores de Lagrange, adequado a cadeias fechadas, indicando quais e quantas restrições são utilizadas. A teoria segue os capítulos 2 a 5 do livro de Niku (2013), adotados na disciplina, e as notas de aula e orientações do professor (RAPTOPOULOS, 2026). O modelo foi implementado no Simulink conforme o diagrama visto em aula: relógio, planejamento de trajetória, cinemática inversa, controlador, dinâmica de Euler--Lagrange e integradores.
 
 A plataforma executa trajetórias sobre um plano inclinado, sobre um elipsoide e sobre uma superfície qualquer, com a ferramenta sempre normal à superfície. O espaço de trabalho é calculado antes da trajetória, os ganhos do controlador são calculados automaticamente a partir do tempo de assentamento desejado e a força obtida no Simulink é comparada com a força calculada pela dinâmica inversa, separada nos termos inercial, centrífugo, de Coriolis e gravitacional.
 
@@ -974,11 +974,12 @@ O controle por torque calculado, com ganhos obtidos automaticamente a partir do 
 
 {\SingleSpacing\raggedright
 \setlength{\parskip}{12pt}
-% Complete com o nome do professor (SOBRENOME, Nome) e, se os capítulos
-% forem de um livro, troque a primeira referência pelos dados do livro.
-\noindent SOBRENOME, Nome do professor. \textbf{Robótica}: notas de aula, capítulos 2 a 5 e aulas de 09 e 11 de novembro de 2026. Nova Iguaçu: CEFET/RJ, 2026.
+% Conferir na ficha catalográfica do livro a edição, a cidade, a editora e o ano.
+\noindent NIKU, Saeed B. \textbf{Introdução à robótica}: análise, controle, aplicações. 2. ed. Rio de Janeiro: LTC, 2013.
 
-\noindent SOBRENOME, Nome do professor. \textbf{Orientações do trabalho de Robótica}: plataforma de Stewart. Nova Iguaçu: CEFET/RJ, 2026.
+\noindent RAPTOPOULOS, Luciano Santos Constantin. \textbf{Robótica}: notas de aula (aulas de 09 e 11 de novembro de 2026). Nova Iguaçu: CEFET/RJ, 2026.
+
+\noindent RAPTOPOULOS, Luciano Santos Constantin. \textbf{Orientações do trabalho de Robótica}: plataforma de Stewart. Nova Iguaçu: CEFET/RJ, 2026.
 \par}
 
 \end{document}
