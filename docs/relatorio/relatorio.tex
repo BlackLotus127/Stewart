@@ -50,6 +50,24 @@
 \fonte{Elaborada pela autora.}
 \end{figure}}
 
+% Duas figuras lado a lado: (a) Octave e (b) MATLAB/Simulink.
+% Uso: \figuradupla{arquivo-octave.png}{arquivo-matlab.png}{Legenda}{fig:rotulo}
+\newcommand{\figuradupla}[4]{%
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.49\textwidth}\centering
+\IfFileExists{Figuras/#1}{\includegraphics[width=\linewidth]{Figuras/#1}}{\fbox{\texttt{Figuras/#1}}}\\[2pt]
+{\small (a) Octave}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering
+\IfFileExists{Figuras/#2}{\includegraphics[width=\linewidth]{Figuras/#2}}{\fbox{\texttt{Figuras/#2}}}\\[2pt]
+{\small (b) MATLAB/Simulink}
+\end{minipage}
+\caption{#3}
+\label{#4}
+\fonte{Elaborada pela autora.}
+\end{figure}}
+
 \begin{document}
 
 %=========================
@@ -673,7 +691,13 @@ O movimento é visualizado dentro do próprio Simulink, no subsistema \emph{Plat
 
 % \figura{stewart-simulink.png}{Diagrama do modelo \texttt{stewart\_EL.slx} no Simulink: relógio, planejamento, cinemática inversa, controlador, dinâmica de Euler--Lagrange e integradores, com a cinemática direta e a dinâmica inversa na linha inferior.}{fig:stewart-simulink}
 
-% \figura{stewart-mechanics-explorer.png}{Plataforma de Stewart no Mechanics Explorer durante a trajetória sobre a superfície.}{fig:stewart-explorer}
+As Figuras~\ref{fig:stewart-explorer-plano} a~\ref{fig:stewart-explorer-livre} mostram o Mechanics Explorer no fim da simulação de cada superfície, com quatro vistas: frontal, lateral, superior e em perspectiva. Na vista frontal aparece a inclinação do disco, que acompanha a normal da superfície; na vista superior aparece a trajetória do TCP desenhada sobre a superfície, com o referencial da ferramenta no ponto final.
+
+\figura[1.0]{stewart-mechanics-plano.png}{Mechanics Explorer no fim da trajetória sobre o plano inclinado: vistas frontal, lateral, superior e em perspectiva.}{fig:stewart-explorer-plano}
+
+\figura[1.0]{stewart-mechanics-elipsoide.png}{Mechanics Explorer no fim da trajetória sobre o elipsoide.}{fig:stewart-explorer-elipsoide}
+
+\figura[1.0]{stewart-mechanics-livre.png}{Mechanics Explorer no fim da trajetória sobre a superfície qualquer.}{fig:stewart-explorer-livre}
 
 \subsection{Verificação do modelo}
 
@@ -810,6 +834,51 @@ A Figura~\ref{fig:stewart-termos} mostra os quatro termos nas seis pernas para o
 
 \figura[0.9]{stewart-lambda-phi.png}{Acima: multiplicadores de Lagrange $\lambda_i$. Abaixo: maiores resíduos das restrições de posição, velocidade e aceleração (escala logarítmica).}{fig:stewart-lambda}
 
+\subsection{Comparação entre MATLAB/Simulink e Octave}
+
+As figuras das seções anteriores foram geradas no GNU Octave, que executa as mesmas funções dos blocos do modelo (pasta \texttt{blocos}), ligadas na mesma ordem do diagrama e integradas por Runge--Kutta de quarta ordem com passo de 1~ms, equivalente ao \texttt{ode4} do Simulink. Para confirmar os resultados, as mesmas simulações foram repetidas no MATLAB com o modelo \texttt{stewart\_EL.slx}, pelo script \texttt{gerar\_figuras\_matlab.m}: as três superfícies com a lei quíntica, o plano inclinado com a carga desconhecida de 0,4~kg e o plano inclinado com as outras três leis de movimento. Em todos os casos, os valores obtidos no Simulink coincidem com os do Octave nos algarismos mostrados (Tabela~\ref{tab:comparacao}).
+
+\begin{table}[H]
+\centering
+\caption{Resultados do MATLAB/Simulink e do Octave (lei quíntica; no caso com carga, erro em $z$ no fim da trajetória).}
+\label{tab:comparacao}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}
+\hline
+Caso & \begin{tabular}[c]{@{}c@{}}Erro máx. das\\ pernas ($t>1$ s)\end{tabular} & $\max\lVert\boldsymbol\Phi\rVert$ & \begin{tabular}[c]{@{}c@{}}$\max|\mathbf F-\mathbf F_{\mathrm{calc}}|$\\ ($t>0{,}6$ s)\end{tabular} & $\sigma_{\min}$ & cond & $\cos\theta$\\
+\hline
+Plano & $1{,}20\times10^{-10}$ m & $1{,}20\times10^{-10}$ m & $7{,}1\times10^{-5}$ N & 0,432 & 5,26 & 0,978\\
+Elipsoide & $1{,}23\times10^{-10}$ m & $1{,}23\times10^{-10}$ m & $7{,}7\times10^{-5}$ N & 0,395 & 5,72 & 0,977\\
+Sup. qualquer & $1{,}61\times10^{-10}$ m & $1{,}61\times10^{-10}$ m & $7{,}6\times10^{-5}$ N & 0,420 & 5,33 & 0,956\\
+\hline
+\multicolumn{7}{l}{Plano com carga de 0,4 kg: erro permanente em $z$ de 1,27 mm nos dois programas.}\\
+\multicolumn{7}{l}{Picos dos termos no plano: gravitacional 36,77 N; inercial 6,856 N;}\\
+\multicolumn{7}{l}{centrífugo 0,295 N; Coriolis 0,103 N (iguais nos dois programas).}\\
+\hline
+\end{tabular}
+\fonte{Elaborada pela autora.}
+\end{table}
+
+Nas leis cúbica e parábola--reta--parábola, o erro das pernas depois de 1~s chegou a $2{,}0\times10^{-7}$ e $7{,}0\times10^{-7}$~m no Simulink, contra $2{,}0\times10^{-10}$~m na sétima ordem e $1{,}2\times10^{-10}$~m na quíntica, o que confirma o efeito dos saltos de aceleração discutido na comparação das leis. As Figuras~\ref{fig:cmp-pernas} a~\ref{fig:cmp-leis} comparam lado a lado os gráficos dos dois programas; as curvas são as mesmas.
+
+\figuradupla{stewart-pernas.png}{stewart-pernas-matlab.png}{Comprimento, velocidade e aceleração das pernas no plano inclinado.}{fig:cmp-pernas}
+
+\figuradupla{stewart-pose.png}{stewart-pose-matlab.png}{Pose do disco: cinemática direta e pose desejada.}{fig:cmp-pose}
+
+\figuradupla{stewart-erro.png}{stewart-erro-matlab.png}{Erro de posição do disco e erro das pernas nas três superfícies.}{fig:cmp-erro}
+
+\figuradupla{stewart-forcas.png}{stewart-forcas-matlab.png}{Força do controlador e força da dinâmica inversa.}{fig:cmp-forcas}
+
+\figuradupla{stewart-termos.png}{stewart-termos-matlab.png}{Termos inercial, centrífugo, de Coriolis e gravitacional.}{fig:cmp-termos}
+
+\figuradupla{stewart-lambda-phi.png}{stewart-lambda-phi-matlab.png}{Multiplicadores de Lagrange e resíduos das restrições.}{fig:cmp-lambda}
+
+\figuradupla{stewart-singularidade.png}{stewart-singularidade-matlab.png}{Menor valor singular do Jacobiano escalado e $\cos\theta$ nas três superfícies.}{fig:cmp-sing}
+
+\figuradupla{stewart-carga.png}{stewart-carga-matlab.png}{Erro em $z$ sem carga e com a carga desconhecida de 0,4~kg.}{fig:cmp-carga}
+
+\figuradupla{stewart-leis-forca.png}{stewart-leis-forca-matlab.png}{Força da perna 1 no plano inclinado com as quatro leis de movimento.}{fig:cmp-leis}
+
 \subsection{Descrição dos códigos MATLAB}
 
 Os códigos não foram incluídos integralmente neste relatório, pois os aplicativos possuem muitas linhas e sua inserção prejudicaria a leitura. Esta seção apresenta a função de cada arquivo utilizado, a parte da teoria em que se baseia e o método empregado. As mesmas informações aparecem em comentários no início de cada arquivo.
@@ -856,6 +925,7 @@ Os arquivos da pasta \texttt{blocos} contêm as equações executadas dentro dos
     \item \textbf{\texttt{stewart\_vis\_stl.m}, \texttt{stewart\_init\_modelo.m}}: arquivos 3D da superfície e da trajetória e inicialização do modelo, que permite simular diretamente pelo Simulink.
 
     \item \textbf{\texttt{stewart\_executar.m}, \texttt{stewart\_figura.m}}: execução de uma simulação completa e leitura dos sinais gravados; janelas ajustadas à resolução do monitor.
+    \item \textbf{\texttt{gerar\_figuras\_matlab.m}}: repete no Simulink as simulações do relatório (três superfícies, carga desconhecida e quatro leis), salva os gráficos com o sufixo \texttt{-matlab} e imprime os valores usados na comparação com o Octave. \emph{Teoria:} nenhuma conta nova. \emph{Método:} \texttt{stewart\_executar} com o Simulink e gráficos.
 
     \item \textbf{\texttt{testar\_stewart.m}}: verificações numéricas do modelo e do código de cada bloco do Simulink. \emph{Método:} comparação com diferenças finitas, conservação da energia e resultados analíticos.
 \end{itemize}
