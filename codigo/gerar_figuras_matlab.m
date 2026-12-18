@@ -203,6 +203,7 @@ end
 
 function f = nova()
 f = figure('Visible', 'off', 'Color', 'w');
+try, theme(f, 'light'); catch, end      % MATLAB em modo escuro: graficos com fundo branco
 set(f, 'DefaultAxesFontSize', 10, 'DefaultLineLineWidth', 1.2);
 end
 
@@ -215,5 +216,9 @@ if exist('exportgraphics', 'file')
 else
     print(f, arq, '-dpng', '-r220');
 end
-close(f); fprintf('figura %s\n', arq);
+d = dir(arq);
+if isempty(d) || d.bytes == 0                % confere se o PNG foi mesmo gravado
+    print(f, arq, '-dpng', '-r220'); d = dir(arq);
+end
+close(f); fprintf('figura %s (%.0f kB)\n', arq, d.bytes/1024);
 end
