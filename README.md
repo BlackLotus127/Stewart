@@ -155,6 +155,7 @@ da pasta principal só preparam os dados, montam o modelo e desenham.
 |---|---|
 | `app_stewart_dinamica.m` | **interface com botões** (comece por aqui); dentro dele também o espaço de trabalho e os gráficos do relatório |
 | `stewart_executar.m` | trajetória + simulação de uma superfície; leitura dos sinais do Simulink; mesma malha sem Simulink (RK4) |
+| `gerar_figuras_matlab.m` | roda no Simulink as simulações do relatório (3 superfícies, carga de 0,4 kg, 4 leis) e salva as figuras `*-matlab.png` e o diagrama em `docs/relatorio/Figuras`, para comparar com as do Octave |
 | `stewart_preparar_modelo.m` | abre o `.slx` existente (ou cria); dentro dele a montagem do modelo e a plataforma 3D em Simscape (com os referenciais) |
 | `parametros_stewart.m` | geometria (ancoragens), massas, cursos e ganhos automáticos (2 % / 5 %) |
 | `stewart_param_trajetoria.m` | parâmetros constantes da superfície e da trajetória |
